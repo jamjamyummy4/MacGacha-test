@@ -346,12 +346,15 @@ private struct PanelSheet: View {
                 }
             }
             .toolbar {
-                // One group keeps Apply immediately before Done.
-                ToolbarItemGroup(placement: .confirmationAction) {
-                    if panel == .xxmi && model.canApplyModsToRunningGame(gameID: selectedID) {
+                // The confirmation slot shows a single button on macOS, so Apply gets its own
+                // item; the trailing Done stays the default and sits right after it.
+                if panel == .xxmi && model.canApplyModsToRunningGame(gameID: selectedID) {
+                    ToolbarItem {
                         Button("Apply Mods to Running Game") { model.applyModsToRunningGame(gameID: selectedID) }
                             .disabled(model.isModSupportBusy(for: selectedID))
                     }
+                }
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
             }
