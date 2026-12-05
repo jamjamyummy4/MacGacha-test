@@ -21,7 +21,7 @@ struct ModSupportLaunchAdapter: LaunchInjectionPreparing {
 
     func validateEligibility(game: GameDefinition, settings: LaunchSettings) async throws {
         guard game.id == "zzz", settings.directX12, let store = stores[game.id] else { return }
-        if try await store.snapshot().injectionEnabled {
+        if try await Self.injectionEnabled(store) {
             throw LauncherError.io("Mod injection requires Direct3D 11; turn off DirectX 12 first")
         }
     }
@@ -30,6 +30,7 @@ struct ModSupportLaunchAdapter: LaunchInjectionPreparing {
         -> LaunchInjectionConfiguration? {
         guard let profile = ModSupportProfile.find(gameID: gameID),
             let store = stores[gameID] else { return nil }
+        guard try await Self.injectionEnabled(store) else { return nil }
         guard let snapshot = try await store.prepareLaunch(gameID: gameID,
             runtimeBundleID: runtimeBundleID, backendD3D11: backendD3D11,
             sessionDriveLetter: LaunchInjectionConfiguration.sessionDriveLetter) else { return nil }
@@ -40,11 +41,19 @@ struct ModSupportLaunchAdapter: LaunchInjectionPreparing {
         settings: LaunchSettings) async throws -> LaunchInjectionConfiguration? {
         guard game.region == .global, let profile = ModSupportProfile.find(gameID: game.id),
             let store = stores[game.id] else { return nil }
+        guard try await Self.injectionEnabled(store) else { return nil }
         guard let snapshot = try await store.prepareLaunch(gameID: game.id,
             runtimeBundleID: runtimeBundleID, backendD3D11: backendD3D11,
             directX12: settings.directX12,
             sessionDriveLetter: LaunchInjectionConfiguration.sessionDriveLetter) else { return nil }
         return Self.configuration(snapshot, gameID: game.id, profile: profile)
+    }
+
+    /// An unreadable preference stays fail-closed (the launch still fails) but is
+    /// reported as unknown, so it never counts as proof that Mods were on.
+    private static func injectionEnabled(_ store: ModSupportStore) async throws -> Bool {
+        do { return try await store.injectionPreference() }
+        catch { throw InjectionStateUnreadable(underlying: error) }
     }
 
     /// The hook runner stays implicit (nil) so Star Rail journals keep their

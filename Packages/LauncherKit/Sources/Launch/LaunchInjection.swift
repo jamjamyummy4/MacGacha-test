@@ -31,6 +31,14 @@ public protocol LaunchInjectionPreparing: Sendable {
     func applyLive(configuration: LaunchInjectionConfiguration) async throws
 }
 
+/// A provider throws this when it could not read whether injection is on. The
+/// launch still fails closed, but the unknown preference is not evidence that
+/// Mods were on, so the failure is not diagnosed as a modded attempt.
+public struct InjectionStateUnreadable: Error, Sendable {
+    public let underlying: any Error
+    public init(underlying: any Error) { self.underlying = underlying }
+}
+
 public extension LaunchInjectionPreparing {
     func validateEligibility(game: GameDefinition, settings: LaunchSettings) async throws {}
     func prepare(game: GameDefinition, runtimeBundleID: String, backendD3D11: URL,

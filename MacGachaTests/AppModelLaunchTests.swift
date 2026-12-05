@@ -126,6 +126,43 @@ struct AppModelLaunchTests {
         #expect(LaunchDiagnosticText.changedValues(previous: previous, attempted: previous).isEmpty)
     }
 
+    @Test func modsOnlyFailureShowsAModsRowAndPointsAtMods() throws {
+        let digest = try Digest(algorithm: .sha256, hex: String(repeating: "a", count: 64))
+        let configuration = LaunchConfiguration(gameBuild: "4.6.0", bundleID: "wine-a", runtimeProfileID: "profile", runtimeDigest: digest,
+            componentIDs: ["component"], compatibilityComponentIDs: [:], recipeVersion: 1, settings: .defaults(for: "starrail"))
+        let rows = LaunchDiagnosticText.changedValues(previous: configuration, attempted: configuration, moddedAttempt: true)
+        #expect(rows == [LaunchChangedValue(field: "mods", label: String(localized: "Mods"),
+            previous: String(localized: "Off for the retry", comment: "Launch Details, Mods row, previous column: the one-time retry always starts the game without mods"),
+            attempted: String(localized: "On"))])
+        struct Baseline: Encodable {
+            let sessionID = UUID()
+            let endedAt = Date(timeIntervalSince1970: 500)
+            let configuration: LaunchConfiguration
+        }
+        let previous = try JSONDecoder().decode(SuccessfulLaunch.self, from: JSONEncoder().encode(Baseline(configuration: configuration)))
+        let failure = LaunchFailureInfo(stage: .prepare, message: "Safe failure", hasLog: false, unverifiedBuild: false,
+            diagnosis: LaunchDiagnosis(reason: .unknown, previous: previous, attempted: configuration, retryID: UUID(), moddedAttempt: true))
+        #expect(LaunchDiagnosticText.explanation(failure) == String(localized: "Mods were on for this launch and may be involved."))
+        let plain = LaunchFailureInfo(stage: .prepare, message: "Safe failure", hasLog: false, unverifiedBuild: false,
+            diagnosis: LaunchDiagnosis(reason: .unknown, previous: previous, attempted: configuration))
+        #expect(LaunchDiagnosticText.explanation(plain) == String(localized: "The cause could not be determined."))
+        #expect(LaunchDiagnosticText.modsNote(plain) == nil)
+        // A typed tool failure keeps its explanation and gains the Mods line beside it.
+        let process = LaunchFailureInfo(stage: .spawn, message: "Safe failure", hasLog: false, unverifiedBuild: false,
+            diagnosis: LaunchDiagnosis(reason: .process, previous: previous, attempted: configuration, retryID: UUID(), moddedAttempt: true))
+        #expect(LaunchDiagnosticText.explanation(process) == String(localized: "A required tool could not finish. Check Diagnostics for details."))
+        #expect(LaunchDiagnosticText.modsNote(process) == String(localized: "Mods were on for this launch and may be involved."))
+        // Without a mods change, or for network and hosts-file causes, there is no extra line.
+        let unmodded = LaunchFailureInfo(stage: .spawn, message: "Safe failure", hasLog: false, unverifiedBuild: false,
+            diagnosis: LaunchDiagnosis(reason: .process, previous: previous, attempted: configuration))
+        #expect(LaunchDiagnosticText.modsNote(unmodded) == nil)
+        var hosts = process; hosts.cause = .hostsFileRedirect
+        #expect(LaunchDiagnosticText.modsNote(hosts) == nil)
+        let network = LaunchFailureInfo(stage: .watch, message: "Safe failure", hasLog: false, unverifiedBuild: false,
+            diagnosis: LaunchDiagnosis(reason: .network, previous: previous, attempted: configuration, retryID: UUID(), moddedAttempt: true))
+        #expect(LaunchDiagnosticText.modsNote(network) == nil)
+    }
+
     @Test func comparisonUsesCatalogNamesAndDisambiguatesSameTagAndBundleWithoutDigests() async throws {
         let fixture = try LaunchModelFixture(); defer { fixture.remove() }
         let model = fixture.model

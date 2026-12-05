@@ -127,3 +127,16 @@ import Testing
     let entries = (try? FileManager.default.contentsOfDirectory(atPath: sessions.path)) ?? []
     #expect(entries.isEmpty)
 }
+
+@Test func injectionPreferenceReadsOnlyTheSavedSwitchAndThrowsWhenUnreadable() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = ModSupportStore(paths: appPaths(root))
+    #expect(try await store.injectionPreference() == false)
+    try await store.setInjectionEnabled(true, acknowledgingRisk: true)
+    #expect(try await store.injectionPreference() == true)
+    // An unreadable state is an error, never a quiet "off".
+    let state = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
+        .compactMap { $0 as? URL }.first { $0.lastPathComponent == "state.json" })
+    try Data("not json".utf8).write(to: state)
+    await #expect(throws: LauncherError.self) { _ = try await store.injectionPreference() }
+}

@@ -48,9 +48,11 @@ public struct SuccessfulLaunch: Codable, Equatable, Sendable {
 }
 
 public struct LaunchComparison: Equatable, Sendable {
-    public enum Change: String, Sendable { case backend, runtime, game, settings }
+    public enum Change: String, Sendable { case backend, runtime, game, settings, mods }
     public let changes: [Change]
-    public init(previous: LaunchConfiguration, current: LaunchConfiguration) {
+    /// History records no injection state. A recovery retry never injects, so a
+    /// modded attempt always differs from the retry in its mods.
+    public init(previous: LaunchConfiguration, current: LaunchConfiguration, moddedAttempt: Bool = false) {
         var changes: [Change] = []
         if previous.settings.backend != current.settings.backend { changes.append(.backend) }
         if previous.bundleID != current.bundleID || previous.runtimeProfileID != current.runtimeProfileID || previous.runtimeDigest != current.runtimeDigest ||
@@ -58,6 +60,7 @@ public struct LaunchComparison: Equatable, Sendable {
         if previous.gameBuild != current.gameBuild || previous.gameBuildID != current.gameBuildID { changes.append(.game) }
         var prior = previous.settings; prior.backend = current.settings.backend
         if prior != current.settings || (previous.gameModeEnabled != nil && current.gameModeEnabled != nil && previous.gameModeEnabled != current.gameModeEnabled) { changes.append(.settings) }
+        if moddedAttempt { changes.append(.mods) }
         self.changes = changes
     }
 }
@@ -88,12 +91,15 @@ public struct LaunchDiagnosis: Sendable, Equatable {
     public let attempted: LaunchConfiguration?
     /// A single-use, in-memory capability, revalidated under the ordinary launch locks.
     public let retryID: UUID?
+    /// The failed attempt requested mod injection (prepared, or failed while
+    /// checking or preparing it).
+    public let moddedAttempt: Bool
     public var comparison: LaunchComparison? {
         guard let previous, let attempted else { return nil }
-        return LaunchComparison(previous: previous.configuration, current: attempted)
+        return LaunchComparison(previous: previous.configuration, current: attempted, moddedAttempt: moddedAttempt)
     }
-    public init(reason: LaunchFailureReason, previous: SuccessfulLaunch?, attempted: LaunchConfiguration?, retryID: UUID? = nil) {
-        self.reason = reason; self.previous = previous; self.attempted = attempted; self.retryID = retryID
+    public init(reason: LaunchFailureReason, previous: SuccessfulLaunch?, attempted: LaunchConfiguration?, retryID: UUID? = nil, moddedAttempt: Bool = false) {
+        self.reason = reason; self.previous = previous; self.attempted = attempted; self.retryID = retryID; self.moddedAttempt = moddedAttempt
     }
 }
 

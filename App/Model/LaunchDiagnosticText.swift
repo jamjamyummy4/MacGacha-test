@@ -25,7 +25,10 @@ enum LaunchDiagnosticText {
             backend: backendName(configuration.settings.backend))
     }
 
-    static func changedValues(previous: LaunchConfiguration, attempted: LaunchConfiguration, manifest: RuntimeManifest? = nil) -> [LaunchChangedValue] {
+    /// `moddedAttempt` adds a Mods row. History records no injection state, so
+    /// the previous column names what the retry does (always without mods).
+    static func changedValues(previous: LaunchConfiguration, attempted: LaunchConfiguration, manifest: RuntimeManifest? = nil,
+        moddedAttempt: Bool = false) -> [LaunchChangedValue] {
         var rows: [LaunchChangedValue] = []
         func add(_ field: String, _ label: String, _ old: String, _ new: String, changed: Bool? = nil) {
             if changed ?? (old != new) { rows.append(LaunchChangedValue(field: field, label: label, previous: old, attempted: new)) }
@@ -81,6 +84,11 @@ enum LaunchDiagnosticText {
         add("hudSize", String(localized: "Size"), MetalHUDDisplayName.name(of: old.metalHUDSize), MetalHUDDisplayName.name(of: new.metalHUDSize))
         add("unlockFPS", String(localized: "Unlock frame rate"), flag(old.unlockFPS), flag(new.unlockFPS))
         add("unlockTarget", String(localized: "Target"), old.unlockTarget.formatted(), new.unlockTarget.formatted())
+        if moddedAttempt {
+            add("mods", String(localized: "Mods"),
+                String(localized: "Off for the retry", comment: "Launch Details, Mods row, previous column: the one-time retry always starts the game without mods"),
+                String(localized: "On"), changed: true)
+        }
         return rows
     }
 
@@ -106,6 +114,15 @@ enum LaunchDiagnosticText {
         }
     }
 
+    /// A typed tool failure explains itself, but Mods being the only difference from the
+    /// last working launch is still a lead worth naming beside it. Network and
+    /// hosts-file causes keep their own explanation alone.
+    static func modsNote(_ failure: LaunchFailureInfo) -> String? {
+        guard failure.cause == nil, failure.diagnosis?.reason == .process,
+            failure.diagnosis?.comparison?.changes == [.mods] else { return nil }
+        return String(localized: "Mods were on for this launch and may be involved.")
+    }
+
     /// Configuration changes are possible leads when no typed evidence establishes a cause.
     static func explanation(_ failure: LaunchFailureInfo) -> String {
         if failure.cause == .hostsFileRedirect {
@@ -127,6 +144,7 @@ enum LaunchDiagnosticText {
             if changes.contains(.backend) { return String(localized: "The graphics backend changed and may be involved.") }
             if changes.contains(.runtime) { return String(localized: "The runtime changed and may be involved.") }
             if changes.contains(.settings) { return String(localized: "Launch settings changed and may be involved.") }
+            if changes.contains(.mods) { return String(localized: "Mods were on for this launch and may be involved.") }
             return String(localized: "The cause could not be determined.")
         }
     }

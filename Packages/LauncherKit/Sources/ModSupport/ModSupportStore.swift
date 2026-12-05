@@ -192,6 +192,18 @@ public actor ModSupportStore {
         }
     }
 
+    /// Only the persisted Mods on/off preference. Launch uses it to tell an
+    /// unreadable preference (unknown) from one that confirms Mods are on.
+    public func injectionPreference() async throws -> Bool {
+        let layout = layout, fileOps = fileOps
+        return try await gate.run {
+            try await BlockingIO.run {
+                let fs = try ContainedFileSystem(root: layout.root, fileOps: fileOps)
+                return try Self.loadState(layout: layout, fs: fs).injectionEnabled
+            }
+        }
+    }
+
     /// Read-only "date added" of the mod folders, matching Finder's Date Added
     /// column: when each folder was placed in the library. Extracted or moved
     /// mods keep an older creation date, which is only a fallback. A missing

@@ -228,9 +228,11 @@ public actor LaunchManager {
     }
 
     /// Also serves failures before the app reaches the core launch boundary.
-    public func diagnose(game: String, gameBuild: String, gameBuildID: String? = nil, reason: LaunchFailureReason, attempted: LaunchConfiguration? = nil, allowRetry: Bool = true) async -> LaunchDiagnosis {
+    /// A modded attempt counts as a change: the retry always launches without mods.
+    public func diagnose(game: String, gameBuild: String, gameBuildID: String? = nil, reason: LaunchFailureReason, attempted: LaunchConfiguration? = nil,
+        allowRetry: Bool = true, moddedAttempt: Bool = false) async -> LaunchDiagnosis {
         let previous = try? await successfulLaunches()[game]
-        let diagnosis = LaunchDiagnosis(reason: reason, previous: previous, attempted: attempted)
+        let diagnosis = LaunchDiagnosis(reason: reason, previous: previous, attempted: attempted, moddedAttempt: moddedAttempt)
         var retryID: UUID?
         if allowRetry, let previous, previous.configuration.gameBuild == gameBuild, previous.configuration.gameBuildID == gameBuildID,
             previous.configuration.recipeVersion == (recipeOverrides[game] ?? Recipes.recipe(for: game))?.recipeVersion,
@@ -241,7 +243,7 @@ public actor LaunchManager {
             retries = retries.filter { $0.value.game != game }
             retries[id] = (game, previous.configuration)
         }
-        return LaunchDiagnosis(reason: reason, previous: previous, attempted: attempted, retryID: retryID)
+        return LaunchDiagnosis(reason: reason, previous: previous, attempted: attempted, retryID: retryID, moddedAttempt: moddedAttempt)
     }
 
     private func launch(game: GameDefinition, installRoot: URL, gameBuild: String, gameBuildID: String?, previous: LaunchConfiguration?) -> AsyncStream<LaunchEvent> {
@@ -308,6 +310,10 @@ public actor LaunchManager {
         defer { finishedSupervision(game: game.id) }
         var stage = LaunchStage.preflight
         var attempted: LaunchConfiguration?
+        // Set before each injection step, cleared when the provider reports Mods
+        // off or cannot read the preference (InjectionStateUnreadable), so only a
+        // failure after Mods On was confirmed counts as modded.
+        var moddedAttempt = false
         var hostsFileRedirects: HostsFileRedirects?
         let recipe = recipeOverrides[game.id] ?? Recipes.recipe(for: game.id)
         var unverified = recipe?.isVerified(build: gameBuild) != true
@@ -346,9 +352,7 @@ public actor LaunchManager {
             // A one-time recovery retry restores the last working configuration
             // only: it never prepares, places or injects mods.
             let injectionAllowed = previous == nil
-            if injectionAllowed {
-                try await injectionPreparation?.validateEligibility(game: game, settings: settings)
-            } else if injectionPreparation != nil, LaunchInjection.mayInject(game) {
+            if !injectionAllowed, injectionPreparation != nil, LaunchInjection.mayInject(game) {
                 event("Injection skipped for recovery retry", game: game.id)
             }
             let selection = try await previous.mapSelection(using: runtimes, settings: settings)
@@ -366,6 +370,13 @@ public actor LaunchManager {
             let requiredComponents = LaunchResolver.requiredComponents(recipe: recipe, settings: settings, runtimeBundleID: selection.runtimeProfileID,
                 operatingSystemVersion: operatingSystemVersion)
             attempted = LaunchConfiguration(gameBuild: gameBuild, gameBuildID: gameBuildID, selection: selection, recipeVersion: recipe.recipeVersion, settings: settings, requiredComponents: requiredComponents)
+            // Read-only, still before any journal or prefix work; after the attempted
+            // configuration so a failure here can be compared with the last good one.
+            if injectionAllowed, let injectionPreparation {
+                moddedAttempt = true
+                try await injectionPreparation.validateEligibility(game: game, settings: settings)
+                moddedAttempt = false
+            }
             guard !selection.componentIDs.isEmpty else { throw LauncherError.io("The runtime bundle has no pinnable components") }
             let compatibilityIDs = try requiredComponents.map { kind in
                 guard let id = selection.compatibilityComponentIDs[kind] else { throw LauncherError.io("Required compatibility component has no pin identity") }
@@ -485,8 +496,10 @@ public actor LaunchManager {
             }
             // The provider runs only after the prefix's idle preflight, so no
             // Wine helper can be armed while MacGacha is still preparing it.
+            moddedAttempt = injectionAllowed && injectionPreparation != nil
             let injection = injectionAllowed ? try await prepareInjection(game: game, settings: settings, bundle: bundle,
                 prefix: prefix, context: context) : nil
+            moddedAttempt = injection != nil
             // Still idle: no helper has started. Mods OFF (and a recovery retry)
             // also reconciles so that overrides this app owns are removed;
             // unowned OFF makes no Wine call.
@@ -555,9 +568,15 @@ public actor LaunchManager {
             stage = .watch; events.yield(.stage(stage)); note(context, "stage watch")
             await watch(game: game.id, executable: recipe.executable.components.last!)
             return
-        } catch {
+        } catch let thrown {
+            // An unreadable Mods preference fails the launch like any other error but
+            // is unknown evidence: never diagnose it as a modded attempt.
+            let unreadable = thrown as? InjectionStateUnreadable
+            let error = unreadable?.underlying ?? thrown
+            if unreadable != nil { moddedAttempt = false }
             event("Launch failed", game: game.id, level: .error, metadata: Self.failureMetadata(error, stage: stage))
-            let diagnosis = await diagnose(game: game.id, gameBuild: gameBuild, gameBuildID: gameBuildID, reason: .classify(error), attempted: attempted, allowRetry: previous == nil)
+            let diagnosis = await diagnose(game: game.id, gameBuild: gameBuild, gameBuildID: gameBuildID, reason: .classify(error), attempted: attempted,
+                allowRetry: previous == nil, moddedAttempt: moddedAttempt)
             if let context = contexts[game.id] {
                 // hide() may have durably recorded more entries before throwing.
                 if var persisted = try? await read(game: game.id), persisted.sessionID == context.session.sessionID {
@@ -1287,7 +1306,7 @@ public actor LaunchManager {
         let diagnosis = if let diagnosis { diagnosis } else {
             await diagnose(game: context.session.game, gameBuild: context.session.configuration?.gameBuild ?? "unknown",
                 gameBuildID: context.session.configuration?.gameBuildID, reason: cause?.diagnosisReason ?? .classify(error), attempted: context.session.configuration,
-                allowRetry: context.session.historyRetry != true)
+                allowRetry: context.session.historyRetry != true, moddedAttempt: context.session.injection != nil)
         }
         if stage == .watch {
             var metadata = Self.failureMetadata(error, stage: stage)

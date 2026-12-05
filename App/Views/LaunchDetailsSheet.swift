@@ -18,9 +18,11 @@ struct LaunchDetailsSheet: View {
     private var successful: SuccessfulLaunch? { failure?.diagnosis?.previous ?? model.successfulLaunches[game.id] }
     private var changes: [LaunchChangedValue] {
         guard let previous = successful?.configuration, let attempted = failure?.diagnosis?.attempted else { return [] }
-        return model.launchChangedValues(previous: previous, attempted: attempted)
+        return model.launchChangedValues(previous: previous, attempted: attempted, moddedAttempt: retriesWithoutMods)
     }
     private var offersRetry: Bool { failure?.diagnosis?.retryID != nil }
+    /// The retry never injects; only a modded attempt needs saying so.
+    private var retriesWithoutMods: Bool { failure?.diagnosis?.moddedAttempt == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -34,6 +36,9 @@ struct LaunchDetailsSheet: View {
                         Label(LaunchDiagnosticText.explanation(failure), systemImage: "exclamationmark.triangle.fill")
                             .symbolRenderingMode(.multicolor)
                             .fixedSize(horizontal: false, vertical: true)
+                        if let note = LaunchDiagnosticText.modsNote(failure) {
+                            Text(note).fixedSize(horizontal: false, vertical: true)
+                        }
                         if !changes.isEmpty { changedValues }
                     }
                     if let redirects = model.hostsFileRedirects(for: game.id) { hostsEntries(redirects) }
@@ -45,7 +50,9 @@ struct LaunchDetailsSheet: View {
             .frame(maxHeight: 460)
             if let failure, failure.cause != .hostsFileRedirect {
                 Text(offersRetry
-                    ? String(localized: "Uses the previous installed configuration once, without changing saved settings.")
+                    ? (retriesWithoutMods
+                        ? String(localized: "Uses the previous installed configuration once, with mods off. Your Mods setting and other saved settings stay the same.")
+                        : String(localized: "Uses the previous installed configuration once, without changing saved settings."))
                     : String(localized: "Verify files or check Dependencies. Game updates cannot be undone here."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -57,7 +64,8 @@ struct LaunchDetailsSheet: View {
                 Button("Done") { dismiss() }
                     .keyboardShortcut(offersRetry ? .cancelAction : .defaultAction)
                 if offersRetry {
-                    Button("Try Previous Configuration Once") {
+                    Button(retriesWithoutMods ? String(localized: "Try Previous Configuration Without Mods")
+                        : String(localized: "Try Previous Configuration Once")) {
                         model.retrySuccessfulLaunch(game.id)
                         dismiss()
                     }

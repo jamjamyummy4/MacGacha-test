@@ -56903,6 +56903,335 @@
           }
         }
       }
+    },
+    "Off for the retry" : {
+      "comment" : "Launch Details, Mods row, previous column: the one-time retry always starts the game without mods",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus beim erneuten Versuch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivados en el reintento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivés pour la nouvelle tentative"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonaktif saat dicoba lagi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行時はオフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재시도 시 끔"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativados na nova tentativa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выкл. при повторе"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดเมื่อลองอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимк. під час повтору"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt khi thử lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试时关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重試時關閉"
+          }
+        }
+      }
+    },
+    "Mods were on for this launch and may be involved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods waren für diesen Start aktiviert und könnten beteiligt sein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mods estaban activados en este inicio y pueden estar relacionados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mods étaient activés pour ce lancement et peuvent être en cause."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod aktif untuk peluncuran ini dan mungkin terkait."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この起動ではMODがオンになっており、問題に関係している可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 실행에서 모드가 켜져 있었으며 문제와 관련이 있을 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os mods estavam ativados nesta inicialização e podem estar relacionados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моды были включены при этом запуске и могут быть связаны со сбоем."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดเปิดอยู่ในการเริ่มเกมครั้งนี้และอาจเกี่ยวข้อง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моди були увімкнені під час цього запуску й можуть бути пов’язані зі збоєм."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod đã bật trong lần khởi chạy này và có thể liên quan."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次启动时模组已开启，可能与故障有关。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次啟動時模組已開啟，可能與故障有關。"
+          }
+        }
+      }
+    },
+    "Uses the previous installed configuration once, with mods off. Your Mods setting and other saved settings stay the same." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwendet die vorherige installierte Konfiguration einmal, mit deaktivierten Mods. Deine Mods-Einstellung und andere gespeicherte Einstellungen bleiben unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa una vez la configuración anterior instalada, con los mods desactivados. Tu ajuste de mods y los demás ajustes guardados no cambian."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise une fois la configuration précédente installée, mods désactivés. Votre réglage Mods et les autres réglages enregistrés restent inchangés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menggunakan konfigurasi terpasang sebelumnya satu kali, dengan mod nonaktif. Pengaturan Mod dan pengaturan tersimpan lainnya tetap sama."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール済みの以前の構成を、MODをオフにして一度だけ使用します。MODの設定やその他の保存済みの設定は変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전에 설치한 구성을 모드를 끈 상태로 한 번 사용합니다. 모드 설정과 기타 저장된 설정은 그대로 유지됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa uma vez a configuração anterior instalada, com os mods desativados. Seu ajuste de mods e os demais ajustes salvos não mudam."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Однократно использует предыдущую установленную конфигурацию с выключенными модами. Настройка модов и другие сохранённые настройки не меняются."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้การกำหนดค่าที่ติดตั้งไว้ก่อนหน้าหนึ่งครั้งโดยปิดม็อด การตั้งค่าม็อดและการตั้งค่าอื่นที่บันทึกไว้จะไม่เปลี่ยนแปลง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одноразово використовує попередню встановлену конфігурацію з вимкненими модами. Налаштування модів та інші збережені налаштування не змінюються."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng cấu hình đã cài đặt trước đó một lần, với mod tắt. Cài đặt Mod và các cài đặt đã lưu khác vẫn giữ nguyên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅使用一次已安装的先前配置，并关闭模组。模组设置和其他已保存的设置保持不变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅使用一次已安裝的先前設定組態，並關閉模組。模組設定和其他已儲存的設定保持不變。"
+          }
+        }
+      }
+    },
+    "Try Previous Configuration Without Mods" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorherige Konfiguration ohne Mods testen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar la configuración anterior sin mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayer la configuration précédente sans mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba Konfigurasi Sebelumnya Tanpa Mod"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前の構成をMODなしで試す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 없이 이전 구성으로 시도"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testar a configuração anterior sem mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать предыдущую конфигурацию без модов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลองการกำหนดค่าก่อนหน้าโดยไม่ใช้ม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спробувати попередню конфігурацію без модів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử cấu hình trước đó không dùng Mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不使用模组尝试先前配置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不使用模組嘗試先前設定組態"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

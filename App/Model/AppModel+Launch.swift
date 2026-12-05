@@ -143,8 +143,8 @@ import RuntimeManager
         return successfulLaunches[id] != nil
     }
 
-    func launchChangedValues(previous: LaunchConfiguration, attempted: LaunchConfiguration) -> [LaunchChangedValue] {
-        LaunchDiagnosticText.changedValues(previous: previous, attempted: attempted, manifest: manifest)
+    func launchChangedValues(previous: LaunchConfiguration, attempted: LaunchConfiguration, moddedAttempt: Bool = false) -> [LaunchChangedValue] {
+        LaunchDiagnosticText.changedValues(previous: previous, attempted: attempted, manifest: manifest, moddedAttempt: moddedAttempt)
     }
 
     func launchConfigurationDisplay(_ configuration: LaunchConfiguration) -> LaunchConfigurationDisplay {
@@ -283,7 +283,7 @@ import RuntimeManager
                     let diagnosed = await services.diagnose(game: id, gameBuild: installed.tag, gameBuildID: installed.buildID, reason: .classify(error))
                     if self.installedRecordForPlay(id) != nil {
                         let diagnosis = retryID == nil ? diagnosed : LaunchDiagnosis(reason: diagnosed.reason,
-                            previous: diagnosed.previous, attempted: diagnosed.attempted)
+                            previous: diagnosed.previous, attempted: diagnosed.attempted, moddedAttempt: diagnosed.moddedAttempt)
                         self.recordLaunchFailure(LaunchFailureInfo(stage: .preflight,
                             message: launcherError(error).userMessage, hasLog: false, unverifiedBuild: false, diagnosis: diagnosis), id: id)
                     } else { onInstallationChanged?() }

@@ -61,6 +61,10 @@ private final class RecordingInjectionProvider: LaunchInjectionPreparing, Sendab
         var applied: [LaunchInjectionConfiguration] = []
         var applyGate: (started: InjectionLatch, release: InjectionLatch)?
         var order: [String] = []
+        var eligibilityFails = false
+        var eligibilityCalls = 0
+        var eligibilityUnreadable = false
+        var prepareUnreadable = false
     }
     private let state = Mutex(State())
     init(configuration: LaunchInjectionConfiguration? = nil) {
@@ -73,17 +77,30 @@ private final class RecordingInjectionProvider: LaunchInjectionPreparing, Sendab
     func setConfiguration(_ configuration: LaunchInjectionConfiguration?) {
         state.withLock { $0.configuration = configuration }
     }
+    func failEligibility() { state.withLock { $0.eligibilityFails = true } }
+    /// The Mods preference cannot be read: the check or the preparation reports it as unknown.
+    func failEligibilityUnreadable() { state.withLock { $0.eligibilityUnreadable = true } }
+    func failPrepareUnreadable() { state.withLock { $0.prepareUnreadable = true } }
+    var eligibilityCalls: Int { state.withLock { $0.eligibilityCalls } }
+    func configuredSnapshot() async -> LaunchInjectionConfiguration? { state.withLock { $0.configuration } }
     func validateEligibility(game: GameDefinition, settings: LaunchSettings) async throws {
+        let (fails, unreadable) = state.withLock { state in
+            state.eligibilityCalls += 1
+            return (state.eligibilityFails, state.eligibilityUnreadable)
+        }
+        if unreadable { throw InjectionStateUnreadable(underlying: LauncherError.journalCorrupt("mod support state is invalid")) }
+        if fails { throw LauncherError.io("Mods ineligible") }
         if game.id == "zzz", settings.directX12,
             state.withLock({ $0.configuration != nil }) {
             throw LauncherError.io("Direct3D 11 required")
         }
     }
     func prepare(gameID: String, runtimeBundleID: String, backendD3D11: URL) async throws -> LaunchInjectionConfiguration? {
-        let (error, action, configuration) = state.withLock { state in
+        let (error, action, configuration, unreadable) = state.withLock { state in
             state.calls.append(Call(gameID: gameID, runtimeBundleID: runtimeBundleID, backendD3D11: backendD3D11))
-            return (state.error, state.onPrepare, state.configuration)
+            return (state.error, state.onPrepare, state.configuration, state.prepareUnreadable)
         }
+        if unreadable { throw InjectionStateUnreadable(underlying: LauncherError.journalCorrupt("mod support state is invalid")) }
         if let error { throw error }
         try action?()
         return configuration
@@ -655,36 +672,31 @@ private func resolvedLaunch(_ f: ManagerFixture, selection: LaunchRuntimeSelecti
         try await f.assertOriginalRestored()
     }
 
+    /// Mods are the only difference: history records no injection state, so the
+    /// retry is offered because it always launches without mods.
     @Test func recoveryRetryLaunchesTheLastWorkingSetupWithoutInjection() async throws {
         let f = try await ManagerFixture.make()
         try addRootDriveMapping(f)
         let selection = try makeAllowedRuntime(f)
-        let provider = RecordingInjectionProvider(configuration: try makeInjectionSnapshot(f))
+        let configuration = try makeInjectionSnapshot(f)
+        let provider = RecordingInjectionProvider(configuration: configuration)
         let spawner = InjectionSpawner()
         let manager = makeManager(f, selection: selection, provider: provider, spawner: spawner)
-        // A qualified baseline whose settings differ from the failing attempt.
-        var baselineSettings = LaunchSettings.defaults(for: "starrail"); baselineSettings.metalHUD = true
-        let settings = baselineSettings
-        try await BlockingIO.run {
-            let recipe = try #require(Recipes.recipe(for: "starrail"))
-            let configuration = LaunchConfiguration(gameBuild: "4.6.0", selection: selection,
-                recipeVersion: recipe.recipeVersion, settings: settings)
-            var session = LaunchSession(sessionID: UUID(), game: "starrail", installRoot: f.installRoot,
-                installIdentity: try ContainedFileSystem(root: f.installRoot).rootIdentity(), prefix: f.prefix,
-                bundleID: configuration.bundleID, runtimeDigest: configuration.runtimeDigest, wineBinary: selection.bundle.wineBinary,
-                wineserver: selection.bundle.root.appendingPathComponent("bin/wineserver"), componentIDs: configuration.componentIDs,
-                recipeVersion: recipe.recipeVersion, settings: settings, reachedRunning: true, reachedReady: true,
-                confirmedRunningSeconds: 120, verifiedEndedAt: Date(timeIntervalSince1970: 500))
-            session.configuration = configuration
-            try LaunchHistoryStore(paths: f.paths).recordVerifiedSession(session, normal: true)
-        }
+        // A qualified baseline with exactly the settings of the failing attempt.
+        try await recordQualifiedBaseline(f, selection: selection)
         provider.fail()
         let failed = ManagerEvents(), attempt = await f.consume(manager, events: failed)
         await attempt.value
         let failure = try #require(await failed.values.compactMap { if case .failed(let value) = $0 { value } else { nil } }.last)
-        let token = try #require(failure.diagnosis?.retryID)
+        let diagnosis = try #require(failure.diagnosis)
+        #expect(diagnosis.moddedAttempt)
+        #expect(diagnosis.comparison?.changes == [.mods])
+        let token = try #require(diagnosis.retryID)
         #expect(provider.calls.count == 1)
+        #expect(provider.eligibilityCalls == 1)
         #expect(spawner.calls.isEmpty)
+        // A retry that consulted eligibility again would fail here.
+        provider.failEligibility()
 
         let stream = try await manager.retryLastSuccessful(game: f.game, installRoot: f.installRoot, gameBuild: "4.6.0", retryID: token)
         let events = ManagerEvents()
@@ -692,14 +704,131 @@ private func resolvedLaunch(_ f: ManagerFixture, selection: LaunchRuntimeSelecti
         await events.waitForRunning()
         // The retry never asked for, validated or placed a mod snapshot.
         #expect(provider.calls.count == 1)
+        #expect(provider.eligibilityCalls == 1)
         let call = try #require(spawner.calls.first)
         #expect(!call.arguments.contains("--loader") && !call.arguments.contains("--payload"))
         let journal = try #require(try await f.journal())
         #expect(journal.injection == nil && journal.nativeProxy == nil)
         #expect(journal.historyRetry == true)
         try await f.end(manager); await consumer.value
-        #expect(provider.finished.isEmpty)
+        #expect(provider.finished.isEmpty && provider.discarded.isEmpty)
         #expect(try await f.journal() == nil)
+        // The provider's (the saved) Mods state was never consulted or changed.
+        #expect(provider.calls.count == 1)
+        #expect(await provider.configuredSnapshot() == configuration)
+    }
+
+    @Test func failedLaunchWithoutModsAndNoOtherChangeOffersNoRetry() async throws {
+        let f = try await ManagerFixture.make()
+        try addRootDriveMapping(f)
+        let selection = try makeAllowedRuntime(f)
+        // Mods off: the provider reports no snapshot.
+        let provider = RecordingInjectionProvider(configuration: nil)
+        let spawner = InjectionSpawner()
+        spawner.fail()
+        let manager = makeManager(f, selection: selection, provider: provider, spawner: spawner)
+        try await recordQualifiedBaseline(f, selection: selection)
+        let failed = ManagerEvents(), attempt = await f.consume(manager, events: failed)
+        await attempt.value
+        let failure = try #require(await failed.values.compactMap { if case .failed(let value) = $0 { value } else { nil } }.last)
+        let diagnosis = try #require(failure.diagnosis)
+        #expect(provider.calls.count == 1)
+        #expect(spawner.calls.count == 1)
+        #expect(!diagnosis.moddedAttempt)
+        #expect(diagnosis.comparison?.changes == [])
+        #expect(diagnosis.retryID == nil)
+    }
+
+    @Test func modsEligibilityFailureIsComparedAndOffersTheRetry() async throws {
+        let f = try await ManagerFixture.make()
+        try addRootDriveMapping(f)
+        let selection = try makeAllowedRuntime(f)
+        let provider = RecordingInjectionProvider(configuration: try makeInjectionSnapshot(f))
+        provider.failEligibility()
+        let spawner = InjectionSpawner()
+        let manager = makeManager(f, selection: selection, provider: provider, spawner: spawner)
+        try await recordQualifiedBaseline(f, selection: selection)
+        let failed = ManagerEvents(), attempt = await f.consume(manager, events: failed)
+        await attempt.value
+        let failure = try #require(await failed.values.compactMap { if case .failed(let value) = $0 { value } else { nil } }.last)
+        let diagnosis = try #require(failure.diagnosis)
+        #expect(provider.calls.isEmpty && spawner.calls.isEmpty)
+        #expect(diagnosis.moddedAttempt)
+        #expect(diagnosis.comparison?.changes == [.mods])
+        #expect(diagnosis.retryID != nil)
+    }
+
+    /// The retry itself is not a modded attempt: its failure offers no further retry.
+    @Test func failedRetryIsNotModdedAndIssuesNoNewToken() async throws {
+        let f = try await ManagerFixture.make()
+        try addRootDriveMapping(f)
+        let selection = try makeAllowedRuntime(f)
+        let provider = RecordingInjectionProvider(configuration: try makeInjectionSnapshot(f))
+        let spawner = InjectionSpawner()
+        let manager = makeManager(f, selection: selection, provider: provider, spawner: spawner)
+        try await recordQualifiedBaseline(f, selection: selection)
+        provider.fail()
+        let failed = ManagerEvents(), attempt = await f.consume(manager, events: failed)
+        await attempt.value
+        let first = try #require(await failed.values.compactMap { if case .failed(let value) = $0 { value } else { nil } }.last)
+        let token = try #require(first.diagnosis?.retryID)
+        #expect(first.diagnosis?.moddedAttempt == true)
+
+        spawner.fail()
+        let stream = try await manager.retryLastSuccessful(game: f.game, installRoot: f.installRoot, gameBuild: "4.6.0", retryID: token)
+        let retried = ManagerEvents()
+        for await event in stream { await retried.append(event) }
+        let failure = try #require(await retried.values.compactMap { if case .failed(let value) = $0 { value } else { nil } }.last)
+        let diagnosis = try #require(failure.diagnosis)
+        #expect(spawner.calls.count == 1)
+        #expect(!diagnosis.moddedAttempt)
+        #expect(diagnosis.retryID == nil)
+        #expect(provider.calls.count == 1 && provider.eligibilityCalls == 1)
+        // The spent token cannot be replayed.
+        await #expect(throws: (any Error).self) {
+            _ = try await manager.retryLastSuccessful(game: f.game, installRoot: f.installRoot, gameBuild: "4.6.0", retryID: token)
+        }
+    }
+
+    /// An unreadable Mods preference keeps the launch closed but is unknown evidence:
+    /// nothing says Mods were on, so no mods-only retry is offered.
+    @Test(arguments: [true, false]) func unreadableModsPreferenceFailsClosedWithoutAModdedDiagnosis(inEligibility: Bool) async throws {
+        let f = try await ManagerFixture.make()
+        try addRootDriveMapping(f)
+        let selection = try makeAllowedRuntime(f)
+        let provider = RecordingInjectionProvider(configuration: nil)
+        if inEligibility { provider.failEligibilityUnreadable() } else { provider.failPrepareUnreadable() }
+        let spawner = InjectionSpawner()
+        let manager = makeManager(f, selection: selection, provider: provider, spawner: spawner)
+        try await recordQualifiedBaseline(f, selection: selection)
+        let failed = ManagerEvents(), attempt = await f.consume(manager, events: failed)
+        await attempt.value
+        let failure = try #require(await failed.values.compactMap { if case .failed(let value) = $0 { value } else { nil } }.last)
+        let diagnosis = try #require(failure.diagnosis)
+        #expect(spawner.calls.isEmpty)
+        #expect(!diagnosis.moddedAttempt)
+        #expect(diagnosis.comparison?.changes == [])
+        #expect(diagnosis.retryID == nil)
+        #expect(try await f.journal() == nil)
+    }
+}
+
+private func recordQualifiedBaseline(_ f: ManagerFixture, selection: LaunchRuntimeSelection,
+    settings: LaunchSettings = .defaults(for: "starrail")) async throws {
+    try await BlockingIO.run {
+        let recipe = try #require(Recipes.recipe(for: "starrail"))
+        let requiredComponents = LaunchResolver.requiredComponents(recipe: recipe, settings: settings,
+            runtimeBundleID: selection.runtimeProfileID)
+        let configuration = LaunchConfiguration(gameBuild: "4.6.0", selection: selection,
+            recipeVersion: recipe.recipeVersion, settings: settings, requiredComponents: requiredComponents)
+        var session = LaunchSession(sessionID: UUID(), game: "starrail", installRoot: f.installRoot,
+            installIdentity: try ContainedFileSystem(root: f.installRoot).rootIdentity(), prefix: f.prefix,
+            bundleID: configuration.bundleID, runtimeDigest: configuration.runtimeDigest, wineBinary: selection.bundle.wineBinary,
+            wineserver: selection.bundle.root.appendingPathComponent("bin/wineserver"), componentIDs: configuration.componentIDs,
+            recipeVersion: recipe.recipeVersion, settings: settings, reachedRunning: true, reachedReady: true,
+            confirmedRunningSeconds: 120, verifiedEndedAt: Date(timeIntervalSince1970: 500))
+        session.configuration = configuration
+        try LaunchHistoryStore(paths: f.paths).recordVerifiedSession(session, normal: true)
     }
 }
 
