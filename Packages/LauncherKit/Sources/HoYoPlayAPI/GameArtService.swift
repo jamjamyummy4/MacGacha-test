@@ -9,14 +9,11 @@ import DownloadEngine
 /// this actor, with filesystem work delegated to BlockingIO. No failure is surfaced to the user.
 public actor GameArtService {
     private static let ttl: TimeInterval = 6 * 3600
-    // Three games × (16 backgrounds × 5 assets + icon + logo), plus headroom.
+    // Ten Global art sources × (16 backgrounds × 5 assets + icon + logo), plus headroom.
     public static let maximumBackgroundsPerGame = 16
-    public static let maximumAssets = 320
+    public static let maximumAssets = 960
     private static let indexLimit = 512 << 10
-    private static func gameIDs(_ region: Region) -> [String: String] {
-        Dictionary(uniqueKeysWithValues: GameDefinition.inRegion(region).map { ($0.biz, $0.id) })
-    }
-    private nonisolated let snapshot = Mutex<[String: GameArt]>([:])
+    private nonisolated let snapshot = Mutex((art: [String: GameArt](), serverDescriptions: [String: String]()))
     private let fileOps: any FileOps
     private let directory: URL
     private let language: HoYoPlayLanguage
@@ -30,15 +27,14 @@ public actor GameArtService {
     private var hydrated = false
     /// The app drains hydration/refresh and reserves new readers before cleanup.
     public func invalidateStorageCache() {
-        hydrated = false; index = ArtIndex(); snapshot.withLock { $0 = [:] }
+        hydrated = false; index = ArtIndex(); snapshot.withLock { $0 = ([:], [:]) }
     }
     private var flight: (id: UUID, task: Task<[String: GameArt], Never>)?
 
     public init(cacheDirectory: URL, region: Region = .global, language: HoYoPlayLanguage = .enUS, http: (any HTTPClient)? = nil, log: EventLog? = nil,
         now: @escaping @Sendable () -> Date = Date.init, requestTimeout: Duration = .seconds(30), fileOps: any FileOps = SystemFileOps()) {
-        // Preserve the existing Global cache. CN owns its index and assets in a
-        // separate directory, which Global's regular-file pruning leaves alone.
-        self.directory = region == .global ? cacheDirectory : cacheDirectory.appendingPathComponent(region.rawValue, isDirectory: true)
+        self.directory = region.hoYoPlayCacheSubdirectory.map { cacheDirectory.appendingPathComponent($0, isDirectory: true) }
+            ?? cacheDirectory
         self.fileOps = fileOps
         self.region = region; self.language = region == .mainlandChina ? .zhCN : language
         self.log = log; self.now = now; self.requestTimeout = requestTimeout
@@ -48,7 +44,11 @@ public actor GameArtService {
 
     /// The last hydrated snapshot. Never performs file I/O or network requests.
     /// First refresh also loads a persisted index, including when offline.
-    public nonisolated func cached() -> [String: GameArt] { snapshot.withLock { $0 } }
+    public nonisolated func cached() -> [String: GameArt] { snapshot.withLock { $0.art } }
+
+    public nonisolated func cachedHonkaiServerDescriptions() -> [String: String] {
+        snapshot.withLock { $0.serverDescriptions }
+    }
 
     /// Hydrates persisted art without network I/O, so startup can display it before
     /// a stale index triggers slower network refreshes. Runs off the main actor.
@@ -68,7 +68,7 @@ public actor GameArtService {
         guard !hydrated, !Task.isCancelled else { return }
         hydrated = true
         if let saved { index = saved }
-        snapshot.withLock { $0 = buildArt(index) }
+        _ = publish(index)
     }
 
     /// A local-only read for helper icons. Revalidate the disk index and image
@@ -103,16 +103,20 @@ public actor GameArtService {
             try await BlockingIO.run { try fs.createDirectory(at: root) }
             await hydrate(fs, root: root)
             let age = now().timeIntervalSince(index.fetchedAt)
-            // Art fetched in another language is stale however fresh it is, and so is an index from
-            // before background lists, so an app update shows every background without waiting.
+            let editionIDs = GameDefinition.inRegion(region).map(\.id)
+            let catalogCards = CatalogGame.allCases.filter { $0.region == region }
+            // Track the registry separately from the publisher's response. A new edition
+            // needs an immediate refresh, even when the publisher omits some games.
             if age >= 0 && age < Self.ttl && (index.language ?? .enUS) == language,
+                index.editionIDs == editionIDs,
+                index.catalogCardCount == catalogCards.count, (region != .global || index.honkaiServerDescriptions != nil),
                 index.games.values.allSatisfy({ $0.backgrounds != nil }) { return cached() }
             let http = http; let log = log; let timeout = requestTimeout
             let urls = Self.apiURLs(region: region, language: language)
             let gamesData = try await Self.deadline(timeout) { try await Self.json(urls.games, http: http, log: log) }
             let basicData = try await Self.deadline(timeout) { try await Self.json(urls.basic, http: http, log: log) }
-            let requested: [String: RemoteArt]
-            do { requested = try Self.parse(gamesData, basicData, region: region) }
+            let requested: [String: RemoteArt], serverDescriptions: [String: String]
+            do { (requested, serverDescriptions) = try Self.parse(gamesData, basicData, region: region) }
             catch { throw ArtFailure.invalidAPIResponse }
             guard !requested.isEmpty else { throw ArtFailure.noSupportedGames }
             var selected = index.games
@@ -121,6 +125,7 @@ public actor GameArtService {
             for (id, remote) in requested.sorted(by: { $0.key < $1.key }) {
                 let old = index.games[id] ?? RemoteArt()
                 var next = RemoteArt()
+                next.reservationOpen = remote.reservationOpen ?? false
                 for key in RemoteArt.images {
                     let url = remote[keyPath: key]
                     if let url, await asset(url, video: false, fs: fs, root: root, files: &files, attempted: &attempted) {
@@ -162,15 +167,21 @@ public actor GameArtService {
                 next.backgrounds = backgrounds
                 selected[id] = next
             }
+            // A successful publisher refresh may remove the reservation listing.
+            for card in catalogCards where requested[card.rawValue] == nil {
+                selected[card.rawValue]?.reservationOpen = false
+            }
             try Task.checkCancellation()
             let retained = Set(selected.values.flatMap(\.urls).map(\.absoluteString))
-            let next = ArtIndex(fetchedAt: now(), language: language, region: region, games: selected, assets: files.filter { retained.contains($0.key) })
+            let next = ArtIndex(fetchedAt: now(), language: language, region: region, editionIDs: editionIDs, catalogCardCount: catalogCards.count,
+                games: selected, assets: files.filter { retained.contains($0.key) },
+                honkaiServerDescriptions: region == .global ? serverDescriptions : nil)
             let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
             let bytes = try encoder.encode(next)
             guard bytes.count <= Self.indexLimit else { return cached() }
             try await BlockingIO.run { try fs.writeAtomically(bytes, to: SafeRelativePath("\(root)/art-index.json")) }
             index = next
-            let art = buildArt(next); snapshot.withLock { $0 = art }
+            let art = publish(next)
             try? await BlockingIO.run { try self.prune(fs, root: root, index: next) }
             return art
         } catch {
@@ -206,8 +217,19 @@ public actor GameArtService {
     private nonisolated func readIndex(_ fs: ContainedFileSystem, root: SafeRelativePath) throws -> ArtIndex {
         let data = try fs.readFile(at: SafeRelativePath("\(root)/art-index.json"), maxBytes: Self.indexLimit)
         var saved = try JSONDecoder().decode(ArtIndex.self, from: data)
-        guard (saved.region ?? .global) == region, saved.assets.count <= Self.maximumAssets, saved.games.count <= 3, saved.games.values.allSatisfy({ $0.layers.count <= Self.maximumBackgroundsPerGame }), saved.fetchedAt.timeIntervalSinceReferenceDate.isFinite,
-            saved.games.keys.allSatisfy({ Self.gameIDs(region).values.contains($0) }) else { throw LauncherError.io("Invalid art index") }
+        guard (saved.region ?? .global) == region, saved.assets.count <= Self.maximumAssets,
+            saved.games.values.allSatisfy({ $0.layers.count <= Self.maximumBackgroundsPerGame }),
+            saved.fetchedAt.timeIntervalSinceReferenceDate.isFinite else { throw LauncherError.io("Invalid art index") }
+        // The old catalog card already used the exact Europe & Americas publisher ID.
+        if region == .global, let legacy = saved.games.removeValue(forKey: "honkai-impact-3rd") {
+            if saved.games["hi3"] == nil { saved.games["hi3"] = legacy }
+        }
+        guard saved.games.keys.allSatisfy({ CatalogGame.artRegion(for: $0) == region }) else {
+            throw LauncherError.io("Invalid art index")
+        }
+        saved.honkaiServerDescriptions = saved.honkaiServerDescriptions?.filter {
+            region == .global && HonkaiImpactServer(rawValue: $0.key) != nil && HonkaiServerConfig.displayDescription($0.value) == $0.value
+        }
         saved.assets = saved.assets.filter { key, record in
             guard let url = URL(string: key), Self.allowedAsset(url, region: region), record.fetchedAt.timeIntervalSinceReferenceDate.isFinite,
                 ["png", "jpg", "webp", "webm"].contains(URL(fileURLWithPath: record.file).pathExtension),
@@ -226,6 +248,13 @@ public actor GameArtService {
         return saved
     }
 
+    private func publish(_ index: ArtIndex) -> [String: GameArt] {
+        let art = buildArt(index)
+        let descriptions = (index.language ?? .enUS) == language ? index.honkaiServerDescriptions ?? [:] : [:]
+        snapshot.withLock { $0 = (art, descriptions) }
+        return art
+    }
+
     private func buildArt(_ index: ArtIndex) -> [String: GameArt] {
         func local(_ url: URL?, video: Bool = false) -> URL? {
             guard let url, let record = index.assets[url.absoluteString], video == record.file.hasSuffix(".webm") else { return nil }
@@ -242,7 +271,7 @@ public actor GameArtService {
                     let clip = local(layer.video, video: true)
                     return GameBackground(id: layer.id, image: local(layer.background), video: clip,
                         theme: local(layer.theme), highlights: highlights)
-                })
+                }, reservationOpen: remote.reservationOpen == true)
         }
     }
 
@@ -346,23 +375,44 @@ public actor GameArtService {
     private static func allowedAsset(_ url: URL, region: Region) -> Bool {
         guard validURL(url), let host = url.host?.lowercased() else { return false }
         switch region {
-        case .global: return region.artDomains.contains { host.hasSuffix("." + $0) }
+        // Global HoYoPlay serves some art (the Honkai: Nexus Anima background
+        // since 2026-11) from the exact Mainland China art CDN hosts.
+        case .global: return region.artDomains.contains { host.hasSuffix("." + $0) } || Region.mainlandChina.artDomains.contains(host)
         case .mainlandChina: return region.artDomains.contains(host)
         }
     }
 
-    private static func parse(_ games: Data, _ basic: Data, region: Region) throws -> [String: RemoteArt] {
+    private static func parse(_ games: Data, _ basic: Data, region: Region) throws -> ([String: RemoteArt], [String: String]) {
         let games = try JSONDecoder().decode(Envelope<Games>.self, from: games)
         let basic = try JSONDecoder().decode(Envelope<Basic>.self, from: basic)
         guard games.retcode ?? 0 == 0, basic.retcode ?? 0 == 0 else { throw LauncherError.io("Art API refused request") }
-        let gameIDs = Self.gameIDs(region)
+        let editions = GameDefinition.inRegion(region)
+        let catalogCards = CatalogGame.allCases.filter { $0.region == region }
+        func cardID(_ game: Game) -> String? {
+            if let card = catalogCards.first(where: { $0.publisherID == game.id }) {
+                return card.rawValue
+            }
+            if let publisherID = game.id, let edition = editions.first(where: { $0.requiredPublisherID == publisherID }) {
+                return edition.id
+            }
+            return editions.first { $0.requiredPublisherID == nil && $0.biz == game.biz }?.id
+        }
         var result: [String: RemoteArt] = [:]
+        var serverDescriptions: [String: String] = [:]
         for game in games.data.games {
-            guard let id = game.biz.flatMap({ gameIDs[$0] }) else { continue }
-            result[id] = RemoteArt(background: game.display?.background?.url, icon: game.display?.icon?.url, logo: game.display?.logo?.url)
+            guard let id = cardID(game) else { continue }
+            if region == .global, id == HonkaiImpactServer.europeAmericas.rawValue {
+                for config in (game.game_server_configs ?? []).prefix(32) {
+                    if let server = config.server, let description = HonkaiServerConfig.displayDescription(config.i18n_description) {
+                        serverDescriptions[server.rawValue] = description
+                    }
+                }
+            }
+            result[id] = RemoteArt(background: game.display?.background?.url, icon: game.display?.icon?.url, logo: game.display?.logo?.url,
+                reservationOpen: game.display_status == "LAUNCHER_GAME_DISPLAY_STATUS_RESERVATION_ENABLED")
         }
         for game in basic.data.game_info_list {
-            guard let id = game.game.biz.flatMap({ gameIDs[$0] }), let layer = game.backgrounds?.first else { continue }
+            guard let id = cardID(game.game), let layer = game.backgrounds?.first else { continue }
             var art = result[id] ?? RemoteArt()
             art.background = layer.background?.url ?? art.background
             if layer.type == "BACKGROUND_TYPE_VIDEO" { art.video = layer.video?.url; art.theme = layer.theme?.url }
@@ -379,7 +429,7 @@ public actor GameArtService {
             }
             result[id] = art
         }
-        return result
+        return (result, serverDescriptions)
     }
 }
 
@@ -390,12 +440,19 @@ private struct ArtIndex: Codable, Sendable {
     var language: HoYoPlayLanguage? = nil
     /// Nil belongs to the legacy Global cache.
     var region: Region? = nil
+    /// Edition registry at the last successful fetch. Legacy indexes still hydrate offline.
+    var editionIDs: [String]? = nil
+    /// Refresh when the region’s catalog card count changes.
+    var catalogCardCount: Int? = nil
     var games: [String: RemoteArt] = [:]
     var assets: [String: AssetRecord] = [:]
+    /// A nil value refreshes Global indexes from before getGames server descriptions were cached.
+    var honkaiServerDescriptions: [String: String]? = nil
 }
 private struct RemoteArt: Codable, Sendable {
     var background: URL?; var icon: URL?; var logo: URL?; var video: URL?; var theme: URL?
     static let images: [WritableKeyPath<RemoteArt, URL?> & Sendable] = [\.background, \.icon, \.logo]
+    var reservationOpen: Bool?
     var backgrounds: [RemoteBackground]?
     var layers: [RemoteBackground] {
         backgrounds ?? (background == nil && video == nil ? [] : [RemoteBackground(
@@ -436,7 +493,10 @@ private enum ArtFailure: String, Error {
     case sizeLimit = "size-limit"
 }
 private struct Display: Decodable { let icon: Link?; let logo: Link?; let background: Link? }
-private struct Game: Decodable { let biz: String?; let display: Display? }
+private struct Game: Decodable {
+    let id: String?; let biz: String?; let display: Display?; let display_status: String?
+    let game_server_configs: [HonkaiServerConfig]?
+}
 private struct Games: Decodable { let games: [Game] }
 private struct Basic: Decodable { let game_info_list: [BasicGame] }
 private struct BasicGame: Decodable { let game: Game; let backgrounds: [Layer]? }

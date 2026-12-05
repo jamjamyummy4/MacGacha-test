@@ -654,6 +654,53 @@ private func resolvedLaunch(_ f: ManagerFixture, selection: LaunchRuntimeSelecti
         #expect(try await f.journal() == nil)
         try await f.assertOriginalRestored()
     }
+
+    @Test func recoveryRetryLaunchesTheLastWorkingSetupWithoutInjection() async throws {
+        let f = try await ManagerFixture.make()
+        try addRootDriveMapping(f)
+        let selection = try makeAllowedRuntime(f)
+        let provider = RecordingInjectionProvider(configuration: try makeInjectionSnapshot(f))
+        let spawner = InjectionSpawner()
+        let manager = makeManager(f, selection: selection, provider: provider, spawner: spawner)
+        // A qualified baseline whose settings differ from the failing attempt.
+        var baselineSettings = LaunchSettings.defaults(for: "starrail"); baselineSettings.metalHUD = true
+        let settings = baselineSettings
+        try await BlockingIO.run {
+            let recipe = try #require(Recipes.recipe(for: "starrail"))
+            let configuration = LaunchConfiguration(gameBuild: "4.6.0", selection: selection,
+                recipeVersion: recipe.recipeVersion, settings: settings)
+            var session = LaunchSession(sessionID: UUID(), game: "starrail", installRoot: f.installRoot,
+                installIdentity: try ContainedFileSystem(root: f.installRoot).rootIdentity(), prefix: f.prefix,
+                bundleID: configuration.bundleID, runtimeDigest: configuration.runtimeDigest, wineBinary: selection.bundle.wineBinary,
+                wineserver: selection.bundle.root.appendingPathComponent("bin/wineserver"), componentIDs: configuration.componentIDs,
+                recipeVersion: recipe.recipeVersion, settings: settings, reachedRunning: true, reachedReady: true,
+                confirmedRunningSeconds: 120, verifiedEndedAt: Date(timeIntervalSince1970: 500))
+            session.configuration = configuration
+            try LaunchHistoryStore(paths: f.paths).recordVerifiedSession(session, normal: true)
+        }
+        provider.fail()
+        let failed = ManagerEvents(), attempt = await f.consume(manager, events: failed)
+        await attempt.value
+        let failure = try #require(await failed.values.compactMap { if case .failed(let value) = $0 { value } else { nil } }.last)
+        let token = try #require(failure.diagnosis?.retryID)
+        #expect(provider.calls.count == 1)
+        #expect(spawner.calls.isEmpty)
+
+        let stream = try await manager.retryLastSuccessful(game: f.game, installRoot: f.installRoot, gameBuild: "4.6.0", retryID: token)
+        let events = ManagerEvents()
+        let consumer = Task { for await event in stream { await events.append(event) } }
+        await events.waitForRunning()
+        // The retry never asked for, validated or placed a mod snapshot.
+        #expect(provider.calls.count == 1)
+        let call = try #require(spawner.calls.first)
+        #expect(!call.arguments.contains("--loader") && !call.arguments.contains("--payload"))
+        let journal = try #require(try await f.journal())
+        #expect(journal.injection == nil && journal.nativeProxy == nil)
+        #expect(journal.historyRetry == true)
+        try await f.end(manager); await consumer.value
+        #expect(provider.finished.isEmpty)
+        #expect(try await f.journal() == nil)
+    }
 }
 
 @Suite(.timeLimit(.minutes(1))) struct LaunchInjectionLifecycleTests {

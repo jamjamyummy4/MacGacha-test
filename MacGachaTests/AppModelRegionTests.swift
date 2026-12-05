@@ -44,16 +44,251 @@ import RuntimeManager
     @Test func visibleGamesHaveEditionNamesOrderAndSharedTints() throws {
         let model = model()
         #expect(LauncherGame.all.map(\.id) == GameDefinition.all.map(\.id))
-        #expect(model.visibleGames.map(\.id) == ["genshin", "starrail", "zzz"])
+        #expect(model.visibleGames.map(\.id) == ["genshin", "starrail", "zzz"] + HonkaiImpactServer.allCases.map(\.rawValue) + ["petit-planet"])
+        #expect(model.launcherCards.map(\.id) == [
+            "genshin", "starrail", "zzz", "hi3", "petit-planet", "honkai-nexus-anima"
+        ])
         model.region = .mainlandChina
-        #expect(model.visibleGames.map(\.id) == ["genshin-cn", "starrail-cn", "zzz-cn"])
+        #expect(model.visibleGames.map(\.id) == ["genshin-cn", "starrail-cn", "zzz-cn", "hi3-cn", "petit-planet-cn"])
+        #expect(model.launcherCards.map(\.id) == [
+            "genshin-cn", "starrail-cn", "zzz-cn", "hi3-cn", "petit-planet-cn", "honkai-nexus-anima-cn"
+        ])
+        let card = try #require(model.launcherCards.last)
+        #expect(card.name == "崩坏：因缘精灵" && card.region == .mainlandChina)
+        #expect(GameDefinition.find(card.id) == nil)
         #expect(model.visibleGames.allSatisfy { $0.region == .mainlandChina })
-        for (global, cn) in zip(LauncherGame.games(in: .global), model.visibleGames) {
+        for cn in model.visibleGames {
+            let global = try #require(LauncherGame.games(in: .global).first { $0.id == String(cn.id.dropLast(3)) })
             #expect(global.tint == cn.tint && global.deepTint == cn.deepTint)
         }
         #expect(model.visibleGames[0].name == "原神")
         #expect(model.visibleGames[1].name == "崩坏：星穹铁道")
         #expect(model.visibleGames[2].name == "绝区零")
+        #expect(model.visibleGames[3].name == "崩坏3")
+        #expect(model.visibleGames[4].name == "星布谷地")
+    }
+
+    @Test func legacyHonkaiImpactSelectionMigratesBeforeTheRailLoads() throws {
+        let name = "MacGacha-HI3Selection-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("honkai-impact-3rd", forKey: AppModel.selectedGameKey)
+        let first = model(defaults: defaults)
+        #expect(defaults.string(forKey: AppModel.selectedGameKey) == "hi3")
+        #expect(first.selectedHonkaiServer == .europeAmericas)
+        #expect(defaults.string(forKey: AppModel.honkaiServerKey) == "hi3")
+        #expect(first.visibleGames.contains { $0.id == defaults.string(forKey: AppModel.selectedGameKey) })
+        defaults.set("petit-planet", forKey: AppModel.selectedGameKey)
+        let relaunch = model(defaults: defaults)
+        #expect(defaults.string(forKey: AppModel.selectedGameKey) == "petit-planet")
+        #expect(relaunch.visibleGames.contains { $0.id == "petit-planet" })
+        #expect(CatalogGame(rawValue: "petit-planet") == nil)
+    }
+
+    @Test func petitPlanetAdvancesFromItsPreRegistrationBackground() async throws {
+        let name = "MacGacha-PetitPlanetBackground-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("petit-planet", forKey: "selectedGame")
+        defaults.set("second", forKey: "lastBackgroundID.petit-planet")
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Pre-registration cached two catalog cards and did not record an edition registry.
+        try await BlockingIO.run {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let fs = try ContainedFileSystem(root: directory)
+            let png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+            var assets: [String: [String: Any]] = [:]
+            let backgrounds = try ["first", "second", "third"].map { id in
+                let url = "https://fastcdn.hoyoverse.com/\(id).png"
+                var hash = StreamingHasher(.sha256)
+                hash.update(Data(url.utf8))
+                let file = hash.finalize().hex + ".png"
+                try fs.writeAtomically(png, to: SafeRelativePath(file))
+                assets[url] = ["file": file, "fetchedAt": 1]
+                return ["id": id, "background": url]
+            }
+            let index: [String: Any] = [
+                "fetchedAt": 1, "language": "en-us", "region": "global", "catalogCardCount": 2,
+                "games": ["petit-planet": ["reservationOpen": true, "backgrounds": backgrounds]],
+                "assets": assets
+            ]
+            try fs.writeAtomically(JSONSerialization.data(withJSONObject: index), to: SafeRelativePath("art-index.json"))
+        }
+
+        let provider = GameArtService(cacheDirectory: directory, http: RegionHTTP())
+        let model = model(defaults: defaults, art: [.global: provider])
+        await model.loadGameArt()
+        let selected = try #require(defaults.string(forKey: AppModel.selectedGameKey))
+        let card = model.launcherGame(for: selected)
+        #expect(card.id == "petit-planet")
+        #expect(defaults.string(forKey: "lastBackgroundID.petit-planet") == "second")
+        let art = try #require(model.launcherArt(for: card.id))
+        #expect(art.backgrounds.map(\.id) == ["first", "second", "third"])
+        #expect(art.backgrounds.allSatisfy { $0.image != nil })
+        let store = UserDefaultsBackgroundSelectionStore(defaults: defaults)
+        let session = BackgroundSelectionSession(store: store)
+        var selection = BackgroundSelection(clock: ContinuousClock(), session: session)
+        selection.update(region: .global, gameID: card.id, backgrounds: art.backgrounds, animated: true, reduceMotion: false)
+        #expect(selection.slides?.current.id == "third")
+        #expect(defaults.string(forKey: "lastBackgroundID.petit-planet") == "third")
+        #expect(store.lastShownID(for: "petit-planet-cn") == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func legacyHonkaiBackgroundMigratesIndependentlyOfSelectedGame(hasCurrent: Bool) throws {
+        let name = "MacGacha-HI3Background-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("starrail", forKey: AppModel.selectedGameKey)
+        let store = UserDefaultsBackgroundSelectionStore(defaults: defaults)
+        store.setLastShownID("first", for: "honkai-impact-3rd")
+        if hasCurrent { store.setLastShownID("second", for: "hi3") }
+        let model = model(defaults: defaults)
+        #expect(defaults.string(forKey: AppModel.selectedGameKey) == "starrail")
+        #expect(store.lastShownID(for: "hi3") == (hasCurrent ? "second" : "first"))
+        let slides = ["first", "second", "third"].map { GameBackground(id: $0, image: URL(filePath: "/inert/\($0).png")) }
+        model.applyArt(["hi3": GameArt(backgrounds: slides)], in: .global)
+        let art = try #require(model.launcherArt(for: "hi3"))
+        var selection = BackgroundSelection(clock: ContinuousClock(), session: BackgroundSelectionSession(store: store))
+        selection.update(region: .global, gameID: "hi3", backgrounds: art.backgrounds, animated: true, reduceMotion: false)
+        #expect(selection.slides?.current.id == (hasCurrent ? "third" : "second"))
+        #expect(store.lastShownID(for: "honkai-impact-3rd") == "first")
+    }
+
+    @Test func honkaiServerStatusShowsLaunchPreparationAfterSwitching() throws {
+        let model = model()
+        let record = GameRecord(installPath: URL(filePath: "/inert/hi3-jp"), ownership: .created,
+            executable: try SafeRelativePath("BH3.exe"),
+            installed: InstalledBuild(tag: "9.1.0", buildID: "synthetic", categories: [], voices: []),
+            installIdentity: FileSystemIdentity(volumeUUID: nil, device: 1, inode: 2))
+        model.setGameRecord("hi3-jp", record)
+        #expect(model.honkaiServers.first { $0.server == .japan }?.status == .installed)
+        model.selectHonkaiServer(.japan)
+        model.launchSlotOwner = "hi3-jp"
+        model.launchStates["hi3-jp"] = .starting(.preflight)
+        model.selectHonkaiServer(.korea)
+        #expect(model.selectedHonkaiServer == .korea)
+        #expect(model.honkaiServers.first { $0.server == .japan }?.status == .inProgress)
+        #expect(model.honkaiServers.first { $0.server == .korea }?.status == nil)
+        #expect(model.launchSlotOwner == "hi3-jp")
+        model.launchStates["hi3-jp"] = .running
+        #expect(model.honkaiServers.first { $0.server == .japan }?.status == .playing)
+    }
+
+    @Test func honkaiServerListUsesTheOnlyInstalledServerAndKeepsOneCard() throws {
+        let model = model()
+        #expect(model.honkaiServers.map(\.id) == ["hi3", "hi3-jp", "hi3-kr", "hi3-sea", "hi3-tw"])
+        #expect(model.honkaiServers.map(\.description) == ["Europe & Americas Servers", "JP Server", "KR Server", "SEA Server", "Traditional Chinese Server"])
+        #expect(model.selectedHonkaiServer == .europeAmericas)
+        let japan = try #require(GameDefinition.find("hi3-jp"))
+        let korea = try #require(GameDefinition.find("hi3-kr"))
+        func installed(_ game: GameDefinition) throws -> GameRecord {
+            GameRecord(installPath: URL(filePath: "/inert/\(game.id)"), ownership: .created,
+                executable: try SafeRelativePath(game.executableName),
+                installed: InstalledBuild(tag: "9.1.0", buildID: "synthetic", categories: [], voices: []),
+                installIdentity: FileSystemIdentity(volumeUUID: nil, device: 1, inode: 2))
+        }
+        model.setGameRecord(japan.id, try installed(japan))
+        #expect(model.selectedHonkaiServer == .japan)
+        #expect(model.honkaiServers.filter(\.isInstalled).map(\.id) == [japan.id])
+        #expect(model.launcherGame(for: "hi3").id == japan.id)
+        #expect(model.launcherCards.map(\.id) == ["genshin", "starrail", "zzz", japan.id, "petit-planet", "honkai-nexus-anima"])
+        model.setGameRecord(korea.id, try installed(korea))
+        #expect(model.selectedHonkaiServer == .europeAmericas)
+        model.selectHonkaiServer(.korea)
+        #expect(model.launcherGame(for: "hi3").id == korea.id)
+        let selection = self.model()
+        selection.setGameRecord(japan.id, try installed(japan))
+        selection.rememberHonkaiServer(for: selection.launcherGame(for: "hi3").id)
+        selection.setGameRecord(japan.id, nil)
+        #expect(selection.selectedHonkaiServer == .japan)
+    }
+
+    @Test(arguments: HonkaiImpactServer.allCases)
+    func globalSelectionRemembersTheSpecificHonkaiServer(server: HonkaiImpactServer) throws {
+        let name = "MacGacha-HI3Server-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("invalid", forKey: AppModel.honkaiServerKey)
+        defaults.set(server.rawValue, forKey: AppModel.selectedGameKey)
+        let first = model(defaults: defaults)
+        #expect(first.selectedHonkaiServer == server)
+        #expect(first.launcherGame(for: server.rawValue).id == server.rawValue)
+        first.selectHonkaiServer(.traditionalChinese)
+        #expect(defaults.string(forKey: AppModel.selectedGameKey) == "hi3-tw")
+        defaults.set("genshin", forKey: AppModel.selectedGameKey)
+        let second = model(defaults: defaults)
+        #expect(second.selectedHonkaiServer == .traditionalChinese)
+        #expect(second.launcherGame(for: "genshin").id == "genshin")
+    }
+
+    @Test func mainlandHonkaiSelectionDoesNotChangeTheGlobalServerPreference() throws {
+        let name = "MacGacha-CN-HI3-\(UUID())", defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(Region.mainlandChina.rawValue, forKey: "region")
+        defaults.set("hi3-cn", forKey: AppModel.selectedGameKey)
+        defaults.set("hi3-jp", forKey: AppModel.honkaiServerKey)
+        let model = model(defaults: defaults)
+        model.rememberHonkaiServer(for: "hi3-cn")
+        #expect(model.selectedHonkaiServer == .japan)
+        #expect(model.honkaiServers.map(\.id) == ["hi3", "hi3-jp", "hi3-kr", "hi3-sea", "hi3-tw"])
+        #expect(model.launcherGame(for: "hi3-cn").id == "hi3-cn")
+        #expect(model.editionDisplayName(model.launcherGame(for: "hi3-cn")) == "崩坏3")
+        model.selectHonkaiServer(.korea)
+        #expect(defaults.string(forKey: AppModel.honkaiServerKey) == "hi3-kr")
+        #expect(defaults.string(forKey: AppModel.selectedGameKey) == "hi3-cn")
+        model.region = .global
+        #expect(model.launcherCards.map(\.id) == ["genshin", "starrail", "zzz", "hi3-kr", "petit-planet", "honkai-nexus-anima"])
+    }
+
+    @Test func mainlandHonkaiContentDoesNotFallBackToGlobal() {
+        let date = Date(timeIntervalSinceReferenceDate: 10_000)
+        let model = model(eventsNow: { date })
+        let globalArt = GameArt(icon: URL(filePath: "/global-hi3"))
+        let mainlandArt = GameArt(icon: URL(filePath: "/mainland-hi3"))
+        let catalogArt = GameArt(icon: URL(filePath: "/mainland-nexus"))
+        model.applyArt(["hi3": globalArt], in: .global)
+        let globalEvent = GameEvent(title: "Global only", date: "", link: nil)
+        let global = GameEventsSnapshot(posts: [globalEvent], region: .global, language: .enUS, fetchedAt: date)
+        model.applyEvents(["hi3": global, "honkai-nexus-anima": global, "honkai-nexus-anima-cn": global], in: .global)
+        #expect(model.launcherEvents(for: "honkai-nexus-anima").isEmpty)
+        #expect(model.launcherArt(for: "hi3-cn") == nil)
+        #expect(model.launcherEvents(for: "hi3-cn").isEmpty)
+        #expect(model.launcherEvents(for: "honkai-nexus-anima-cn").isEmpty)
+
+        model.region = .mainlandChina
+        model.applyArt(["hi3-cn": mainlandArt, "honkai-nexus-anima-cn": catalogArt], in: .mainlandChina)
+        let mainlandEvent = GameEvent(title: "Mainland only", date: "", link: nil)
+        let mainland = GameEventsSnapshot(posts: [mainlandEvent], region: .mainlandChina, language: .zhCN, fetchedAt: date)
+        model.applyEvents(["hi3-cn": mainland, "honkai-nexus-anima-cn": mainland], in: .mainlandChina)
+        #expect(model.launcherArt(for: "hi3-cn") == mainlandArt)
+        #expect(model.launcherArt(for: "honkai-nexus-anima-cn") == catalogArt)
+        #expect(model.launcherEvents(for: "hi3-cn") == [mainlandEvent])
+        #expect(model.launcherEvents(for: "honkai-nexus-anima-cn").isEmpty)
+    }
+
+    @Test func honkaiSelectionUsesServerArtworkAndCachedDescriptionsWithFallbacks() throws {
+        let model = model()
+        let defaultIcon = URL(filePath: "/shared-icon")
+        let defaultBackground = GameBackground(id: "europe", image: URL(filePath: "/europe-background"))
+        let japanBackground = GameBackground(id: "japan", image: URL(filePath: "/japan-background"))
+        model.applyArt(["hi3": GameArt(icon: defaultIcon, backgrounds: [defaultBackground]),
+            "hi3-jp": GameArt(backgrounds: [japanBackground])], in: .global, honkaiDescriptions: ["hi3-jp": "日本サーバー"])
+        #expect(model.honkaiServers.first { $0.server == .japan }?.description == "日本サーバー")
+        #expect(model.honkaiServers.first { $0.server == .korea }?.description == "KR Server")
+        #expect(model.launcherArt(for: "hi3-jp")?.backgrounds == [japanBackground])
+        #expect(model.launcherArt(for: "hi3-jp")?.icon == defaultIcon)
+        #expect(model.launcherArt(for: "hi3-tw")?.backgrounds == [defaultBackground])
+        let game = try #require(LauncherGame.all.first { $0.id == "hi3-jp" })
+        #expect(model.editionDisplayName(game).contains("日本サーバー"))
+        let event = GameEvent(title: "Europe", date: "", link: nil)
+        let date = Date()
+        model.applyEvents(["hi3": GameEventsSnapshot(posts: [event], region: .global, language: .enUS, fetchedAt: date),
+            "hi3-jp": GameEventsSnapshot(posts: [], region: .global, language: .enUS, fetchedAt: date)], in: .global)
+        #expect(model.launcherEvents(for: "hi3-jp").isEmpty)
+        #expect(model.launcherEvents(for: "hi3-tw") == [event])
     }
 
     @Test(arguments: [OtherRegionActivity.downloading, .updating, .verifying, .playing, .restoring])
@@ -111,7 +346,7 @@ import RuntimeManager
         #expect(model.otherRegionActivity == nil)
     }
 
-    @Test func remoteRefreshIsLazyAndThrottledPerRegionWhileRecordsCoverSix() async {
+    @Test func remoteRefreshIsLazyAndThrottledPerRegionWhileRecordsCoverEveryEdition() async {
         let services = RegionGameServices(), model = model(services: services)
         await model.start()
         #expect(Set(await services.statusReads) == Set(GameDefinition.inRegion(.global).map(\.id)))
@@ -123,7 +358,7 @@ import RuntimeManager
         #expect(model.games["starrail-cn"]?.status == .installed(tag: "1.0"))
         model.region = .global
         await model.regionLoadTasks[.global]?.value
-        #expect(await services.statusReads.count == 6)
+        #expect(await services.statusReads.count == GameDefinition.all.count)
     }
 
     @Test func artLoadsBothCachesButRefreshesOnlySelectedRegionAndKeepsBoth() async {
@@ -212,9 +447,10 @@ import RuntimeManager
 
     private var root: URL { URL(fileURLWithPath: "/inert/RegionTests") }
     private func model(defaults: UserDefaults? = nil, locale: Locale = Locale(identifier: "en_US"),
-        services: any GameServices = RegionGameServices(), art: [Region: any GameArtProviding] = [:]) -> AppModel {
+        services: any GameServices = RegionGameServices(), art: [Region: any GameArtProviding] = [:],
+        eventsNow: @escaping @Sendable () -> Date = Date.init) -> AppModel {
         AppModel(paths: AppPaths(root: root), manifest: try? RuntimeManifest(components: []), services: PreviewRuntimeServices(),
-            defaults: defaults, artServices: art, gameServices: services, locale: locale)
+            defaults: defaults, artServices: art, gameServices: services, locale: locale, eventsNow: eventsNow)
     }
 }
 

@@ -3,6 +3,10 @@ options:
   developmentLanguage: en
   deploymentTarget:
     macOS: "27.0"
+configs:
+  Debug: debug
+  Release: release
+  ReleaseLegacy: release
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -67,9 +71,11 @@ targets:
         RUNTIME_CATALOG_PUBLIC_ED_KEYS: "CtVKjxQNaDC+TI5EkM9CRuPGrT/Nepo8Qw9d0I8oKVk="
         # Sparkle Ed25519 public key. The private key is the SPARKLE_ED_PRIVATE_KEY secret.
         SPARKLE_PUBLIC_ED_KEY: ""
+        # Fork-owned feed. Updates stay off until MacGachaForkUpdatesEnabled is provisioned.
+        SPARKLE_FEED_URL: "https://github.com/notsonata/MacGacha-xxmi/releases/latest/download/appcast.xml"
         INFOPLIST_KEY_CFBundleDisplayName: MacGacha
         INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 deruta74. GPL-3.0."
-        MARKETING_VERSION: 0.3.2
+        MARKETING_VERSION: 0.4.3
         CURRENT_PROJECT_VERSION: 13
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         SWIFT_VERSION: "6.0"
@@ -78,6 +84,10 @@ targets:
         # New user-facing strings land in App/Resources/Localizable.xcstrings at build time.
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+      configs:
+        ReleaseLegacy:
+          MACOSX_DEPLOYMENT_TARGET: "15.4"
+          SPARKLE_FEED_URL: "https://github.com/notsonata/MacGacha-xxmi/releases/latest/download/appcast-legacy.xml"
   Rosetta Prompt:
     type: application
     platform: macOS
@@ -112,22 +122,6 @@ targets:
         buildPhase: resources
     dependencies:
       - target: MacGacha
-      - package: LauncherKit
-        product: LauncherCore
-      - package: LauncherKit
-        product: DownloadEngine
-      - package: LauncherKit
-        product: Diagnostics
-      - package: LauncherKit
-        product: HoYoPlayAPI
-      - package: LauncherKit
-        product: Sophon
-      - package: LauncherKit
-        product: GameLibrary
-      - package: LauncherKit
-        product: Launch
-      - package: LauncherKit
-        product: ModSupport
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lo7ted.macgacha.tests

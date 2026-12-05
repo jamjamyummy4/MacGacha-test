@@ -123,9 +123,24 @@ final class AppModel {
     }
     private(set) var games: [String: GameState] = Dictionary(uniqueKeysWithValues: GameDefinition.all.map { ($0.id, GameState(status: .unknown)) })
     private(set) var gameRecords: [String: GameRecord] = [:]
+    private(set) var localGameRecordsRead: Set<String> = []
+    @ObservationIgnored var localGameRecordsTask: Task<Void, Never>?
+    var honkaiServerPreference: HonkaiImpactServer?
+    private(set) var honkaiServerDescriptions: [String: String]
     var preDownloads: [String: PreDownloadOverlay] = [:]
     @ObservationIgnored var preDownloadRevisions: [String: UUID] = [:]
     var gameUpdateCheck: [String: GameUpdateCheckResult] = [:]
+    var sandboxStates: [String: SandboxState] = [:]
+    @ObservationIgnored var automaticSandboxAttempts: [String: Set<String>] = [:]
+    @ObservationIgnored var automaticSandboxYieldingToPlay: UUID?
+    var pausedDownloadForPlay: PlayPausedDownload?
+    var isResumingPlayDownload = false
+    var pausingDownloadForPlay: GameOperationToken?
+    @ObservationIgnored var playDownloadPauseTask: Task<Void, Never>?
+    @ObservationIgnored var playDownloadResumeWatchID: UUID?
+    @ObservationIgnored var playDownloadResumeInvalidations: [String: UUID] = [:]
+    /// Chained sandbox maintenance may fail after the game itself updates successfully.
+    var sandboxFailures: [String: LauncherError] = [:]
     @ObservationIgnored var gameUpdateCheckTasks: [String: Task<Void, Never>] = [:]
     var isGameOperationRunning: Bool { gameOperation != nil }
     private(set) var isRuntimeOperationRunning = false
@@ -138,6 +153,7 @@ final class AppModel {
     @ObservationIgnored let notificationReveal: @MainActor () -> Void
     @ObservationIgnored let notificationSettings: @MainActor () -> Void
     @ObservationIgnored var notificationTask: Task<Void, Never>?
+    @ObservationIgnored var notificationTaskID: UUID?
     @ObservationIgnored var notificationActivationTask: Task<Void, Never>?
     private(set) var launcherRevealed = false
     private(set) var artCacheStates: [Region: ArtCacheState] = [:]
@@ -170,9 +186,11 @@ final class AppModel {
     private(set) var logLines: [String] = []
     private(set) var isExporting = false
     private(set) var isStarting = true
+    private(set) var localLaunchReady = false
     private(set) var installRoot: URL
 
     @ObservationIgnored let paths: AppPaths
+    @ObservationIgnored let operatingSystemVersion: OperatingSystemVersion
     /// The original Star Rail store; launch and HSR compatibility code keep
     /// using it directly.
     @ObservationIgnored let modSupportStore: ModSupportStore
@@ -199,6 +217,9 @@ final class AppModel {
     var runtimeCatalogMutationID: String?
     @ObservationIgnored let catalogAccess: (any RuntimeCatalogAccess)?
     @ObservationIgnored var catalogRefreshTask: Task<Void, Never>?
+    @ObservationIgnored var runtimeRescanTask: Task<Void, Never>?
+    /// Pause between quiet startup rescans while another process holds the runtime store.
+    @ObservationIgnored var runtimeRescanDelay: Duration = .seconds(5)
     @ObservationIgnored var catalogMutationTask: Task<Void, Never>?
     @ObservationIgnored var catalogSelectionGeneration = UUID()
     @ObservationIgnored var cancelledCatalogSetups: Set<String> = []
@@ -223,6 +244,34 @@ final class AppModel {
     var prefixResetGame: String?
     @ObservationIgnored let prefixResetter: any WinePrefixResetting
     var gameMoveRecoveryReservation = false
+    var updateQueue = UpdateQueue()
+    var updateQueueFailures: [String: UpdateQueueFailure] = [:]
+    var updateQueueRemovalFailures: [String: LauncherError] = [:]
+    var updateQueuePersistenceFailure: LauncherError?
+    var isKeepingMacAwakeForQueue = false
+    @ObservationIgnored var updateQueueAssertionGame: String?
+    @ObservationIgnored let updateQueuePowerAssertion: (any UpdateQueuePowerAsserting)?
+    @ObservationIgnored var updateQueueLoaded = false
+    @ObservationIgnored let updateQueueStore: (any UpdateQueuePersisting)?
+    @ObservationIgnored let updateQueueLog: EventLog?
+    @ObservationIgnored var updateQueueWriteTask: Task<Void, Never>?
+    @ObservationIgnored var updateQueueWriteRevision: UUID?
+    @ObservationIgnored var updateQueueLastSaved: UpdateQueue?
+    @ObservationIgnored var updateQueueEnqueueWriteFailures: [UUID: LauncherError] = [:]
+    var updateQueuePendingRemovals: Set<String> = []
+    @ObservationIgnored var updateQueueShuttingDown = false
+    var updateQueueNetworkAllowed = false
+    var updateQueueNetworkAvailable = false
+    var updateQueueOnAC: Bool?
+    var updateQueueIdleSeconds: TimeInterval = 0
+    var updateQueueObservedDate: Date?
+    var updateQueueUncommittedEntries: [String: PendingOperation.Kind] = [:]
+    @ObservationIgnored let updateQueueEnvironment = UpdateQueueEnvironment()
+    @ObservationIgnored let updateQueueSignals: (@MainActor () -> (network: Bool, onAC: Bool?, idle: TimeInterval, available: Bool))?
+    @ObservationIgnored var updateQueueTimer: Task<Void, Never>?
+    @ObservationIgnored var updateQueueTask: Task<Void, Never>?
+    @ObservationIgnored var updateQueuePreparingEntry: UpdateQueue.Entry?
+    @ObservationIgnored var updateQueueWatchID: UUID?
     var gameOperation: GameOperationToken?
     private(set) var languageRestart: UUID?
     func setLanguageRestart(_ value: UUID?) { languageRestart = value }
@@ -268,6 +317,14 @@ final class AppModel {
     @ObservationIgnored private var requestModes: [String: ConsentMode] = [:]
     @ObservationIgnored private var progressTimes: [String: ContinuousClock.Instant] = [:]
     @ObservationIgnored private var started = false
+    @ObservationIgnored private(set) var startupFinished = false
+    @ObservationIgnored private var startupWaiters: [CheckedContinuation<Void, Never>] = []
+    /// A shortcut started this process: the launcher window stays hidden until something needs it.
+    var launchedHidden = false
+    @ObservationIgnored var shortcutWriter: any GameShortcutWriting = UnavailableGameShortcutWriter()
+    @ObservationIgnored var terminateAfterShortcut: @MainActor () -> Void = {}
+    @ObservationIgnored var dockStartingIndicator: any DockStartingIndicating = InertDockStartingIndicator()
+    @ObservationIgnored var shortcutTask: Task<Void, Never>?
     @ObservationIgnored private var importComponent: RuntimeComponent?
     @ObservationIgnored private var extraRoots: [URL] = []
     @ObservationIgnored private var searchTask: Task<Void, Never>?
@@ -294,18 +351,26 @@ final class AppModel {
     @ObservationIgnored var dependencyWorking: [String: RowState] = [:]
     @ObservationIgnored var dependencyUpdateLog: EventLog?
     var launchSettingsRevisions: [String: UUID] = [:]
-    var launchStates: [String: LaunchUIState] = [:]
+    var launchStates: [String: LaunchUIState] = [:] {
+        didSet { dockStartingIndicator.setStarting(launchStates.values.contains { $0.showsDockStarting }) }
+    }
+    var successfulLaunches: [String: SuccessfulLaunch] = [:]
     var playTimeSummaries: [String: PlayTimeSummary] = [:]
+    @ObservationIgnored lazy var playTimeLog = EventLog(directory: paths.logs)
     @ObservationIgnored var playTimeStartupTask: Task<Void, Never>?
     @ObservationIgnored var playTimeRefreshRevision = UUID()
-    var launchNotes: [String: LaunchNote] = [:]
+    var launchNotes: [String: LaunchPresentationNote] = [:]
+    var launchHostsFileRedirects: [String: HostsFileRedirects] = [:]
     @ObservationIgnored var launchFailures: [String: LaunchFailureInfo] = [:]
     var recoveryNotices: [RecoveryNotice] = []
     var durableLaunchSettings: [String: LaunchSettings] = [:]
     var durableGlobalLaunchSettings = GlobalLaunchSettings()
     var launchSettingsCache: [String: LaunchSettings] = [:]
     var globalLaunchSettings = GlobalLaunchSettings() {
-        didSet { gameServices.setDownloadSpeedLimit(globalLaunchSettings.downloadSpeedLimit) }
+        didSet {
+            updateGameplayDeliveryPolicy()
+            if oldValue.downloadWhilePlaying != globalLaunchSettings.downloadWhilePlaying { downloadWhilePlayingChanged() }
+        }
     }
     var wishHistoryExportingGame: String?
     var wishHistoryProgress: WishHistoryProgress?
@@ -316,7 +381,9 @@ final class AppModel {
     var knownEndedLaunchGames: Set<String> = []
     var liveLaunchGames: Set<String> = []
     /// Includes preparation and file-only recovery, even after verified game end.
-    var launchSlotOwner: String?
+    var launchSlotOwner: String? {
+        didSet { updateGameplayDeliveryPolicy() }
+    }
     @ObservationIgnored var launchObservationGenerations: [String: UUID] = [:]
     @ObservationIgnored var launchRecoveryConflicts: Set<String> = []
     @ObservationIgnored var recoveryRetryTasks: [String: Task<Void, Never>] = [:]
@@ -376,13 +443,23 @@ final class AppModel {
         relaunch: @escaping @MainActor ([String]) async throws -> Void = { _ in },
         terminateAfterLanguageRestart: @escaping @MainActor () -> Void = {},
         launchArguments: [String] = ProcessInfo.processInfo.arguments,
-        prefixResetter: (any WinePrefixResetting)? = nil) {
+        prefixResetter: (any WinePrefixResetting)? = nil,
+        updateQueueStore: (any UpdateQueuePersisting)? = nil, updateQueueLog: EventLog? = nil,
+        updateQueuePowerAssertion: (any UpdateQueuePowerAsserting)? = nil,
+        updateQueueSignals: (@MainActor () -> (network: Bool, onAC: Bool?, idle: TimeInterval, available: Bool))? = nil,
+        operatingSystemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) {
+        self.operatingSystemVersion = operatingSystemVersion
+        self.updateQueuePowerAssertion = updateQueuePowerAssertion
+        self.updateQueueStore = updateQueueStore
+        self.updateQueueLog = updateQueueLog
+        self.updateQueueSignals = updateQueueSignals
         self.wishHistoryExporter = wishHistoryExporter
         self.storageService = storageService ?? StorageInventory(paths: paths)
         self.storageCacheDirectory = storageCacheDirectory
         self.prefixResetter = prefixResetter ?? WinePrefixResetter(paths: paths)
         self.relaunch = relaunch; self.terminateAfterLanguageRestart = terminateAfterLanguageRestart
         self.launchArguments = launchArguments
+        self.launchedHidden = launchArguments.contains(GameShortcut.launchArgument)
         self.artClock = artClock
         self.updater = updater
         self.notifications = notifications
@@ -410,14 +487,23 @@ final class AppModel {
         ]
         self.services = services ?? LiveRuntimeServices(paths: paths)
         self.defaults = defaults; self.now = now
+        if let defaults { UserDefaultsBackgroundSelectionStore.migrateLegacyHonkaiSelection(in: defaults) }
+        if defaults?.string(forKey: Self.selectedGameKey) == "honkai-impact-3rd" {
+            defaults?.set("hi3", forKey: Self.selectedGameKey)
+        }
+        let gameServer = defaults?.string(forKey: Self.selectedGameKey).flatMap(HonkaiImpactServer.init(rawValue:))
+        self.honkaiServerPreference = gameServer
+            ?? defaults?.string(forKey: Self.honkaiServerKey).flatMap(HonkaiImpactServer.init(rawValue:))
+        if let gameServer { defaults?.set(gameServer.rawValue, forKey: Self.honkaiServerKey) }
         let preferred = Self.persistedRegion(defaults: defaults, locale: locale)
         defaults?.set(preferred.rawValue, forKey: "region")
         self.region = Self.initialRegion(defaults: defaults, locale: locale)
         self.artServices = Region.allCases.reduce(into: [.global: artService]) { result, region in
             result[region] = artServices[region] ?? result[region] ?? EmptyGameArtProvider()
         }
+        self.honkaiServerDescriptions = self.artServices[.global]?.cachedHonkaiServerDescriptions() ?? [:]
         self.gameArt = self.artServices.reduce(into: [:]) { result, provider in
-            result.merge(provider.value.cached().filter { GameDefinition.find($0.key)?.region == provider.key }) { _, new in new }
+            result.merge(provider.value.cached().filter { CatalogGame.artRegion(for: $0.key) == provider.key }) { _, new in new }
         }
         let stored = defaults?.string(forKey: "installRoot")
         self.installRoot = stored.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0, isDirectory: true) : nil }
@@ -432,11 +518,13 @@ final class AppModel {
         volumeObservation = volumeEvents.observe { [weak self] event in self?.receiveVolumeEvent(event) }
     }
 
-    func setGameState(_ id: String, _ state: GameState) {
+    func setGameState(_ id: String, _ state: GameState, preserveUpdateCheck: Bool = false) {
         // A status application or operation transition supersedes a manual
         // check, including one still waiting for its remote response.
-        gameUpdateCheck[id] = nil
+        if !preserveUpdateCheck { gameUpdateCheck[id] = nil }
         var state = state
+        state.sandboxPhase = gameOperation?.id == id ? gameProgress.sandboxPhase : nil
+        state.isAutomaticSandboxUpdate = state.activity != nil && gameOperation?.id == id && gameOperation?.automaticSandboxVersion != nil
         if case .working(let phase, let fraction, _, _, _) = state.activity {
             if case .working(let previous, _, _, _, _) = games[id]?.activity,
                 GameProgress.trackingPhase(for: previous) != GameProgress.trackingPhase(for: phase) { state.timing = nil }
@@ -452,7 +540,18 @@ final class AppModel {
         } else { state.timing = nil }
         games[id] = state
     }
-    func setGameRecord(_ id: String, _ record: GameRecord?) { gameRecords[id] = record }
+    func setGameRecord(_ id: String, _ record: GameRecord?) {
+        gameRecords[id] = record
+        localGameRecordsRead.insert(id)
+        if record?.installed == nil || record?.uninstalling == true { clearLaunchFailure(id) }
+    }
+    func markGameRecordUnread(_ id: String) {
+        if localGameRecordsRead.remove(id) != nil { gameRevisions[id] = UUID() }
+        if var state = games[id] {
+            state.status = .unknown
+            setGameState(id, state)
+        }
+    }
     func setRosetta(_ status: RosettaStatus) { rosetta = status }
     func setRosettaInstallInProgress(_ inProgress: Bool) { rosettaInstallInProgress = inProgress }
     func setArtCacheState(_ state: ArtCacheState, in region: Region) {
@@ -486,9 +585,10 @@ final class AppModel {
         }
     }
 
-    func applyArt(_ art: [String: GameArt], in region: Region) {
-        gameArt = gameArt.filter { GameDefinition.find($0.key)?.region != region }
-            .merging(art.filter { GameDefinition.find($0.key)?.region == region }) { _, new in new }
+    func applyArt(_ art: [String: GameArt], in region: Region, honkaiDescriptions: [String: String]? = nil) {
+        gameArt = gameArt.filter { CatalogGame.artRegion(for: $0.key) != region }
+            .merging(art.filter { CatalogGame.artRegion(for: $0.key) == region }) { _, new in new }
+        if region == .global, let honkaiDescriptions { honkaiServerDescriptions = honkaiDescriptions }
     }
 
     static func live() -> AppModel {
@@ -517,7 +617,7 @@ final class AppModel {
                 .appendingPathComponent("GameEvents", isDirectory: true), region: $0,
                 language: HoYoPlayLanguage.content(forInterface: InterfaceLanguageSettings.runningLocalization)))
         })
-        return AppModel(paths: paths, services: runtimeServices, catalogAccess: catalog,
+        let model = AppModel(paths: paths, services: runtimeServices, catalogAccess: catalog,
             artServices: art, eventsServices: events, gameServices: LiveGameServices(paths: paths, log: log, guard: launch),
             storageCacheDirectory: gameArtCacheDirectory(in: caches, bundleIdentifier: Bundle.main.bundleIdentifier).deletingLastPathComponent(),
             rosettaProbe: SystemRosettaProbe(), displayProbe: SystemDisplayProbe(),
@@ -529,7 +629,17 @@ final class AppModel {
                 let configuration = NSWorkspace.OpenConfiguration()
                 configuration.createsNewApplicationInstance = true; configuration.arguments = arguments
                 _ = try await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
-            }, terminateAfterLanguageRestart: { NSApp.terminate(nil) })
+            }, terminateAfterLanguageRestart: { NSApp.terminate(nil) },
+            updateQueueStore: UpdateQueueStore(root: paths.root), updateQueueLog: log,
+            updateQueuePowerAssertion: SystemUpdateQueuePowerAssertion())
+        model.shortcutWriter = LiveGameShortcutWriter(
+            directory: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true),
+            hostBundleID: Bundle.main.bundleIdentifier ?? "com.lo7ted.macgacha",
+            hostPath: Bundle.main.bundleURL.path(percentEncoded: false),
+            icons: CachedGameModeIcons(cacheDirectory: gameArtCacheDirectory(in: caches, bundleIdentifier: Bundle.main.bundleIdentifier)))
+        model.terminateAfterShortcut = { NSApp.terminate(nil) }
+        model.dockStartingIndicator = LiveDockStartingIndicator()
+        return model
     }
 
     static func forCurrentProcess() -> AppModel {
@@ -559,7 +669,7 @@ final class AppModel {
     }
 
     deinit {
-        catalogRefreshTask?.cancel(); catalogMutationTask?.cancel(); dependencyAutoUpdateTask?.cancel()
+        catalogRefreshTask?.cancel(); runtimeRescanTask?.cancel(); catalogMutationTask?.cancel(); dependencyAutoUpdateTask?.cancel()
         rosettaRefreshTask?.cancel(); rosettaPollTask?.cancel(); rosettaInstallTask?.cancel()
         for check in runtimeSetupRosettaChecks.values { check.task.cancel() }
         for task in tasks.values { task.cancel() }
@@ -576,6 +686,7 @@ final class AppModel {
         notificationTask?.cancel(); notificationActivationTask?.cancel()
         eventsHydrationTask?.cancel(); eventsExpiryTask?.cancel(); eventsWindowTask?.cancel()
         volumeEventTask?.cancel()
+        updateQueueTimer?.cancel(); updateQueueTask?.cancel()
         gameTask?.cancel(); gameStartupTask?.cancel(); gameActivationTask?.cancel()
         for task in modSupportTasks.values { task.cancel() }
     }
@@ -588,7 +699,9 @@ final class AppModel {
         let eventsHydration = hydrateGameEvents()
         defer { isStarting = false; scheduleDependencyAutoUpdates() }
         refreshConnectedDisplays()
+        await loadUpdateQueue()
         await ensureGameStartup().value
+        await loadLocalGameRecords()
         await continueLanguageRestart(arguments: launchArguments)
         await refreshRosetta()
         do {
@@ -599,14 +712,48 @@ final class AppModel {
                 // Recovery defers mutation, but installed runtimes remain
                 // inspectable and must not appear available for replacement.
             }
-            try await scanAndApply()
+            do { try await scanAndApply() }
+            catch LauncherError.busy {
+                // Another process (an older MacGacha still quitting, or one installing
+                // a runtime) holds the store longer than the lock's short wait.
+                scheduleRuntimeRescan()
+            }
             try? await refreshAutomaticRetention()
             await refreshLogs()
         } catch { show(error) }
+        localLaunchReady = true
+        let waiters = startupWaiters; startupWaiters = []
+        for waiter in waiters { waiter.resume() }
         await refreshGames()
         await eventsHydration.value
         scheduleRuntimeCatalogRefresh()
         updater.start { [weak self] in self?.isBusyForUpdates ?? true }
+        startupFinished = true
+        startUpdateQueueMonitoring()
+        evaluateUpdateQueue()
+    }
+
+    /// Waits for local launch prerequisites. Remote game metadata refreshes separately.
+    func waitForStartup() async {
+        guard isStarting, !localLaunchReady else { return }
+        await withCheckedContinuation { startupWaiters.append($0) }
+    }
+
+    /// Retries the runtime scan quietly while the store stays busy, so a lock held at
+    /// launch neither shows an error nor makes installed runtimes look missing.
+    func scheduleRuntimeRescan(attempts: Int = 24) {
+        runtimeRescanTask?.cancel()
+        runtimeRescanTask = Task { [weak self] in
+            for _ in 0..<attempts {
+                guard let delay = self?.runtimeRescanDelay else { return }
+                do { try await Task.sleep(for: delay) } catch { return }
+                guard let self, !Task.isCancelled else { return }
+                do { try await self.scanAndApply(); return }
+                catch LauncherError.busy { continue }
+                catch { if !Task.isCancelled { self.show(error) }; return }
+            }
+            if !Task.isCancelled { self?.show(LauncherError.busy("Runtime store stayed in use")) }
+        }
     }
 
     func refreshRuntimes() async {
@@ -643,8 +790,7 @@ final class AppModel {
                 let target = try runtimeVersionTarget(id, pinned: false)
                 captureRuntimeInstallContext(id, manifest: target.catalog.manifest)
                 guard let context = runtimeInstallContexts[id], context.component.kind == .d3dmetal else { return }
-                let helpers = target.selections.helpers.filter { runtimeCatalog?.selections.helpers[$0.key]?.id != $0.value.id }
-                    .values.map { $0.id.rawValue }.sorted()
+                let helpers = pairedRuntimeHelperIDs(for: target)
                 var items: [RuntimeSetupPlan.Item] = [.init(id: id, name: context.bundle?.displayName ?? Self.kindName(context.component.kind), size: nil)]
                 for helperID in helpers {
                     captureRuntimeInstallContext(helperID, manifest: target.catalog.manifest)
@@ -838,7 +984,7 @@ final class AppModel {
                         self?.working[id] = .working(phase: phase, fraction: nil); self?.rebuildRows()
                     case .progress(let downloaded, let network, let staged, let totalStaged):
                         self?.updateProgress(id, downloaded: downloaded, network: network, staged: staged, totalStaged: totalStaged)
-                    case .fileVerified: break
+                    case .fileVerified, .sandboxPhase, .sandboxFailed, .sandboxDeferred: break
                     }
                     if completed { break } // A terminal event is consumed exactly once.
                 }
@@ -1048,12 +1194,15 @@ final class AppModel {
 
     func show(_ error: any Error) {
         let error = launcherError(error)
-        if error != .cancelled { lastError = error.userMessage }
+        guard error != .cancelled else { return }
+        lastError = error.userMessage
+        // An error must not wait in a window a shortcut kept hidden.
+        if launchedHidden { revealLauncher(selecting: nil) }
     }
     /// A specific, already localized explanation where no LauncherError fits.
     func show(message: String) { lastError = message }
     private static func id(_ component: InstalledComponent) -> String { "\(component.kind.idPrefix)-\(component.version)" }
-    static func kindName(_ kind: ComponentKind) -> String {
+    nonisolated static func kindName(_ kind: ComponentKind) -> String {
         switch kind {
         case .wine: "Wine"; case .dxmt: "DXMT"; case .d3dmetal: "D3DMetal"
         case .surroundAudio: String(localized: "Wine surround audio", comment: "Runtime component name")
@@ -1100,7 +1249,7 @@ extension AppModel {
             let status: GameStatus = switch game.family {
             case .genshin: .installed(tag: "7.1.0")
             case .starrail: .paused(.update)
-            case .zzz: .notInstalled
+            case .zzz, .honkaiImpact, .petitPlanet: .notInstalled
             }
             return (game.id, GameState(status: status))
         })
@@ -1119,10 +1268,30 @@ extension AppModel {
         logLines: [String] = ["Runtime manager ready", "D3DMetal requires acceptance of Apple's license terms"],
         games: [String: GameState] = sampleGameStates, region: Region = .global) -> AppModel {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MacGacha-Preview-\(UUID().uuidString)")
+        let gameServices = PreviewGameServices(states: games)
+        var art: [Region: any GameArtProviding] = [:]
+        var events: [Region: any GameEventsProviding] = [:]
+        #if DEBUG
+        // `-MacGachaDebugArt YES` shows the artwork and events already cached by the real app, for README
+        // screenshots. Only cached files are read; the preview never refreshes them from the network.
+        if UserDefaults.standard.bool(forKey: "MacGachaDebugArt"),
+            let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            let directory = gameArtCacheDirectory(in: caches, bundleIdentifier: Bundle.main.bundleIdentifier)
+            let language = HoYoPlayLanguage.content(forInterface: InterfaceLanguageSettings.runningLocalization)
+            for region in Region.allCases {
+                art[region] = GameArtService(cacheDirectory: directory, region: region, language: language)
+                events[region] = GameEventsService(cacheDirectory: directory.deletingLastPathComponent()
+                    .appendingPathComponent("GameEvents", isDirectory: true), region: region, language: language)
+            }
+        }
+        #endif
         let model = AppModel(paths: AppPaths(root: root), manifest: try? RuntimeManifest(components: []),
-            services: PreviewRuntimeServices(), defaults: nil, gameServices: PreviewGameServices(states: games))
+            services: PreviewRuntimeServices(), defaults: nil, artServices: art, eventsServices: events, gameServices: gameServices)
         model.regionLoadingEnabled = false; model.region = region; model.games = [:]
-        for (id, state) in games { model.setGameState(id, state) }
+        for (id, state) in games {
+            model.setGameRecord(id, try? gameServices.previewRecord(id))
+            model.setGameState(id, state)
+        }
         model.rows = rows; model.consentRequest = consent; model.importState = importState
         model.installed = rows.compactMap { row in
             guard case .installed(let source) = row.state,
@@ -1131,6 +1300,13 @@ extension AppModel {
         }
         model.lastError = lastError; model.logLines = Array(logLines.suffix(200))
         model.isStarting = false; model.started = true; model.launcherRevealed = true; model.installRoot = root.appendingPathComponent("Games")
+        #if DEBUG
+        if !events.isEmpty { _ = model.hydrateGameEvents(); _ = model.hydrateGameArt(in: region) }
+        // `-MacGachaDebugInstallRoot /Users/Shared/Games` keeps personal paths out of screenshots of the install sheet.
+        if let path = UserDefaults.standard.string(forKey: "MacGachaDebugInstallRoot"), path.hasPrefix("/") {
+            model.installRoot = URL(fileURLWithPath: path, isDirectory: true)
+        }
+        #endif
         return model
     }
 }

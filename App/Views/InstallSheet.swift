@@ -11,12 +11,18 @@ struct InstallSheet: View {
     @Environment(\.dismiss) private var dismiss
     let game: LauncherGame
     @State private var location: URL
-    @State private var voices: Set<String> = ["en-us"]
+    @State private var voices: Set<String>
     @State private var check = SizeCheck.loading
     @State private var attempt = 0
     @State private var picking = false
     @State private var pickMode = PickMode.location
     @State private var confirmingParts = false
+    /// What the button that opened the parts confirmation meant, so finishing downloads elsewhere can't change it.
+    @State private var partsIntent: PartsIntent = .now
+    private enum PartsIntent { case now, afterCurrent, later }
+    @State private var later = false
+    @State private var startDate = InstallSheet.defaultStartDate()
+    @State private var scheduling = false
 
     private enum PickMode { case location, existing }
 
@@ -28,14 +34,22 @@ struct InstallSheet: View {
     init(game: LauncherGame, installRoot: URL) {
         self.game = game
         _location = State(initialValue: installRoot.appendingPathComponent(game.defaultInstallDirectoryName, isDirectory: true))
+        let options = GameDefinition.find(game.id)?.voices ?? []
+        let initialVoice = options.first { $0.code == "en-us" } ?? options.first
+        _voices = State(initialValue: initialVoice.map { [$0.code] } ?? [])
     }
 
-    private var definition: GameDefinition? { GameDefinition.all.first { $0.id == game.id } }
+    private var voiceOptions: [VoiceOption] { GameDefinition.find(game.id)?.voices ?? [] }
+    private var needsVoiceSelection: Bool { !voiceOptions.isEmpty && voices.isEmpty }
     private var estimate: GameEstimate? { if case .ready(let value) = check { value } else { nil } }
     private var verdict: SpaceVerdict? { estimate.map(SpaceVerdict.of) }
     private var immediateVerdict: SpaceVerdict? { estimate.map(SpaceVerdict.immediate) }
     /// Another game's operation holds the one slot; starting here would only fail as busy.
-    private var blocked: Bool { model.isGameOperationRunning }
+    private var blocked: Bool {
+        scheduling || model.hasQueuedAfterCurrentInstall(game.id) ||
+            model.isGameOperationRunning || !model.canOperateGameDuringPlay(game.id, isDownload: true)
+    }
+    private var adoptionBlocked: Bool { model.isGameOperationRunning || !model.canOperateGameDuringPlay(game.id, isDownload: false) }
     private var displayPath: String {
         let path = location.path(percentEncoded: false)
         return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
@@ -67,16 +81,34 @@ struct InstallSheet: View {
                             .foregroundStyle(.red)
                     }
                 }
-                Section {
-                    ForEach(definition?.voices ?? [], id: \.code) { voice in
-                        Toggle(voice.displayName, isOn: binding(for: voice.code))
+                if !voiceOptions.isEmpty {
+                    Section {
+                        ForEach(voiceOptions, id: \.code) { voice in
+                            Toggle(voice.displayName, isOn: binding(for: voice.code))
+                        }
+                    } header: {
+                        Text("Voice Packs")
+                    } footer: {
+                        Text("Choose at least one. You can change voice packs later.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                } header: {
-                    Text("Voice Packs")
+                }
+                Section {
+                    Picker("When", selection: $later) {
+                        if afterCurrent { Text("After Current").tag(false) } else { Text("Now").tag(false) }
+                        Text(verbatim: model.installLaterLabel).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if later {
+                        DatePicker("Start at", selection: $startDate, in: Date()..., displayedComponents: [.date, .hourAndMinute])
+                    }
                 } footer: {
-                    Text("Choose at least one. You can change voice packs later.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if later {
+                        Text("The download starts at this time once nobody has used this Mac for a few minutes. Keep it on and connected to power. It waits if the Mac is asleep.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Section {
                     summary
@@ -111,19 +143,25 @@ struct InstallSheet: View {
             case .location:
                 location = folder.appendingPathComponent(game.defaultInstallDirectoryName, isDirectory: true)
             case .existing:
-                guard !voices.isEmpty, !blocked else { return }
+                guard !needsVoiceSelection, !adoptionBlocked else { return }
                 model.adoptGame(game.id, folder: folder, voices: voices)
                 dismiss()
             }
         }
         .confirmationDialog("Install in parts?", isPresented: $confirmingParts) {
-            Button("Install in Parts") { start(approved: true) }
+            Button("Install in Parts") {
+                switch partsIntent {
+                case .later: schedule(approved: true)
+                case .afterCurrent: queue(approved: true)
+                case .now: start(approved: true)
+                }
+            }
         } message: {
             Text("\(game.name) can't be played until the install finishes.")
         }
         .task(id: EstimateKey(location: location, voices: voices, attempt: attempt)) {
             check = .loading
-            guard !voices.isEmpty else { return }
+            guard !needsVoiceSelection else { return }
             // Toggling several voices quickly asks for one estimate, not one per click.
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
@@ -148,6 +186,9 @@ struct InstallSheet: View {
     }
 
     @ViewBuilder private var summary: some View {
+        if !model.canOperateGameDuringPlay(game.id, isDownload: true) {
+            Text("Available after the game closes.").foregroundStyle(.secondary)
+        }
         if let estimate {
             LabeledContent("Download", value: String(localized: "about \(ByteSize.text(estimate.download))", comment: "An estimated size"))
             LabeledContent("Needs on disk", value: String(localized: "about \(ByteSize.text(estimate.diskWhole))", comment: "An estimated size"))
@@ -167,7 +208,7 @@ struct InstallSheet: View {
                     systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
             }
-        } else if voices.isEmpty {
+        } else if needsVoiceSelection {
             Text("Choose a voice pack to see the size.").foregroundStyle(.secondary)
         } else if case .failed(let reason, let retryable) = check {
             if retryable {
@@ -189,7 +230,7 @@ struct InstallSheet: View {
 
     private var existingButton: some View {
         Button("Use an Existing Installation…") { pickMode = .existing; picking = true }
-            .disabled(voices.isEmpty || blocked)
+            .disabled(needsVoiceSelection || adoptionBlocked)
             .help("Choose a folder that already has \(game.name). MacGacha checks it and downloads only what's missing.")
     }
 
@@ -200,8 +241,20 @@ struct InstallSheet: View {
     }
 
     @ViewBuilder private var installButton: some View {
-        if immediateVerdict == .batchedOnly {
-            Button("Install in Parts…") { confirmingParts = true }
+        if later {
+            Button("Schedule") {
+                if immediateVerdict == .batchedOnly { partsIntent = .later; confirmingParts = true } else { schedule(approved: false) }
+            }
+                .keyboardShortcut(.defaultAction)
+                .disabled(scheduling || startDate <= Date() || (immediateVerdict != .whole && immediateVerdict != .batchedOnly))
+        } else if afterCurrent {
+            Button("Install After Current") {
+                if immediateVerdict == .batchedOnly { partsIntent = .afterCurrent; confirmingParts = true } else { queue(approved: false) }
+            }
+                .keyboardShortcut(.defaultAction)
+                .disabled(scheduling || (immediateVerdict != .whole && immediateVerdict != .batchedOnly))
+        } else if immediateVerdict == .batchedOnly {
+            Button("Install in Parts…") { partsIntent = .now; confirmingParts = true }
                 .keyboardShortcut(.defaultAction)
                 .disabled(blocked)
         } else {
@@ -216,6 +269,38 @@ struct InstallSheet: View {
         guard !blocked, immediateVerdict == .whole || (approved && immediateVerdict == .batchedOnly) else { return }
         model.installGame(game.id, voices: voices, at: location, approved: approved)
         dismiss()
+    }
+
+    private func schedule(approved: Bool) {
+        guard !scheduling, immediateVerdict == .whole || (approved && immediateVerdict == .batchedOnly) else { return }
+        scheduling = true
+        Task {
+            defer { scheduling = false }
+            do {
+                try await model.scheduleInstall(game.id, voices: voices, at: location, approved: approved, startDate: startDate)
+                dismiss()
+            } catch { model.show(error) }
+        }
+    }
+
+    /// Another game holds the download slot, so "now" means right after it.
+    private var afterCurrent: Bool { model.canQueueAfterCurrent(game.id) }
+
+    private func queue(approved: Bool) {
+        guard !scheduling, immediateVerdict == .whole || (approved && immediateVerdict == .batchedOnly) else { return }
+        scheduling = true
+        Task {
+            defer { scheduling = false }
+            do {
+                try await model.queueInstallAfterCurrent(game.id, voices: voices, at: location, approved: approved)
+                dismiss()
+            } catch { model.show(error) }
+        }
+    }
+
+    /// The next 2:00, a quiet hour for most people.
+    private static func defaultStartDate(now: Date = Date(), calendar: Calendar = .current) -> Date {
+        calendar.nextDate(after: now, matching: DateComponents(hour: 2, minute: 0), matchingPolicy: .nextTime) ?? now.addingTimeInterval(3600)
     }
 
     /// Location refusals are shown beside the location; network trouble offers a retry.
@@ -275,6 +360,9 @@ struct VoicePacksSheet: View {
                     Text("Added packs are downloaded; removed ones free their space. Keep at least one.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if !model.canOperateGameDuringPlay(game.id, isDownload: false) {
+                        Text("Available after the game closes.").foregroundStyle(.secondary)
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -283,13 +371,14 @@ struct VoicePacksSheet: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Apply") {
-                    guard !model.isGameOperationRunning else { return }
+                    guard !model.isGameOperationRunning, model.canOperateGameDuringPlay(game.id, isDownload: false) else { return }
                     model.setVoices(game.id, voices)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(voices.isEmpty || voices == installed || model.isGameOperationRunning)
-                .help(model.isGameOperationRunning ? Text("Wait for the current download to finish or pause it") : Text(verbatim: ""))
+                .disabled(voices.isEmpty || voices == installed || model.isGameOperationRunning || !model.canOperateGameDuringPlay(game.id, isDownload: false))
+                .help(!model.canOperateGameDuringPlay(game.id, isDownload: false) ? Text("Available after the game closes.")
+                    : model.isGameOperationRunning ? Text("Wait for the current download to finish or pause it") : Text(verbatim: ""))
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 16)

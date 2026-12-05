@@ -33,16 +33,17 @@ struct DockGame: Identifiable, Equatable {
 
 @MainActor extension AppModel {
     func offersScreenshots(for id: String) -> Bool {
-        GameDefinition.find(id) != nil && gameRecords[id]?.installed != nil && gameRecords[id]?.uninstalling == false && gameLocationURL(for: id) != nil
+        GameDefinition.find(id)?.screenshotsPath != nil && gameRecords[id]?.installed != nil && gameRecords[id]?.uninstalling == false && gameLocationURL(for: id) != nil
     }
 
     /// Metadata-only lookup. Never creates the folder and rejects linked ancestors or leaves.
     func screenshotsURL(for id: String) -> URL? {
-        guard offersScreenshots(for: id), let root = gameLocationURL(for: id), let game = GameDefinition.find(id) else { return nil }
+        guard offersScreenshots(for: id), let root = gameLocationURL(for: id),
+            let path = GameDefinition.find(id)?.screenshotsPath else { return nil }
         do {
             let fs = try ContainedFileSystem(root: root)
-            guard try fs.itemType(at: game.screenshotsPath) == .directory else { return nil }
-            return game.screenshotsPath.resolved(against: root)
+            guard try fs.itemType(at: path) == .directory else { return nil }
+            return path.resolved(against: root)
         } catch { return nil }
     }
 
@@ -77,23 +78,22 @@ struct DockGame: Identifiable, Equatable {
     var dockGames: [DockGame] {
         visibleGames.compactMap { game in
             guard gameRecords[game.id]?.installed != nil, gameRecords[game.id]?.uninstalling == false else { return nil }
-            return DockGame(id: game.id, name: game.name, canPlay: canPlayFromDock(game.id))
+            return DockGame(id: game.id, name: editionDisplayName(game), canPlay: canPlayFromDock(game.id))
         }
     }
 
     var dockRunningGame: DockGame? {
         guard let game = LauncherGame.all.first(where: { liveLaunchGames.contains($0.id) && !knownEndedLaunchGames.contains($0.id) && (launchStates[$0.id] == .running || launchStates[$0.id] == .ready) }) else { return nil }
-        return DockGame(id: game.id, name: game.name, canPlay: false)
+        return DockGame(id: game.id, name: editionDisplayName(game), canPlay: false)
     }
 
     func canPlayFromDock(_ id: String) -> Bool {
-        guard visibleGames.contains(where: { $0.id == id }), let state = games[id], gameRecords[id]?.installed != nil,
-            gameRecords[id]?.uninstalling == false, !isStarting, launchStartupError == nil,
+        guard visibleGames.contains(where: { $0.id == id }), installedRecordForPlay(id) != nil,
+            (!isStarting || localLaunchReady), launchStartupError == nil,
             prefixResetGame == nil, !gameMoveRecoveryReservation, languageRestart == nil, !updater.isInstallingUpdate,
             !runtimeCatalogUnavailable, runtimeCatalogMutationID == nil, launchSlotOwner == nil, launchTasks.isEmpty,
-            gameOperation?.id != id || gameOperation?.isPreDownload == true else { return false }
-        return PrimaryAction.resolve(state, runtimesReady: runtimesReady, launch: launchState(for: id),
-            missingComponents: missingComponents(for: id), rosetta: rosetta) == .play
+            canPlayAlongsideGameOperation(id) else { return false }
+        return primaryGameAction(id) == .play
     }
 
     func playFromDock(_ id: String) {

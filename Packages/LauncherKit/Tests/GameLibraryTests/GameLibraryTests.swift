@@ -7,10 +7,128 @@ import Testing
 import LauncherCore
 @testable import DownloadEngine
 import Sophon
+import RuntimeManager
 import TestSupport
 @testable import GameLibrary
 
+extension SandboxArchiveExtractor: SandboxPackageExtracting {}
+
 @Suite(.serialized, .timeLimit(.minutes(1))) struct GameLibraryTests {
+    @Test func scheduledDeliveryRechecksTheExpectedRecordUnderTheOperationLease() async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1)
+        try await f.installGame()
+        let before = f.cdn.requestLog
+        let scheduled = await f.library.install(game, voices: ["en-us"], at: f.install,
+            approved: false, profile: .quiet, expectation: .init(record: nil))
+        await #expect(throws: LauncherError.busy("Expected game record changed")) { _ = try await libraryCollect(scheduled) }
+        #expect(f.cdn.requestLog.count == before.count)
+        #expect(try await f.store.load(game.id)?.installed?.tag == "1.0")
+    }
+
+    @Test func quietInstallAndUpdateUseBackgroundDeliveryWithSmallPipeline() async throws {
+        let f = try LibraryFixture()
+        let settings = Mutex<[(Int, PipelineConfiguration)]>([])
+        let ioQualities = Mutex<[BlockingIO.Quality]>([])
+        let assemblyQualities = Mutex<[BlockingIO.Quality]>([])
+        try f.advertise(1)
+        try await OperationWork.$pipelineObserver.withValue({ limit, pipeline in
+            settings.withLock { $0.append((limit, pipeline)) }
+        }) {
+            try await BlockingIO.$executorObserver.withValue({ quality in
+                ioQualities.withLock { $0.append(quality) }
+            }) {
+                try await OperationWork.$observer.withValue({ work in
+                    if work == .assemblyStarted { assemblyQualities.withLock { $0.append(BlockingIO.quality) } }
+                }) {
+                    let installed = try await libraryCollect(await f.library.install(game, voices: ["en-us"],
+                        at: f.install, approved: true, profile: .quiet))
+                    #expect(installed.last == .phase(.completed))
+                    try f.advertise(2)
+                    let updated = try await libraryCollect(await f.library.update(game, approved: true, profile: .quiet))
+                    #expect(updated.last == .phase(.completed))
+                    #expect(!ioQualities.withLock { $0.isEmpty })
+                    #expect(ioQualities.withLock { $0.contains(.background) })
+                    #expect(!assemblyQualities.withLock { $0.isEmpty })
+                    #expect(assemblyQualities.withLock { $0.allSatisfy { $0 == .background } })
+                    ioQualities.withLock { $0.removeAll() }
+                    assemblyQualities.withLock { $0.removeAll() }
+
+                    try f.advertise(3)
+                    let manual = try await libraryCollect(await f.library.update(game, approved: true))
+                    #expect(manual.last == .phase(.completed))
+                }
+            }
+        }
+        let observed = settings.withLock { $0 }
+        #expect(observed.map { $0.0 } == [2, 2, SpaceBudget.defaultMaxConcurrentObjects])
+        let quiet = PipelineConfiguration(prefetchBytes: 64 << 20, prefetchObjects: 32, assemblies: 1)
+        #expect(observed.map { $0.1 } == [quiet, quiet, .default])
+        #expect(!ioQualities.withLock { $0.isEmpty })
+        #expect(ioQualities.withLock { $0.allSatisfy { $0 == .standard } })
+        #expect(!assemblyQualities.withLock { $0.isEmpty })
+        #expect(assemblyQualities.withLock { $0.allSatisfy { $0 == .standard } })
+    }
+
+    @Test(arguments: ["hi3", "hi3-cn", "petit-planet", "petit-planet-cn"])
+    func publisherPinnedEditionsUseTheirExactRecordAcrossTheGameLifecycle(id: String) async throws {
+        let game = try #require(GameDefinition.find(id))
+        let host = switch id {
+        case "hi3-cn": "autopatchcn.bh3.com"
+        case "petit-planet": "autopatchos.hygxbgd.com"
+        case "petit-planet-cn": "autopatchcn.hygxbgd.com"
+        default: "cdn.hoyoverse.com"
+        }
+        let f = try LibraryFixture(region: game.region, pinnedDeliveryHost: host)
+        let executable = try SafeRelativePath(game.executableName)
+        let voices: Set<String> = game.voices.isEmpty ? [] : ["en-us"]
+        try f.advertisePublisherPinnedEdition(game, host: host, version: "1.0.0")
+        let estimate = try await f.library.estimate(game, voices: voices, at: f.install)
+        #expect(estimate.download > 0)
+        let installed = try await libraryCollect(await f.library.install(game, voices: voices, at: f.install, approved: true))
+        #expect(installed.last == .phase(.completed))
+        #expect(try await f.store.load(id)?.executable == executable)
+        #expect(try await f.store.load(id)?.installed?.voices == voices)
+        #expect(try f.fs.readFile(at: executable, maxBytes: 100) == Data("1.0.0".utf8))
+        if !voices.isEmpty {
+            #expect(try f.fs.readFile(at: SafeRelativePath("audio/en-us"), maxBytes: 100) == Data("synthetic voice".utf8))
+        }
+
+        try f.advertisePublisherPinnedEdition(game, host: host, version: "1.1.0", diffTags: ["1.0.0"])
+        #expect(try await f.library.checkForUpdate(game) == .updateAvailable(from: "1.0.0", to: "1.1.0"))
+        let start = f.cdn.requestLog.count
+        let updated = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(updated.last == .phase(.completed))
+        let requests = f.cdn.requestLog.dropFirst(start).map(\.path)
+        #expect(requests.contains { $0.hasPrefix("pinned-chunks/") })
+        #expect(requests.contains { $0.hasSuffix("getGameConfigs") })
+        #expect(!requests.contains { $0.hasSuffix("getPatchBuild") })
+        #expect(try f.fs.readFile(at: executable, maxBytes: 100) == Data("1.1.0".utf8))
+
+        try f.fs.writeAtomically(Data("wrong".utf8), to: executable)
+        let verified = try await libraryCollect(await f.library.verify(game, mode: .full))
+        #expect(verified.last == .phase(.completed))
+        #expect(try f.fs.readFile(at: executable, maxBytes: 100) == Data("1.1.0".utf8))
+        try await f.library.uninstall(game)
+        #expect(try await f.store.load(id) == nil)
+
+        let config = try SafeRelativePath("config.ini")
+        let ini = Data(#"""
+            [General]
+            cps=hyp_hoyoverse
+            channel=1
+            uapc={"\#(game.biz)":{"uapc":""}}
+            """#.utf8)
+        try f.fs.createRootDurably()
+        try f.fs.writeAtomically(Data("1.1.0".utf8), to: executable)
+        try f.fs.writeAtomically(ini, to: config)
+        let adopted = try await libraryCollect(await f.library.adopt(game, folder: f.install, voices: voices))
+        #expect(adopted.last == .phase(.completed))
+        #expect(try await f.store.load(id)?.ownership == .adopted)
+        try await f.library.uninstall(game)
+        #expect(try f.fs.readFile(at: config, maxBytes: 100) == ini)
+    }
+
     @Test func localVolumeStatusUsesCachedBranchWithoutNetwork() async throws {
         let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
         try f.advertise(2)
@@ -531,6 +649,10 @@ import TestSupport
     @Test func offlineStatusUsesCachedBranch() async throws {
         let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertise(2)
         #expect(await f.library.status(game) == .updateAvailable(from: "1.0", to: "2.0"))
+        let record = try #require(try await f.store.load(game.id))
+        let offline = MockCDN()
+        #expect(await f.restarted(http: offline).cachedStatus(game, record: record) == .updateAvailable(from: "1.0", to: "2.0"))
+        #expect(offline.requestLog.isEmpty)
         f.cdn.enqueueFault("hyp/hyp-connect/api/getGameBranches", .transportError)
         #expect(await f.restarted().status(game) == .updateAvailable(from: "1.0", to: "2.0"))
     }
@@ -971,8 +1093,23 @@ import TestSupport
 
 private let game = GameDefinition.all[0]
 private final class LibraryBundleToken: NSObject {}
+/// An interrupted prune occupies the last available space until its orphan is unlinked.
+private final class CacheCleanupDisk: DiskSpaceProbe {
+    let obsolete = Mutex<URL?>(nil)
+    let bytesAfterCleanup = Mutex(Int64.max)
+    func availableBytes(at url: URL) throws -> Int64 {
+        obsolete.withLock { path in
+            if let path, FileManager.default.fileExists(atPath: path.path) { return 0 }
+            return bytesAfterCleanup.withLock { $0 }
+        }
+    }
+}
+
 private final class LibraryDisk: DiskSpaceProbe, Sendable {
     let bytes = Mutex(Int64.max)
+    let unit: Int64
+    init(allocationUnit: Int64 = 4096) { unit = allocationUnit }
+    func allocationUnit(at url: URL) throws -> Int64 { unit }
     func availableBytes(at url: URL) throws -> Int64 { bytes.withLock { $0 } }
 }
 private struct LibraryFixture: ~Copyable {
@@ -984,23 +1121,78 @@ private struct LibraryFixture: ~Copyable {
     let cdn: MockCDN
     let library: GameLibrary
     let disk: any DiskSpaceProbe
+    let region: Region
     var fs: ContainedFileSystem { get throws { try ContainedFileSystem(root: install) } }
     init(disk: any DiskSpaceProbe = FixedDiskSpace(bytes: Int64.max), purgeable: any PurgeableSpaceProbe = LibraryPurgeable(bytes: nil), metadataGate: LibraryMetadataGate? = nil, requestGate: LibraryRequestGate? = nil,
-        fileOps: any FileOps = SystemFileOps(), log: EventLog? = nil) throws {
+        fileOps: any FileOps = SystemFileOps(), log: EventLog? = nil, region: Region = .global, pinnedDeliveryHost: String? = nil) throws {
         temp = try TempDir(); base = temp.url; paths = AppPaths(root: base.appendingPathComponent("App"))
         install = base.appendingPathComponent("Install"); store = GameRecordStore(directory: paths.games, fileOps: fileOps)
-        cdn = MockCDN(); self.disk = disk
+        cdn = MockCDN(); self.disk = disk; self.region = region
         let http: any HTTPClient
         if let requestGate { http = LibraryGatedHTTP(cdn: cdn, gate: requestGate) }
-        else if let metadataGate { http = LibraryDelayedHTTP(cdn: cdn, gate: metadataGate) } else { http = cdn }
-        library = GameLibrary(paths: paths, api: DeliveryAPI(http: http), runner: OperationRunner(store: store,
-            fetcher: ChunkFetcher(http: http, retry: RetryPolicy(maxAttempts: 1), sleeper: InstantSleeper()), disk: disk, log: log), store: store, disk: disk, log: log, fileOps: fileOps, purgeable: purgeable)
+        else if let metadataGate { http = LibraryDelayedHTTP(cdn: cdn, gate: metadataGate) }
+        else if let pinnedDeliveryHost { http = PublisherPinnedHTTP(cdn: cdn, region: region, deliveryHost: pinnedDeliveryHost) }
+        else { http = cdn }
+        library = GameLibrary(paths: paths, api: DeliveryAPI(http: http, region: region), runner: OperationRunner(store: store,
+            fetcher: ChunkFetcher(http: http, retry: RetryPolicy(maxAttempts: 1), sleeper: InstantSleeper()), disk: disk, log: log),
+            store: store, disk: disk, log: log, fileOps: fileOps, purgeable: purgeable, sandboxExtractor: SandboxArchiveExtractor())
     }
     func restarted(http: (any HTTPClient)? = nil, runnerHooks: CrashHooks = .none, operationGuard: (any GameOperationGuard)? = nil, locationProbe: any GameLocationProbing = SystemGameLocationProbe()) -> GameLibrary {
         GameLibrary(paths: paths, api: DeliveryAPI(http: http ?? cdn), runner: OperationRunner(store: store,
-            fetcher: ChunkFetcher(http: cdn, retry: RetryPolicy(maxAttempts: 1), sleeper: InstantSleeper()), disk: disk, log: nil, crashHooks: runnerHooks), store: store, disk: disk, log: nil, guard: operationGuard, locationProbe: locationProbe)
+            fetcher: ChunkFetcher(http: cdn, retry: RetryPolicy(maxAttempts: 1), sleeper: InstantSleeper()), disk: disk, log: nil, crashHooks: runnerHooks),
+            store: store, disk: disk, log: nil, guard: operationGuard, locationProbe: locationProbe, sandboxExtractor: SandboxArchiveExtractor())
     }
     func installGame() async throws { _ = try await libraryCollect(await library.install(game, voices: ["en-us"], at: install, approved: true)) }
+
+    func advertisePublisherPinnedEdition(_ edition: GameDefinition, host: String, version: String, diffTags: [String] = []) throws {
+        let wrong = ["id": edition.honkaiImpactServer == nil ? "other-publisher-id" : HonkaiImpactServer.japan.gameID,
+            "biz": edition.biz]
+        let correct = ["id": edition.gameID, "biz": edition.biz]
+        var files = [(category: "base", matching: "game", path: edition.executableName, body: version)]
+        if !edition.voices.isEmpty {
+            files.append((category: "voice", matching: "en-us", path: "audio/en-us", body: "synthetic voice"))
+        }
+        let categories: [[String: Any]] = files.map { file in
+            ["category_id": file.category, "matching_field": file.matching,
+             "type": file.category == "voice" ? "CATEGORY_TYPE_AUDIO" : "CATEGORY_TYPE_RESOURCE",
+             "scenarios": ["CATEGORY_SCENARIO_FULL"]]
+        }
+        let main: [String: Any] = ["package_id": "synthetic", "password": "synthetic", "branch": "main",
+            "tag": version, "diff_tags": diffTags, "categories": categories]
+        var otherMain = main
+        otherMain["tag"] = "8.0.0"
+        cdn.serve("hyp/hyp-connect/api/getGameBranches", data: try jsonData(["game_branches": [
+            ["game": wrong, "main": otherMain], ["game": correct, "main": main]
+        ]]))
+        cdn.serve("hyp/hyp-connect/api/getGameConfigs", data: try jsonData(["launch_configs": [
+            ["game": wrong, "installation_dir": "Wrong edition", "exe_file_name": "Other.exe", "enable_ldiff": true],
+            ["game": correct, "installation_dir": edition.defaultInstallDirectoryName, "exe_file_name": edition.executableName, "enable_ldiff": false]
+        ]]))
+
+        let descriptors: [[String: Any]] = files.map { entry in
+            let decoded = Data(entry.body.utf8), checksum = md5Library(decoded), compressed = rawZstd(decoded)
+            cdn.serve("pinned-chunks/\(checksum.hex)", data: compressed)
+            var chunk = ProtobufWriter()
+            chunk.string(1, checksum.hex); chunk.string(2, checksum.hex)
+            chunk.varint(4, UInt64(compressed.count)); chunk.varint(5, UInt64(decoded.count))
+            var file = ProtobufWriter()
+            file.string(1, entry.path); file.bytes(2, chunk.data)
+            file.varint(4, UInt64(decoded.count)); file.string(5, checksum.hex)
+            var manifest = ProtobufWriter(); manifest.bytes(1, file.data)
+            let manifestBody = rawZstd(manifest.data), manifestID = "\(version)-\(entry.category)"
+            cdn.serve("pinned-manifests/\(manifestID)", data: manifestBody)
+            return [
+                "category_id": entry.category, "matching_field": entry.matching,
+                "manifest": ["id": manifestID, "checksum": md5Library(manifest.data).hex,
+                    "compressed_size": String(manifestBody.count), "uncompressed_size": String(manifest.data.count)],
+                "manifest_download": ["url_prefix": "https://\(host)/pinned-manifests", "url_suffix": "", "compression": 1, "encryption": 0, "password": ""],
+                "chunk_download": ["url_prefix": "https://\(host)/pinned-chunks", "url_suffix": "", "compression": 1, "encryption": 0, "password": ""],
+                "stats": ["compressed_size": String(compressed.count), "uncompressed_size": String(decoded.count)]
+            ]
+        }
+        cdn.serve("downloader/sophon_chunk/api/getBuild", data: try jsonData(["build_id": version, "tag": version, "manifests": descriptors]))
+    }
+
     func seedExisting() throws {
         for (path, body) in syntheticFiles(1) { try fs.writeAtomically(Data(body.utf8), to: SafeRelativePath(path)) }
         try fs.writeAtomically(Data("bad".utf8), to: SafeRelativePath("GenshinImpact.exe"))
@@ -1008,22 +1200,32 @@ private struct LibraryFixture: ~Copyable {
     func assertFiles(_ version: Int, changedFiles: Int = 1) throws {
         for (path, body) in syntheticFiles(version, changedFiles: changedFiles) { #expect(try fs.readFile(at: SafeRelativePath(path), maxBytes: 100) == Data(body.utf8)) }
     }
-    func advertise(_ version: Int, opaqueIDs: Bool = false, collidingID: Bool = false, buildID: String? = nil, sharedAcrossFiles: Bool = false, changedFiles: Int = 1, games: [GameDefinition] = [game], enableLdiff: Bool = false, diffTags: [String] = [], changedVoices: Bool = false) throws {
-        let groups = [("base", "game"), ("extra", "extra"), ("voice", "en-us")]
+    func advertise(_ version: Int, opaqueIDs: Bool = false, collidingID: Bool = false, buildID: String? = nil, sharedAcrossFiles: Bool = false, changedFiles: Int = 1, games: [GameDefinition] = [game], enableLdiff: Bool = false, diffTags: [String] = [], changedVoices: Bool = false, includeTransferMD5: Bool = false, reuseVoice: Bool = false, voiceSources: FixtureVoiceSources = .english, rechunkBase: Bool = false) throws {
+        let groups = voiceSources.groups
         let categories: [[String: Any]] = groups.map { id, matching in ["category_id": id, "matching_field": matching,
-            "type": id == "voice" ? "CATEGORY_TYPE_AUDIO" : "CATEGORY_TYPE_RESOURCE", "scenarios": ["CATEGORY_SCENARIO_FULL"]] }
+            "type": id.hasPrefix("voice") ? "CATEGORY_TYPE_AUDIO" : "CATEGORY_TYPE_RESOURCE", "scenarios": ["CATEGORY_SCENARIO_FULL"]] }
         cdn.serve("hyp/hyp-connect/api/getGameBranches", data: try jsonData(["game_branches": games.map { game in ["game": ["id": "test", "biz": game.biz],
             "main": ["package_id": "public-package", "password": "public-selector", "branch": "main", "tag": "\(version).0", "diff_tags": diffTags, "categories": categories]] }]))
         cdn.serve("hyp/hyp-connect/api/getGameConfigs", data: try jsonData(["launch_configs": games.map { game in ["game": ["id": "test", "biz": game.biz], "installation_dir": "TestGame", "exe_file_name": "GenshinImpact.exe", "enable_ldiff": enableLdiff] }]))
+        let cdnHost = region == .global ? "cdn.hoyoverse.com" : "cdn.mihoyo.com"
         var descriptors: [[String: Any]] = []
         for (id, matching) in groups {
             var manifest = ProtobufWriter()
-            for (path, body) in syntheticFiles(version, sharedAcrossFiles: sharedAcrossFiles, changedFiles: changedFiles, changedVoices: changedVoices).sorted(by: { $0.key < $1.key }) {
+            var files = syntheticFiles(version, sharedAcrossFiles: sharedAcrossFiles, changedFiles: changedFiles, changedVoices: changedVoices)
+            if rechunkBase { files["audio/en1"] = "file" }
+            if reuseVoice { files["data/01"] = "voice-1" }
+            if voiceSources == .independent {
+                files["audio/ja1"] = "japanese-source"
+                if reuseVoice { files["data/02"] = "japanese-source" }
+            }
+            for (path, body) in files.sorted(by: { $0.key < $1.key }) {
                 let belongs = id == "base" ? (path == "GenshinImpact.exe" || (path.hasPrefix("data/") && Int(path.suffix(2))! < 10)) :
-                    id == "extra" ? (path == "shared.bin" || (path.hasPrefix("data/") && Int(path.suffix(2))! >= 10)) : (path.hasPrefix("audio/") || path == "shared.bin")
+                    id == "extra" ? (path == "shared.bin" || (path.hasPrefix("data/") && Int(path.suffix(2))! >= 10)) : id == "voice-ja" ? (path == (voiceSources == .shared ? "audio/en1" : "audio/ja1")) :
+                    (path.hasPrefix("audio/en") || path == "shared.bin")
                 if !belongs { continue }
                 let pieces: [String]
                 if sharedAcrossFiles && (path == "data/01" || path == "data/02") { pieces = ["common", String(body.dropFirst(6))] }
+                else if rechunkBase && path == "data/02" { pieces = ["file", "-2"] }
                 else { pieces = path == "GenshinImpact.exe" ? ["common", "v\(version)!!!"] : [body] }
                 var file = ProtobufWriter(); file.string(1, path); var offset: UInt64 = 0
                 for piece in pieces {
@@ -1031,19 +1233,20 @@ private struct LibraryFixture: ~Copyable {
                     let compressed = rawZstd(decoded); cdn.serve("chunks/\(object)", data: compressed)
                     var chunk = ProtobufWriter(); chunk.string(1, object); chunk.string(2, checksum.hex)
                     chunk.varint(3, offset); chunk.varint(4, UInt64(compressed.count)); chunk.varint(5, UInt64(decoded.count))
+                    if includeTransferMD5 { chunk.string(7, md5Library(compressed).hex) }
                     file.bytes(2, chunk.data); offset += UInt64(decoded.count)
                 }
                 file.varint(4, UInt64(body.utf8.count)); file.string(5, md5Library(Data(body.utf8)).hex); manifest.bytes(1, file.data)
             }
             let compressed = rawZstd(manifest.data)
-            var manifestID = "v\(version)-\(id)" + (opaqueIDs ? "/opaque" : "")
+            var manifestID = "v\(version)-\(id)" + (includeTransferMD5 ? "-encoded-md5" : "") + (opaqueIDs ? "/opaque" : "")
             if collidingID, id == "base" {
                 var hash = StreamingHasher(.sha256); hash.update(Data("v\(version)-voice/opaque".utf8))
                 manifestID = hash.finalize().hex
             }
             cdn.serve("manifests/\(manifestID)", data: compressed)
-            let descriptor: [String: Any] = ["url_prefix": "https://cdn.hoyoverse.com/manifests", "url_suffix": "", "compression": 1, "encryption": 0, "password": ""]
-            var chunks = descriptor; chunks["url_prefix"] = "https://cdn.hoyoverse.com/chunks"
+            let descriptor: [String: Any] = ["url_prefix": "https://\(cdnHost)/manifests", "url_suffix": "", "compression": 1, "encryption": 0, "password": ""]
+            var chunks = descriptor; chunks["url_prefix"] = "https://\(cdnHost)/chunks"
             descriptors.append(["category_id": id, "matching_field": matching, "manifest": ["id": manifestID, "checksum": md5Library(manifest.data).hex,
                 "compressed_size": String(compressed.count), "uncompressed_size": String(manifest.data.count)],
                 "manifest_download": descriptor, "chunk_download": chunks, "stats": ["compressed_size": "1000", "uncompressed_size": "1000"]])
@@ -1051,10 +1254,10 @@ private struct LibraryFixture: ~Copyable {
         cdn.serve("downloader/sophon_chunk/api/getBuild", data: try jsonData(["build_id": buildID ?? "build-\(version)", "tag": "\(version).0", "manifests": descriptors]))
     }
 
-    func advertisePatches(tag: String = "2.0", buildID: String = "build-2", omitVoice: Bool = false, changedVoices: Bool = false, patchID: String = "patch-2") throws {
+    func advertisePatches(tag: String = "2.0", buildID: String = "build-2", omitVoice: Bool = false, changedVoices: Bool = false, patchID: String = "patch-2", chunkOnlyVoice: Bool = false) throws {
         let old = syntheticFiles(1), target = syntheticFiles(2, changedVoices: changedVoices)
         var descriptors: [[String: Any]] = []
-        for (id, matching, paths) in [("base", "game", ["GenshinImpact.exe", "data/01"]), ("extra", "extra", []), ("voice", "en-us", ["audio/en1"])] {
+        for (id, matching, paths) in [("base", "game", ["GenshinImpact.exe", "data/01"]), ("extra", "extra", []), ("voice", "en-us", chunkOnlyVoice ? [] : ["audio/en1"])] {
             if omitVoice && id == "voice" { continue }
             var manifest = ProtobufWriter(), container = Data("pad".utf8)
             var patchEntries: [(ProtobufWriter, ProtobufWriter)] = []
@@ -1093,6 +1296,31 @@ private struct LibraryFixture: ~Copyable {
         cdn.serve("downloader/sophon_chunk/api/getPatchBuild", data: try jsonData(["build_id": buildID, "patch_id": patchID, "tag": tag, "manifests": descriptors]))
     }
 }
+private struct PublisherPinnedHTTP: HTTPClient {
+    let cdn: MockCDN
+    let region: Region
+    let deliveryHost: String
+
+    func get(_ url: URL, byteRangeFrom offset: Int64?) async throws -> (HTTPResponseHead, HTTPBody) {
+        let expectedHost = switch url.lastPathComponent {
+        case "getGameBranches", "getGameConfigs": region.hypAPIHost
+        case "getBuild": region.sophonBuildHost
+        default: deliveryHost
+        }
+        guard url.host == expectedHost else { throw LauncherError.io("Unexpected delivery host") }
+        if expectedHost == region.hypAPIHost {
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            #expect(query?.contains(URLQueryItem(name: "launcher_id", value: region.launcherID)) == true)
+        }
+        return try await cdn.get(url, byteRangeFrom: offset)
+    }
+
+    func post(_ url: URL) async throws -> (HTTPResponseHead, HTTPBody) {
+        Issue.record("Unexpected patch request")
+        return try await cdn.post(url)
+    }
+}
+
 private func syntheticFiles(_ version: Int, sharedAcrossFiles: Bool = false, changedFiles: Int = 1, changedVoices: Bool = false) -> [String: String] {
     var files = ["GenshinImpact.exe": "commonv\(version)!!!", "shared.bin": "shared-resource", "audio/en1": "voice-1", "audio/en2": "voice-2"]
     for i in 1...17 { files[String(format: "data/%02d", i)] = i == 1 ? "edit-\(version)" : (i <= changedFiles ? "edit-\(version)-\(i)" : "file-\(i)") }
@@ -1106,7 +1334,7 @@ private func syntheticFiles(_ version: Int, sharedAcrossFiles: Bool = false, cha
 private func jsonData(_ data: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: ["retcode": 0, "data": data], options: [.sortedKeys]) }
 private func md5Library(_ data: Data) -> Digest { var h = StreamingHasher(.md5); h.update(data); return h.finalize() }
 /// Synthetic zstd single-segment frame: 4-byte content size and one final raw block.
-private func rawZstd(_ data: Data) -> Data {
+func rawZstd(_ data: Data) -> Data {
     var result = Data([0x28, 0xb5, 0x2f, 0xfd, 0xa0])
     let size = UInt32(data.count), block = UInt32(data.count) << 3 | 1
     for shift in stride(from: 0, to: 32, by: 8) { result.append(UInt8(truncatingIfNeeded: size >> shift)) }
@@ -1359,6 +1587,104 @@ extension GameLibraryTests {
         }
     }
 
+    @Test(arguments: [false, true]) func missingLdiffKeepsSavedPatchDescriptors(partial: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs)
+        var saved = try #require(try cache.load())
+        if partial { saved.completed = false; try cache.save(saved) }
+        let before = try await f.library.preDownloadInfo(game, refresh: false)
+        let configPath = "hyp/hyp-connect/api/getGameConfigs"
+        let missingFlag = try jsonData(["launch_configs": [["game": ["id": "test", "biz": game.biz],
+            "installation_dir": "TestGame", "exe_file_name": "GenshinImpact.exe"]]])
+        f.cdn.serve(configPath, data: missingFlag)
+        #expect(try await f.library.preDownloadInfo(game) == before)
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.preDownload(game)) }
+        #expect(try cache.load() == saved)
+        try f.advertise(2, diffTags: ["1.0"])
+        f.cdn.serve(configPath, data: missingFlag)
+        await #expect(throws: LauncherError.transport("Update metadata unavailable")) {
+            _ = try await libraryCollect(await f.library.update(game, approved: true))
+        }
+        #expect(try cache.load() == saved)
+    }
+
+    @Test(arguments: [false, true])
+    func patchReleaseKeepsCachedRecipeFallbackChunksThroughPreflight(chunkOnlyVoice: Bool) async throws {
+        let disk = LibraryDisk(), f = try LibraryFixture(disk: disk)
+        try f.advertise(1)
+        try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false, changedVoices: true)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs)
+        let before = try #require(try cache.load())
+        try f.advertise(2, enableLdiff: true, diffTags: ["1.0"], changedVoices: true)
+        try f.advertisePatches(changedVoices: true, chunkOnlyVoice: chunkOnlyVoice)
+        disk.bytes.withLock { $0 = 0 }
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.update(game, approved: true)) }
+        let plan = try #require(try await f.store.loadPlan(for: game.id))
+        let voicePath = try SafeRelativePath("audio/en1")
+        #expect(Set(plan.files.filter { $0.recipe == nil }.map(\.path)) == (chunkOnlyVoice ? [voicePath] : []))
+        let voiceID = md5Library(Data("voice-1-v2".utf8)).hex
+        for entry in before.plan.containers.values {
+            let object = entry.object
+            let path = try chunkOnlyVoice && object.id == voiceID ? StagingLayout(id: plan.id).object(object) : cache.part(object)
+            #expect(try f.fs.size(at: path) == object.transferSize)
+        }
+        if !chunkOnlyVoice { #expect(try cache.load() == before) }
+        disk.bytes.withLock { $0 = Int64.max }
+        let start = f.cdn.requestLog.count
+        #expect(try await libraryCollect(await f.library.resume(game, approved: true)).last == .phase(.completed))
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasPrefix("chunks/") })
+        #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+    }
+
+    @Test(arguments: ["modified-source", "missing-container", "corrupt-cached-chunk"])
+    func patchFallbackAdoptsVerifiedPreDownloadChunks(failure: String) async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        try f.advertise(2, enableLdiff: true, diffTags: ["1.0"])
+        try f.advertisePatches()
+        let executableChunk = md5Library(Data("v2!!!".utf8)).hex
+        if failure == "missing-container" {
+            f.cdn.enqueueFault("diffs/base", .status(404))
+        } else {
+            // The reusable "common" extent still matches, but the patch source MD5 fails.
+            try f.fs.writeAtomically(Data("commonBAD!!".utf8), to: SafeRelativePath(game.executableName))
+            if failure == "corrupt-cached-chunk" {
+                let object = try #require(saved.plan.containers[executableChunk]?.object)
+                try f.fs.writeAtomically(Data(repeating: 0, count: Int(object.transferSize)), to: cache.part(object))
+            }
+        }
+        let start = f.cdn.requestLog.count
+        #expect(try await libraryCollect(await f.library.update(game, approved: true)).last == .phase(.completed))
+        let requests = f.cdn.requestLog.dropFirst(start).filter { $0.path.hasPrefix("chunks/") }
+        #expect(requests.map(\.path) == (failure == "corrupt-cached-chunk" ? ["chunks/" + executableChunk] : []))
+        try f.assertFiles(2)
+        #expect(try cache.load() == nil)
+    }
+
+    @Test func unavailableContainerWithPatchOnlyCachePreservesUpdateForRetry() async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload()
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        for entry in saved.plan.containers.values { try f.fs.removeFile(at: cache.part(entry.object)) }
+        try f.advertise(2, enableLdiff: true, diffTags: ["1.0"])
+        try f.advertisePatches()
+        f.cdn.enqueueFault("diffs/base", .status(404))
+        let start = f.cdn.requestLog.count
+        await #expect(throws: LauncherError.http(status: 404, url: URL(string: "https://cdn.hoyoverse.com/diffs/base")!)) {
+            _ = try await libraryCollect(await f.library.update(game, approved: true))
+        }
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasPrefix("chunks/") })
+        #expect(try await f.store.load(game.id)?.installed?.tag == "1.0")
+    }
+
     @Test func disabledLdiffChunkPreflightKeepsMatchingCacheUntilDurableCompletion() async throws {
         let disk = LibraryDisk(), f = try LibraryFixture(disk: disk)
         try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
@@ -1429,17 +1755,18 @@ extension GameLibraryTests {
         try f.assertFiles(2)
     }
 
-    @Test(arguments: [false, true])
-    func transientPreDownloadMetadataFailurePreservesReadyAndPausedState(partial: Bool) async throws {
-        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
+    @Test(arguments: [false, true], [false, true])
+    func transientPreDownloadMetadataFailurePreservesReadyAndPausedState(partial: Bool, ldiff: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: ldiff)
         _ = try await libraryCollect(await f.library.preDownload(game))
         let cache = try PreDownloadStore(fs: f.fs)
         if partial {
             var state = try #require(try cache.load()); state.completed = false; try cache.save(state)
         }
         let before = try #require(try cache.load()), info = try await f.library.preDownloadInfo(game, refresh: false)
-        for path in ["hyp/hyp-connect/api/getGameBranches", "hyp/hyp-connect/api/getGameConfigs",
-            "downloader/sophon_chunk/api/getPatchBuild", "patch-manifests/voice"] {
+        let configPaths = ["hyp/hyp-connect/api/getGameBranches", "hyp/hyp-connect/api/getGameConfigs"]
+        let buildPaths = ldiff ? ["downloader/sophon_chunk/api/getPatchBuild", "patch-manifests/voice"] : ["downloader/sophon_chunk/api/getBuild"]
+        for path in configPaths + buildPaths {
             f.cdn.enqueueFault(path, .status(503))
             #expect(try await f.library.preDownloadInfo(game) == info)
             #expect(try cache.load() == before)
@@ -1488,9 +1815,10 @@ extension GameLibraryTests {
         try f.assertFiles(1)
     }
 
-    @Test func preDownloadPauseDrainsExclusionAndLeavesASeparatePlan() async throws {
-        let gate = LibraryRequestGate(pathSuffix: "diffs/base"), f = try LibraryFixture(requestGate: gate)
-        try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
+    @Test(arguments: [false, true]) func preDownloadPauseDrainsExclusionAndLeavesASeparatePlan(ldiff: Bool) async throws {
+        let payload = ldiff ? "diffs/base" : "chunks/" + md5Library(Data("edit-2".utf8)).hex
+        let gate = LibraryRequestGate(pathSuffix: payload), f = try LibraryFixture(requestGate: gate)
+        try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: ldiff)
         let before = try await f.store.load(game.id)
         let library = f.library
         let task = Task { try await libraryCollect(await library.preDownload(game)) }
@@ -1498,17 +1826,20 @@ extension GameLibraryTests {
         try await gate.waitUntilEntered()
         await #expect(throws: LauncherError.self) { try await f.library.deletePreDownload(game) }
         task.cancel(); gate.release()
-        await #expect(throws: LauncherError.cancelled) { try await task.value }
-        try await f.library.waitUntilIdle(game.id)
+        // A cancelled stream either throws or exhausts quietly before its next
+        // pull. Only an explicit completion would mean the transfer finished.
+        do { #expect(try await task.value.last != .phase(.completed)) }
+        catch { #expect(error as? LauncherError == .cancelled) }
+        try await f.library.waitForPreDownloadDrain(game.id)
         #expect(try await f.library.preDownloadInfo(game, refresh: false).state == .paused)
         #expect(try await f.store.load(game.id) == before)
         try await f.library.deletePreDownload(game)
         #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
     }
 
-    @Test(arguments: [false, true]) func preDownloadRequiresEnabledConfigAndSupportedSource(enabled: Bool) async throws {
+    @Test(arguments: [false, true]) func preDownloadRequiresSupportedSource(enabled: Bool) async throws {
         let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
-        try f.advertisePreDownload(enableLdiff: enabled, diffTags: enabled ? ["0.9"] : ["1.0"])
+        try f.advertisePreDownload(enableLdiff: enabled, diffTags: ["0.9"])
         let start = f.cdn.requestLog.count
         #expect(try await f.library.preDownloadInfo(game).state == .unavailable)
         await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.preDownload(game)) }
@@ -1541,22 +1872,35 @@ extension GameLibraryTests {
         #expect(ready.state == .ready && ready.canDelete && ready.planID != nil)
     }
 
-    @Test func preDownloadResumeUsesExactSavedDescriptorsWithoutDiscovery() async throws {
-        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
+    @Test(arguments: [false, true]) func preDownloadResumeUsesExactSavedDescriptorsWithoutDiscovery(ldiff: Bool) async throws {
+        let payload = ldiff ? "diffs/base" : "chunks/" + md5Library(Data("edit-2".utf8)).hex
+        let gate = LibraryRequestGate(pathSuffix: payload), f = try LibraryFixture(requestGate: gate)
+        defer { gate.release() }
+        try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: ldiff)
         for try await event in await f.library.preDownload(game) {
-            if case .progress(let downloaded, _, _, _) = event, downloaded > 0 { break }
+            if event == .phase(.staging) {
+                try await gate.waitUntilEntered()
+                break
+            }
         }
-        try await f.library.waitUntilIdle(game.id)
-        let saved = try await f.library.preDownloadInfo(game, refresh: false), start = f.cdn.requestLog.count
-        #expect(saved.planID != nil)
-        let restart = f.restarted()
-        #expect(try await libraryCollect(await restart.resumePreDownload(game, expectedPlanID: saved.planID)).last == .phase(.completed))
-        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.contains("api/") || $0.path.contains("manifests/") })
-        #expect(try await restart.preDownloadInfo(game, refresh: false).state == .ready)
+        gate.release()
+        try await f.library.waitForPreDownloadDrain(game.id)
+        let saved = try await f.library.preDownloadInfo(game, refresh: false)
+        try #require(saved.state == .paused && saved.downloaded < saved.bytes)
+        let id = try #require(saved.planID)
+        let state = try #require(try PreDownloadStore(fs: f.fs).load())
+        let paths = Set(state.plan.containers.values.flatMap { $0.object.urls.map { String($0.path.dropFirst()) } })
+        try f.advertise(3)
+        let restart = f.restarted(), start = f.cdn.requestLog.count
+        #expect(try await libraryCollect(await restart.resumePreDownload(game, expectedPlanID: id)).last == .phase(.completed))
+        let fetched = Set(f.cdn.requestLog.dropFirst(start).map(\.path))
+        #expect(fetched.contains(payload) && fetched.isSubset(of: paths))
+        let ready = try await restart.preDownloadInfo(game, refresh: false)
+        #expect(ready.state == .ready && ready.planID == id)
     }
 
-    @Test func withdrawnCacheIsDeleteOnlyAndStaleCampaignIsPruned() async throws {
-        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
+    @Test(arguments: [false, true]) func withdrawnCacheIsDeleteOnlyAndStaleCampaignIsPruned(ldiff: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: ldiff)
         _ = try await libraryCollect(await f.library.preDownload(game))
         try f.advertise(1, enableLdiff: true)
         let withdrawn = try await f.library.preDownloadInfo(game)
@@ -1568,15 +1912,400 @@ extension GameLibraryTests {
         #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
     }
 
-    @Test func newCampaignPrunesOldCacheEvenWhenItsMetadataFails() async throws {
-        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
+    @Test(arguments: [false, true]) func promotedCacheSurvivesOverlappingFutureCampaign(validFuture: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
         _ = try await libraryCollect(await f.library.preDownload(game))
-        // Branch discovery succeeds, but the advertised future tag does not
-        // match the available build response. Stale bytes still need pruning.
-        try f.advertisePreDownload(target: "3.0")
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        try f.advertisePreDownload(enableLdiff: false, target: "3.0", mainTag: "2.0", futureVersion: validFuture ? 3 : 2)
         let info = try await f.library.preDownloadInfo(game)
-        #expect(info.state == .unavailable && !info.canDelete)
+        #expect(info.state == .ready && info.version == "2.0")
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.preDownload(game)) }
+        #expect(try cache.load() == saved)
+        try f.advertise(2, diffTags: ["1.0"])
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasPrefix("chunks/") })
+        try f.assertFiles(2)
+    }
+
+    @Test(arguments: ["patch", "chunks", "patch-to-chunks", "chunks-to-patch", "edition", "source"])
+    func refreshOffersFreshCampaignWhenCacheCannotCarryOver(scenario: String) async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame()
+        let oldPatch = ["patch", "patch-to-chunks"].contains(scenario)
+        try f.advertisePreDownload(enableLdiff: oldPatch)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs)
+        if scenario == "edition" || scenario == "source" {
+            let old = try #require(try cache.load()).plan
+            let stale = try PreDownloadPlan(edition: scenario == "edition" ? "zzz" : old.edition, region: old.region,
+                installation: old.installation, sourceTag: scenario == "source" ? "0.9" : old.sourceTag,
+                targetTag: old.targetTag, buildID: old.buildID, patchID: old.patchID, kind: old.kind,
+                categories: old.categories, voices: Set(old.voices), containers: old.containers)
+            try cache.save(PreDownloadState(plan: stale))
+        }
+        let version = ["patch", "chunks"].contains(scenario) ? 3 : 2
+        let patch = ["patch", "chunks-to-patch"].contains(scenario)
+        let target = "\(version).0"
+        try f.advertisePreDownload(enableLdiff: patch, target: target, futureVersion: version)
+        if patch { try f.advertisePatches(tag: target, buildID: "build-\(version)") }
+        let info = try await f.library.preDownloadInfo(game)
+        #expect(info.state == .available && info.version == target && info.bytes > 0)
+        #expect(!info.canDelete && info.planID == nil && info.downloaded == 0)
         #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+    }
+
+    @Test func slowRefreshOfEmptyCacheReturnsOfferAfterExplicitDeletion() async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
+        let gate = LibraryRequestGate(pathSuffix: "manifests/v2-base")
+        let slow = f.restarted(http: LibraryGatedHTTP(cdn: f.cdn, gate: gate))
+        let refresh = Task { try await slow.preDownloadInfo(game) }
+        defer { gate.release(); refresh.cancel() }
+        try await gate.waitUntilEntered()
+
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let ready = try await f.library.preDownloadInfo(game, refresh: false)
+        try #require(ready.state == .ready && ready.bytes > 0)
+        try await f.library.deletePreDownload(game)
+        try #require(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+
+        let start = f.cdn.requestLog.count
+        gate.release()
+        #expect(try await refresh.value == PreDownloadInfo(state: .available, version: "2.0", bytes: ready.bytes))
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasPrefix("chunks/") })
+        #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+        #expect(try await f.library.preDownloadInfo(game, refresh: false) == .unavailable)
+    }
+
+    @Test(arguments: [false, true])
+    func slowRefreshPreservesCampaignCompletedDuringDiscovery(failingManifest: Bool) async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
+        let path = "manifests/v2-base"
+        let gate = LibraryRequestGate(pathSuffix: path)
+        let slow = f.restarted(http: LibraryGatedHTTP(cdn: f.cdn, gate: gate))
+        if failingManifest { f.cdn.enqueueFault(path, .status(503)) }
+        let refresh = Task { try await slow.preDownloadInfo(game) }
+        defer { gate.release(); refresh.cancel() }
+        try await gate.waitUntilEntered()
+
+        try f.advertisePreDownload(enableLdiff: false, target: "3.0", futureVersion: 3)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let ready = try await f.library.preDownloadInfo(game, refresh: false)
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        #expect(ready.state == .ready && ready.version == "3.0")
+        gate.release()
+        #expect(try await refresh.value == ready)
+        #expect(try cache.load() == saved)
+    }
+
+    @Test(arguments: [false, true])
+    func slowRefreshPreservesPromotedCacheAfterAnotherRefreshConfirmsIt(shared: Bool) async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false, reuseVoice: shared, voiceSources: .independent)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let ready = try await f.library.preDownloadInfo(game, refresh: false)
+        try #require(ready.state == .ready && ready.version == "2.0")
+        try f.advertisePreDownload(enableLdiff: false, target: "3.0", futureVersion: 3,
+            reuseVoice: shared, voiceSources: .independent)
+        let gate = LibraryRequestGate(pathSuffix: "manifests/v3-base")
+        let slow = f.restarted(http: LibraryGatedHTTP(cdn: f.cdn, gate: gate))
+        let refresh = Task { try await slow.preDownloadInfo(game) }
+        defer { gate.release(); refresh.cancel() }
+        try await gate.waitUntilEntered()
+        try f.advertise(2, diffTags: ["1.0"], reuseVoice: shared, voiceSources: .independent)
+        #expect(try await f.library.preDownloadInfo(game) == ready)
+        gate.release()
+        #expect(try await refresh.value == ready)
+        #expect(try await f.library.preDownloadInfo(game, refresh: false) == ready)
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasPrefix("chunks/") })
+    }
+
+    @Test(arguments: ["unchanged", "added", "removed", "corrupt", "main-advanced"])
+    func refreshPublishesReplacementBeforePruningSharedChunks(scenario: String) async throws {
+        let gate = BranchWriteGate(failingSuffix: "state.json"), f = try LibraryFixture(fileOps: gate)
+        let library = f.restarted()
+        try f.advertise(1)
+        _ = try await libraryCollect(await library.install(game, voices: ["en-us"], at: f.install, approved: true))
+        try f.advertisePreDownload(enableLdiff: false, reuseVoice: true, voiceSources: .independent, includeTransferMD5: scenario == "removed")
+        _ = try await libraryCollect(await library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), old = try #require(try cache.load())
+        let sharedID = md5Library(Data("japanese-source".utf8)).hex
+        let shared = try #require(old.plan.containers[sharedID]?.object)
+        let sharedPath = try cache.part(shared), sharedIdentity = try f.fs.regularFileIdentity(at: sharedPath)
+        try f.advertisePreDownload(enableLdiff: false, target: "3.0", mainTag: scenario == "main-advanced" ? "1.1" : "1.0",
+            futureVersion: 3, reuseVoice: true, voiceSources: .independent, includeTransferMD5: scenario == "added" || scenario == "corrupt")
+        if scenario == "corrupt" {
+            try f.fs.writeAtomically(Data(repeating: 0, count: Int(shared.transferSize)), to: sharedPath)
+            gate.release()
+            let info = try await f.library.preDownloadInfo(game)
+            #expect(info.state == .available && info.version == "3.0" && !info.canDelete)
+            #expect(try cache.load() == nil)
+            return
+        }
+        await #expect(throws: LauncherError.self) { _ = try await f.library.preDownloadInfo(game) }
+        #expect(try cache.load() == old)
+        gate.release()
+        let info = try await f.library.preDownloadInfo(game)
+        #expect(info.state == .paused && info.version == "3.0" && info.downloaded == shared.transferSize)
+        let replacement = try #require(try cache.load())
+        #expect(try replacement.plan.id == info.planID)
+        let replacementObject = try #require(replacement.plan.containers[sharedID]?.object)
+        let newPath = try cache.part(replacementObject)
+        if scenario == "unchanged" || scenario == "main-advanced" { #expect(try f.fs.regularFileIdentity(at: newPath) == sharedIdentity) }
+        else {
+            #expect(newPath != sharedPath)
+            #expect(try f.fs.size(at: sharedPath) == nil)
+            #expect(try f.fs.size(at: newPath) == shared.transferSize)
+        }
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await library.resumePreDownload(game, expectedPlanID: info.planID))
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path == "chunks/" + sharedID })
+    }
+
+    @Test(arguments: ["matching", "different-checksum", "empty", "oversized"])
+    func supersedingCampaignResumesOnlyMatchingChunkPart(scenario: String) async throws {
+        let disk = LibraryDisk(), gate = BranchWriteGate(failingSuffix: "state.json")
+        let f = try LibraryFixture(disk: disk, fileOps: gate)
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false, reuseVoice: true, voiceSources: .independent)
+        disk.bytes.withLock { $0 = 0 }
+        // The ordinary transfer publishes its descriptors before its space pause.
+        let library = f.restarted()
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await library.preDownload(game)) }
+        let cache = try PreDownloadStore(fs: f.fs), original = try #require(try cache.load())
+        let bytes = rawZstd(Data("japanese-source".utf8))
+        let id = md5Library(Data("japanese-source".utf8)).hex
+        let object = try #require(original.plan.containers[id]?.object)
+        let partial = try cache.transferPart(object)
+        let prefix = scenario == "oversized" ? bytes + Data([0]) : Data(bytes.prefix(scenario == "empty" ? 0 : 3))
+        try f.fs.writeAtomically(prefix, to: partial)
+        try #require(original.verified.isEmpty && !original.completed)
+
+        try f.advertisePreDownload(enableLdiff: false, target: "3.0", futureVersion: 3, reuseVoice: true,
+            voiceSources: .independent, includeTransferMD5: scenario == "different-checksum")
+        if scenario == "matching" {
+            await #expect(throws: LauncherError.self) { _ = try await f.library.preDownloadInfo(game) }
+            #expect(try cache.load() == original)
+            #expect(try f.fs.readFile(at: partial, maxBytes: bytes.count) == prefix)
+        }
+        gate.release()
+        let info = try await library.preDownloadInfo(game)
+        #expect(info.version == "3.0" && info.downloaded == 0)
+        if scenario != "matching" {
+            #expect(info.state == .available && !info.canDelete)
+            #expect(try cache.load() == nil)
+            return
+        }
+        try #require(info.state == .paused && info.canDelete)
+        disk.bytes.withLock { $0 = .max }
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await library.resumePreDownload(game, expectedPlanID: info.planID))
+        let requests = f.cdn.requestLog.dropFirst(start).filter { $0.path == "chunks/" + id }
+        #expect(requests.map(\.rangeFrom) == [3])
+        let ready = try await library.preDownloadInfo(game, refresh: false)
+        #expect(ready.state == .ready && ready.downloaded == ready.bytes)
+        #expect(try f.fs.readFile(at: cache.part(object), maxBytes: bytes.count) == bytes)
+    }
+
+    @Test(arguments: [Int64(4096), Int64(128 * 1024)])
+    func chunkPreflightBudgetsVolumeClustersAndCreditsAllocatedPartial(unit: Int64) async throws {
+        let disk = LibraryDisk(allocationUnit: unit), f = try LibraryFixture(disk: disk)
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
+        let offer = try await f.library.preDownloadInfo(game)
+        let expectedDownload = Int64(rawZstd(Data("edit-2".utf8)).count + rawZstd(Data("v2!!!".utf8)).count)
+        #expect(offer.bytes == expectedDownload)
+        let required = SpaceBudget.margin + 2 * unit, available = required - 1
+        disk.bytes.withLock { $0 = available }
+        let start = f.cdn.requestLog.count
+        await #expect(throws: LauncherError.insufficientSpace(required: required, available: available)) {
+            _ = try await libraryCollect(await f.library.preDownload(game))
+        }
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasPrefix("chunks/") })
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        try #require(saved.verified.isEmpty && !saved.completed)
+        let object = try #require(saved.plan.containers[md5Library(Data("edit-2".utf8)).hex]?.object)
+        let partial = try cache.transferPart(object)
+        try f.fs.writeAtomically(rawZstd(Data("edit-2".utf8)).prefix(5), to: partial)
+        let allocated = try f.fs.allocatedBytes(at: partial)
+        try #require(allocated > 0)
+        let remaining = required - min(allocated, unit)
+        disk.bytes.withLock { $0 = remaining - 1 }
+        await #expect(throws: LauncherError.insufficientSpace(required: remaining, available: remaining - 1)) {
+            _ = try await libraryCollect(await f.library.resumePreDownload(game, expectedPlanID: saved.plan.id))
+        }
+        disk.bytes.withLock { $0 = remaining }
+        #expect(try await libraryCollect(await f.library.resumePreDownload(game, expectedPlanID: saved.plan.id)).last == .phase(.completed))
+        #expect(try await f.library.preDownloadInfo(game, refresh: false).downloaded == expectedDownload)
+    }
+
+    @Test(arguments: ["deleted-state", "retirement-marker", "initial-publication"])
+    func firstRefreshAfterInterruptedCleanupReturnsOffer(interruption: String) async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
+        let cache = try PreDownloadStore(fs: f.fs)
+        if interruption == "initial-publication" {
+            try cache.advanceRevision()
+        } else {
+            _ = try await libraryCollect(await f.library.preDownload(game))
+            if interruption == "deleted-state" {
+                try f.fs.removeFile(at: PreDownloadStore.statePath)
+            } else {
+                try f.fs.writeAtomically(Data([1]), to: SafeRelativePath(".macgacha-predownload/deleting"))
+            }
+        }
+        let info = try await f.restarted().preDownloadInfo(game)
+        #expect(info.state == .available && info.version == "2.0" && info.bytes > 0)
+        #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+    }
+
+    @Test func refreshRetiresMalformedCacheUnderExclusionAndDiscoversOffer() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
+        let corrupt = Data("malformed state".utf8)
+        try f.fs.writeAtomically(corrupt, to: PreDownloadStore.statePath)
+        let deleteOnly = PreDownloadInfo(state: .unavailable, canDelete: true)
+        #expect(try await f.library.preDownloadInfo(game, refresh: false) == deleteOnly)
+        do {
+            let lease = try await f.store.acquireOperationLease()
+            defer { withExtendedLifetime(lease) {} }
+            #expect(try await f.library.preDownloadInfo(game) == deleteOnly)
+            #expect(try f.fs.readFile(at: PreDownloadStore.statePath, maxBytes: 100) == corrupt)
+        }
+        let info = try await f.library.preDownloadInfo(game)
+        #expect(info.state == .available && info.version == "2.0" && !info.canDelete)
+        #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+    }
+
+    @Test(arguments: [false, true]) func eligiblePausedCampaignSurvivesIntermediateMain(ldiff: Bool) async throws {
+        let disk = LibraryDisk(), f = try LibraryFixture(disk: disk)
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: ldiff, target: "3.0", mainTag: "2.0", futureVersion: 3)
+        if ldiff { try f.advertisePatches(tag: "3.0", buildID: "build-3") }
+        disk.bytes.withLock { $0 = 0 }
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.preDownload(game)) }
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        let object = try #require(saved.plan.containers.values.first?.object)
+        let path = try cache.transferPart(object)
+        let url = try #require(object.urls.first)
+        let (_, body) = try await f.cdn.get(url, byteRangeFrom: nil)
+        var data = Data()
+        for try await piece in body { data.append(piece) }
+        try f.fs.writeAtomically(data.prefix(3), to: path)
+        let paused = try await f.library.preDownloadInfo(game, refresh: false)
+        try #require(paused.state == .paused && saved.verified.isEmpty)
+        do {
+            let lease = try await f.store.acquireOperationLease()
+            defer { withExtendedLifetime(lease) {} }
+            #expect(try await f.library.preDownloadInfo(game) == paused)
+        }
+        #expect(try await f.library.preDownloadInfo(game) == paused)
+        #expect(try cache.load() == saved)
+        #expect(try f.fs.size(at: path) == 3)
+        disk.bytes.withLock { $0 = .max }
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.resumePreDownload(game, expectedPlanID: paused.planID))
+        #expect(f.cdn.requestLog.dropFirst(start).contains { $0.path == String(url.path.dropFirst()) && $0.rangeFrom == 3 })
+    }
+
+    @Test(arguments: [false, true]) func intermediateUpdateKeepsFutureCacheUntilRecordAdvances(ldiff: Bool) async throws {
+        let disk = LibraryDisk(), f = try LibraryFixture(disk: disk)
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: ldiff, target: "3.0", mainTag: "2.0", futureVersion: 3)
+        if ldiff { try f.advertisePatches(tag: "3.0", buildID: "build-3") }
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        let sample = try #require(saved.plan.containers.values.first?.object)
+        let path = try cache.part(sample), identity = try f.fs.regularFileIdentity(at: path)
+        try f.advertise(2)
+        disk.bytes.withLock { $0 = 0 }
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.update(game, approved: true)) }
+        let paused = try #require(try await f.store.load(game.id))
+        #expect(paused.pending?.target.tag == "2.0" && paused.installed?.tag == "1.0")
+        #expect(try cache.load() == saved)
+        #expect(try f.fs.regularFileIdentity(at: path) == identity)
+        disk.bytes.withLock { $0 = .max }
+        _ = try await libraryCollect(await f.library.resume(game, approved: true))
+        #expect(try await f.store.load(game.id)?.installed?.tag == "2.0")
+        #expect(try cache.load() == nil)
+    }
+
+    @Test(arguments: ["pre-download", "release", "mixed", "patch-fallback", "intermediate"])
+    func interruptedPruneFinishesBeforeSpacePreflight(route: String) async throws {
+        let disk = CacheCleanupDisk(), f = try LibraryFixture(disk: disk)
+        try f.advertise(1); try await f.installGame()
+        let intermediate = route == "intermediate", version = intermediate ? 3 : 2
+        try f.advertisePreDownload(enableLdiff: route == "patch-fallback", target: "\(version).0",
+            changedVoices: route == "mixed", futureVersion: version)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        let orphan = try SafeRelativePath(".macgacha-predownload/objects/superseded.part")
+        try f.fs.writeAtomically(Data([1]), to: orphan)
+        disk.obsolete.withLock { $0 = orphan.resolved(against: f.install) }
+        if route == "pre-download" {
+            let missing = try #require(saved.plan.containers.values.first?.object)
+            try f.fs.removeFile(at: cache.part(missing))
+            #expect(try await libraryCollect(await f.library.resumePreDownload(game)).last == .phase(.completed))
+        } else {
+            try f.advertise(2, enableLdiff: route == "mixed", diffTags: ["1.0"], changedVoices: route == "mixed")
+            if route == "mixed" {
+                try f.advertisePatches(changedVoices: true, chunkOnlyVoice: true)
+                disk.bytesAfterCleanup.withLock { $0 = 1 }
+                do {
+                    _ = try await libraryCollect(await f.library.update(game, approved: true))
+                    Issue.record("Expected release preflight to pause for space")
+                } catch LauncherError.insufficientSpace(_, let available) {
+                    #expect(available == 1) // The first probe sees zero while the orphan exists.
+                }
+                let plan = try #require(try await f.store.loadPlan(for: game.id))
+                #expect(Set(plan.files.filter { $0.recipe != nil }.map { $0.path.description }) == ["GenshinImpact.exe", "data/01"])
+                let primary = plan.files.filter { $0.recipe == nil }
+                #expect(primary.map { $0.path.description } == ["audio/en1"])
+                #expect(InstallPlan.primaryObjectIDs(in: primary) == [md5Library(Data("voice-1-v2".utf8)).hex])
+                disk.bytesAfterCleanup.withLock { $0 = .max }
+                #expect(try await libraryCollect(await f.library.resume(game, approved: true)).last == .phase(.completed))
+            } else {
+                #expect(try await libraryCollect(await f.library.update(game, approved: true)).last == .phase(.completed))
+            }
+        }
+        #expect(try f.fs.size(at: orphan) == nil)
+    }
+
+    @Test func failedOfferPublicationKeepsSupersededCache() async throws {
+        let gate = BranchWriteGate(failingSuffix: "deleting"), f = try LibraryFixture(fileOps: gate)
+        try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        try f.advertisePreDownload(enableLdiff: false, target: "3.0", futureVersion: 3)
+        await #expect(throws: LauncherError.self) { _ = try await f.library.preDownloadInfo(game) }
+        #expect(try cache.load() == saved)
+        gate.release()
+        #expect(try await f.library.preDownloadInfo(game).state == .available)
+        #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+    }
+
+    @Test func supersedingManifestOutagePreservesCacheUntilReplacement() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false, reuseVoice: true, voiceSources: .independent)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), old = try #require(try cache.load())
+        let ready = try await f.library.preDownloadInfo(game, refresh: false)
+        try f.advertisePreDownload(enableLdiff: false, target: "3.0", futureVersion: 3, reuseVoice: true, voiceSources: .independent)
+        f.cdn.enqueueFault("manifests/v3-base", .status(503))
+        #expect(try await f.library.preDownloadInfo(game) == ready)
+        #expect(try cache.load() == old)
+        let next = try await f.library.preDownloadInfo(game)
+        #expect(next.version == "3.0" && next.state == .paused && next.downloaded > 0)
     }
 
     @Test func readyCacheSurvivesRefreshWhileMutationLeaseIsBusy() async throws {
@@ -1590,20 +2319,103 @@ extension GameLibraryTests {
     }
 }
 
+private enum FixtureVoiceSources: Sendable {
+    case english, shared, independent
+
+    var groups: [(String, String)] {
+        [("base", "game"), ("extra", "extra"), ("voice", "en-us")] + (self == .english ? [] : [("voice-ja", "ja-jp")])
+    }
+}
+
 private extension LibraryFixture {
-    func advertisePreDownload(enableLdiff: Bool = true, diffTags: [String] = ["1.0"], target: String = "2.0") throws {
-        try advertise(2, enableLdiff: enableLdiff)
-        try advertisePatches()
-        let groups = [("base", "game"), ("extra", "extra"), ("voice", "en-us")]
+    func advertisePreDownload(enableLdiff: Bool = true, diffTags: [String] = ["1.0"], target: String = "2.0", changedVoices: Bool = false, edition: GameDefinition = game, mainTag: String = "1.0", futureVersion: Int = 2, reuseVoice: Bool = false, voiceSources: FixtureVoiceSources = .english, rechunkBase: Bool = false, includeTransferMD5: Bool = false) throws {
+        try advertise(futureVersion, games: [edition], enableLdiff: enableLdiff, changedVoices: changedVoices, includeTransferMD5: includeTransferMD5, reuseVoice: reuseVoice, voiceSources: voiceSources, rechunkBase: rechunkBase)
+        if enableLdiff { try advertisePatches() }
+        let groups = voiceSources.groups
         let categories: [[String: Any]] = groups.map { id, matching in ["category_id": id, "matching_field": matching,
-            "type": id == "voice" ? "CATEGORY_TYPE_AUDIO" : "CATEGORY_TYPE_RESOURCE", "scenarios": ["CATEGORY_SCENARIO_FULL"]] }
-        cdn.serve("hyp/hyp-connect/api/getGameBranches", data: try jsonData(["game_branches": [["game": ["id": "test", "biz": game.biz],
-            "main": ["package_id": "public-package", "password": "public-selector", "branch": "main", "tag": "1.0", "categories": categories],
+            "type": id.hasPrefix("voice") ? "CATEGORY_TYPE_AUDIO" : "CATEGORY_TYPE_RESOURCE", "scenarios": ["CATEGORY_SCENARIO_FULL"]] }
+        cdn.serve("hyp/hyp-connect/api/getGameBranches", data: try jsonData(["game_branches": [["game": ["id": edition.gameID, "biz": edition.biz],
+            "main": ["package_id": "public-package", "password": "public-selector", "branch": "main", "tag": mainTag, "categories": categories],
             "pre_download": ["package_id": "public-package", "password": "public-selector", "branch": "pre_download", "tag": target, "diff_tags": diffTags, "categories": categories]]]]))
     }
 }
 
 extension GameLibraryTests {
+    @Test(arguments: ["zzz", "zzz-cn"], [false, true])
+    func chunkPreDownloadUsesOnlyDeltaAndInstalledVoices(edition: String, voice: Bool) async throws {
+        let game = try #require(GameDefinition.find(edition))
+        let f = try LibraryFixture(region: game.region)
+        try f.advertise(1, games: [game])
+        let voices: Set<String> = voice ? ["en-us"] : []
+        _ = try await libraryCollect(await f.library.install(game, voices: voices, at: f.install, approved: true))
+        let installed = try await f.store.load(game.id)
+        try f.advertisePreDownload(enableLdiff: false, changedVoices: true, edition: game)
+        let pieces = ["v2!!!", "edit-2"] + (voice ? ["voice-1-v2"] : [])
+        let ids = Set(pieces.map { md5Library(Data($0.utf8)).hex })
+        let bytes = Int64(pieces.reduce(0) { $0 + rawZstd(Data($1.utf8)).count })
+        let start = f.cdn.requestLog.count
+        let info = try await f.library.preDownloadInfo(game)
+        try #require(info.state == .available)
+        #expect(info.bytes == bytes && info.version == "2.0")
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasPrefix("chunks/") })
+        let events = try await libraryCollect(await f.library.preDownload(game))
+        #expect(events.last == .phase(.completed))
+        let requests = f.cdn.requestLog.dropFirst(start).map(\.path)
+        #expect(requests.filter { $0.hasPrefix("chunks/") }.sorted() == ids.map { "chunks/" + $0 }.sorted())
+        #expect(!requests.contains { $0.hasSuffix("getPatchBuild") || $0.hasPrefix("diffs/") })
+        let ready = try await f.library.preDownloadInfo(game, refresh: false)
+        #expect(ready.state == .ready && ready.downloaded == bytes)
+        #expect(try await f.store.load(game.id) == installed)
+        #expect(try f.fs.readFile(at: SafeRelativePath("GenshinImpact.exe"), maxBytes: 100) == Data("commonv1!!!".utf8))
+
+        try f.advertise(2, buildID: "released", games: [game], diffTags: ["1.0"], changedVoices: true, includeTransferMD5: game.region == .mainlandChina)
+        let release = f.cdn.requestLog.count, hashes = Mutex([String: Int]())
+        let update = try await OperationWork.$objectHashObserver.withValue({ id in hashes.withLock { $0[id, default: 0] += 1 } }) {
+            try await libraryCollect(await f.library.update(game, approved: true))
+        }
+        #expect(update.last == .phase(.completed))
+        #expect(hashes.withLock { $0 } == Dictionary(uniqueKeysWithValues: ids.map { ($0, 1) }))
+        #expect(!f.cdn.requestLog.dropFirst(release).contains { $0.path.hasPrefix("chunks/") })
+        #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+        #expect(try await f.store.load(game.id)?.installed?.buildID == "released")
+        if voice {
+            #expect(try f.fs.readFile(at: SafeRelativePath("audio/en1"), maxBytes: 100) == Data("voice-1-v2".utf8))
+        }
+    }
+
+    @Test func chunkPreDownloadRejectsCorruptPayloadWithoutCompressedMD5() async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: false)
+        let id = md5Library(Data("edit-2".utf8)).hex
+        f.cdn.serve("chunks/" + id, data: rawZstd(Data("broken".utf8)))
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.preDownload(game)) }
+        let state = try #require(try PreDownloadStore(fs: f.fs).load())
+        #expect(!state.completed && !state.verified.contains(id))
+        #expect(try await f.library.preDownloadInfo(game, refresh: false).state == .paused)
+    }
+
+    @Test func chunkPreDownloadResumesPartialRangeThenReplacesOnlyDamagedReleasedChunk() async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: false)
+        let id = md5Library(Data("edit-2".utf8)).hex, path = "chunks/" + id
+        f.cdn.enqueueFault(path, .dropAfter(bytes: 6))
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.preDownload(game)) }
+        try await f.library.waitForPreDownloadDrain(game.id)
+        let paused = try await f.library.preDownloadInfo(game, refresh: false)
+        try #require(paused.state == .paused)
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.resumePreDownload(game, expectedPlanID: paused.planID))
+        #expect(f.cdn.requestLog.dropFirst(start).contains { $0.path == path && $0.rangeFrom == 6 })
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        let object = try #require(saved.plan.containers[id]?.object)
+        try f.fs.writeAtomically(rawZstd(Data("broken".utf8)), to: cache.part(object))
+        try f.advertise(2, diffTags: ["1.0"])
+        let release = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(f.cdn.requestLog.dropFirst(release).filter { $0.path.hasPrefix("chunks/") }.map(\.path) == [path])
+        try f.assertFiles(2)
+    }
+
     @Test func releaseDayMovesMatchingContainersAcrossChangedBuildAndPatchIDs() async throws {
         let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
         _ = try await libraryCollect(await f.library.preDownload(game))
@@ -1623,6 +2435,69 @@ extension GameLibraryTests {
         try f.assertFiles(2)
     }
 
+    @Test(arguments: ["stale-directory", "released-link", "patch-directory", "invalid-state", "partial-directory", "linked-payload"])
+    func malformedCacheDoesNotBlockUpdate(damage: String) async throws {
+        let f = try LibraryFixture(), patch = damage == "patch-directory"
+        try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: patch)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), saved = try #require(try cache.load())
+        let object = try #require(saved.plan.containers.values.first?.object)
+        if damage == "linked-payload" {
+            let source = try cache.part(object).resolved(against: f.install)
+            try FileManager.default.linkItem(at: source, to: f.base.appendingPathComponent("second-name"))
+        } else if damage == "invalid-state" {
+            try f.fs.writeAtomically(Data("invalid".utf8), to: PreDownloadStore.statePath)
+        } else {
+            let path = try damage == "partial-directory" ? cache.transferPart(object) : cache.part(object)
+            try f.fs.removeFile(at: path)
+            if damage == "released-link" {
+                try FileManager.default.createSymbolicLink(at: path.resolved(against: f.install), withDestinationURL: f.base)
+            } else { try f.fs.createDirectory(at: path) }
+        }
+        let version = damage == "stale-directory" ? 3 : 2
+        try f.advertise(version, enableLdiff: patch, diffTags: ["1.0"])
+        if patch { try f.advertisePatches() }
+        let events = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(events.last == .phase(.completed))
+        try f.assertFiles(version)
+        #expect(try f.fs.itemType(at: PreDownloadStore.directory) == nil)
+    }
+
+    @Test(arguments: ["state-directory", "state-link", "marker-directory", "root-link", "root-file"], [false, true])
+    func malformedCacheCanBeDeletedOrUninstalled(damage: String, uninstall: Bool) async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1); try await f.installGame(); try f.advertisePreDownload(enableLdiff: false)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let outside = f.base.appendingPathComponent("outside"), fm = FileManager.default
+        try fm.createDirectory(at: outside, withIntermediateDirectories: false)
+        let sentinel = outside.appendingPathComponent("keep")
+        try Data([42]).write(to: sentinel)
+        let path: SafeRelativePath
+        switch damage {
+        case "root-file", "root-link": path = PreDownloadStore.directory
+        case "marker-directory": path = try SafeRelativePath(".macgacha-predownload/deleting")
+        default: path = PreDownloadStore.statePath
+        }
+        try f.fs.removeItem(at: path)
+        if damage.hasSuffix("link") {
+            try fm.createSymbolicLink(at: path.resolved(against: f.install), withDestinationURL: outside)
+        } else if damage == "root-file" {
+            try f.fs.writeAtomically(Data([1]), to: path)
+        } else {
+            try f.fs.createDirectory(at: path)
+            try fm.createSymbolicLink(at: path.resolved(against: f.install).appendingPathComponent("link"), withDestinationURL: outside)
+        }
+        if uninstall {
+            try await f.library.uninstall(game)
+            #expect(try await f.store.load(game.id) == nil)
+        } else {
+            try await f.library.deletePreDownload(game)
+            #expect(try f.fs.itemType(at: PreDownloadStore.directory, allowingLeafSymlink: true) == nil)
+            try f.assertFiles(1)
+        }
+        #expect(try Data(contentsOf: sentinel) == Data([42]))
+    }
+
     @Test(arguments: [false, true]) func uninstallRemovesPreDownloadIncludingAdoptedInstall(adopted: Bool) async throws {
         let f = try LibraryFixture(); try f.advertise(1)
         if adopted {
@@ -1638,18 +2513,87 @@ extension GameLibraryTests {
         #expect(try await f.store.load(game.id) == nil)
     }
 
-    @Test func voiceRemovalPrunesOnlyUnreferencedCachedContainers() async throws {
-        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame(); try f.advertisePreDownload()
+    @Test func removingVoiceDropsChunkAlsoMentionedByUnchangedBaseFile() async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1)
+        try await f.installGame()
+        // The target splits the unchanged base file "file-2" into "file" and "-2".
+        // Only the changed voice file downloads "file".
+        try f.advertisePreDownload(enableLdiff: false, rechunkBase: true)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs)
+        let before = try #require(try cache.load())
+        let voiceID = md5Library(Data("file".utf8)).hex
+        let voiceObject = try #require(before.plan.containers[voiceID]?.object)
+        _ = try await libraryCollect(await f.library.setVoices(game, []))
+        let after = try #require(try cache.load())
+        #expect(after.plan.containers[voiceID] == nil)
+        #expect(try f.fs.size(at: cache.part(voiceObject)) == nil)
+        let info = try await f.library.preDownloadInfo(game, refresh: false)
+        #expect(info.state == .ready)
+        #expect(info.bytes == Int64(rawZstd(Data("v2!!!".utf8)).count + rawZstd(Data("edit-2".utf8)).count))
+    }
+
+    @Test(arguments: [false, true]) func voiceRemovalPrunesOnlyUnreferencedCachedObjects(ldiff: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: ldiff, changedVoices: true)
         _ = try await libraryCollect(await f.library.preDownload(game))
         let cache = try PreDownloadStore(fs: f.fs), before = try #require(try cache.load())
-        let gameObject = try #require(before.plan.containers.values.first { $0.rawID == "base" }).object
-        let voiceObject = try #require(before.plan.containers.values.first { $0.rawID == "voice" }).object
+        let gameID = ldiff ? "base" : md5Library(Data("edit-2".utf8)).hex
+        let voiceID = ldiff ? "voice" : md5Library(Data("voice-1-v2".utf8)).hex
+        let gameObject = try #require(before.plan.containers.values.first { $0.rawID == gameID }).object
+        let voiceObject = try #require(before.plan.containers.values.first { $0.rawID == voiceID }).object
         _ = try await libraryCollect(await f.library.setVoices(game, []))
         let after = try #require(try cache.load())
         #expect(after.plan.voices.isEmpty)
         #expect(try f.fs.size(at: cache.part(gameObject)) == gameObject.transferSize)
         #expect(try f.fs.size(at: cache.part(voiceObject)) == nil)
         #expect(try await f.library.preDownloadInfo(game, refresh: false).state == .ready)
+    }
+
+    @Test(arguments: [FixtureVoiceSources.shared, .independent])
+    fileprivate func removingVoiceKeepsCacheWhileEveryLocalSourceHasAnOwner(sources: FixtureVoiceSources) async throws {
+        let f = try LibraryFixture()
+        try f.advertise(1, voiceSources: sources)
+        _ = try await libraryCollect(await f.library.install(game, voices: ["en-us", "ja-jp"], at: f.install, approved: true))
+        try f.advertisePreDownload(enableLdiff: false, reuseVoice: true, voiceSources: sources)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        #expect(try await f.library.preDownloadInfo(game, refresh: false).state == .ready)
+        _ = try await libraryCollect(await f.library.setVoices(game, ["ja-jp"]))
+        let afterRemoval = try await f.library.preDownloadInfo(game, refresh: false)
+        #expect(afterRemoval.state == (sources == .shared ? .ready : .unavailable))
+        if sources == .shared {
+            #expect(try f.fs.readFile(at: SafeRelativePath("audio/en1"), maxBytes: 100) == Data("voice-1".utf8))
+            _ = try await libraryCollect(await f.library.setVoices(game, []))
+            #expect(try await f.library.preDownloadInfo(game, refresh: false).state == .unavailable)
+        }
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.resumePreDownload(game)) }
+        #expect(try await f.library.preDownloadInfo(game).state == .paused)
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.resumePreDownload(game))
+        #expect(f.cdn.requestLog.dropFirst(start).map(\.path) == ["chunks/" + md5Library(Data("voice-1".utf8)).hex])
+    }
+
+    @Test func removingLocalVoiceSourceRequiresFreshChunkPlan() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        try f.advertisePreDownload(enableLdiff: false, reuseVoice: true)
+        _ = try await libraryCollect(await f.library.preDownload(game))
+        let cache = try PreDownloadStore(fs: f.fs), old = try #require(try cache.load())
+        let voiceChunk = md5Library(Data("voice-1".utf8)).hex
+        #expect(old.completed && old.plan.containers[voiceChunk] == nil)
+        _ = try await libraryCollect(await f.library.setVoices(game, []))
+        #expect(try await f.library.preDownloadInfo(game, refresh: false).state != .ready)
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.resumePreDownload(game)) }
+        let offer = try await f.library.preDownloadInfo(game)
+        #expect(offer.state == .paused)
+        let start = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.resumePreDownload(game, expectedPlanID: offer.planID))
+        #expect(f.cdn.requestLog.dropFirst(start).map(\.path) == ["chunks/" + voiceChunk])
+        try f.advertise(2, diffTags: ["1.0"], reuseVoice: true)
+        let release = f.cdn.requestLog.count
+        _ = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(!f.cdn.requestLog.dropFirst(release).contains { $0.path.hasPrefix("chunks/") })
+        #expect(try f.fs.readFile(at: SafeRelativePath("data/01"), maxBytes: 100) == Data("voice-1".utf8))
     }
 
     @Test func voiceAddedAfterCacheDownloadsItsContainerOnlyOnUpdate() async throws {
@@ -1706,4 +2650,621 @@ private final class LibraryLocationProbe: GameLocationProbing, Sendable {
     func requireAvailable(at root: URL) throws {
         guard available.withLock({ $0 }) else { throw LauncherError.installVolumeUnavailable }
     }
+}
+
+@Suite(.serialized, .timeLimit(.minutes(1))) struct SandboxLifecycleTests {
+    @Test func gameInstallAndUpdateKeepSandboxOptInAndPreserveUnmanagedAssets() async throws {
+        let f = try LibraryFixture(); try f.advertise(1)
+        let package = try f.advertiseSandbox()
+        let events = try await libraryCollect(await f.library.install(game, voices: ["en-us"], at: f.install, approved: true))
+        #expect(events.last == .phase(.completed))
+        #expect(!events.contains { if case .sandboxPhase = $0 { true } else { false } })
+        #expect(try await f.library.sandboxState(game) == .notInstalled(size: package.size))
+        #expect(try f.fs.itemType(at: SafeRelativePath("BeyondAssets")) == nil)
+        #expect(!f.cdn.requestLog.contains { $0.path == "sandbox/package.zip" })
+        try f.fs.writeAtomically(Data("keep-user-file".utf8), to: SafeRelativePath("BeyondAssets/unmanaged.bin"))
+        try f.advertise(2); _ = try f.advertiseSandbox(version: "2.0")
+        _ = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(try f.fs.readFile(at: SafeRelativePath("BeyondAssets/unmanaged.bin"), maxBytes: 100) == Data("keep-user-file".utf8))
+        #expect(try f.fs.itemType(at: SafeRelativePath("beyond_pkg_version")) == nil)
+        #expect(!f.cdn.requestLog.contains { $0.path == "sandbox/package.zip" })
+    }
+
+    @Test(arguments: [false, true])
+    func automaticSandboxUpdatesOnlyAnInstalledPackage(adopted: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(version: "1.0")
+        if adopted {
+            try f.fs.writeAtomically(Data(), to: SafeRelativePath("beyond_pkg_version"))
+        } else {
+            _ = try await libraryCollect(await f.library.installSandbox(game))
+        }
+        _ = try f.advertiseSandbox(version: "2.0", editor: "automatic-v2")
+        let events = try await libraryCollect(await f.library.automaticallyUpdateSandbox(game, expectedVersion: "2.0"))
+        #expect(events.contains(.sandboxPhase(.downloading)))
+        #expect(events.last == .phase(.completed))
+        #expect(try await f.store.load(game.id)?.sandbox?.version == "2.0")
+        #expect(try await f.store.load(game.id)?.installed?.tag == "1.0")
+        #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data("automatic-v2".utf8))
+    }
+
+    @Test(arguments: ["absent", "staleOffer", "gameUpdate", "sandboxJournal", "badConfig"])
+    func automaticSandboxRevalidatesBeforeChangingInstalledFiles(reason: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(version: "1.0")
+        if reason != "absent" { _ = try await libraryCollect(await f.library.installSandbox(game)) }
+        if reason == "gameUpdate" { try f.advertise(2) }
+        if reason == "sandboxJournal" {
+            try await f.store.writeState(Data("unresolved".utf8), named: SandboxPublisher.journalName, for: game.id)
+        }
+        if reason == "badConfig" { try f.fs.writeAtomically(Data([0xff]), to: SafeRelativePath("config.ini")) }
+        _ = try f.advertiseSandbox(version: "2.0")
+        let start = f.cdn.requestLog.count
+        let expected = reason == "staleOffer" ? "1.0" : "2.0"
+        if reason == "sandboxJournal" || reason == "badConfig" {
+            await #expect(throws: LauncherError.self) {
+                _ = try await libraryCollect(await f.library.automaticallyUpdateSandbox(game, expectedVersion: expected))
+            }
+        } else {
+            let events = try await libraryCollect(await f.library.automaticallyUpdateSandbox(game, expectedVersion: expected))
+            #expect(events == (reason == "gameUpdate" ? [.sandboxDeferred] : [.phase(.completed)]))
+        }
+        #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path == "sandbox/package.zip" })
+        #expect(try await f.store.load(game.id)?.sandbox?.version == (reason == "absent" ? nil : "1.0"))
+        #expect(try await f.store.load(game.id)?.installed?.tag == "1.0")
+    }
+
+    @Test func cancellingAutomaticSandboxKeepsOldPackageAndReleasesLease() async throws {
+        let gate = LibraryRequestGate(pathSuffix: "/sandbox/package.zip")
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(version: "1.0")
+        _ = try await libraryCollect(await f.library.installSandbox(game))
+        _ = try f.advertiseSandbox(version: "2.0")
+        let library = f.restarted(http: LibraryGatedHTTP(cdn: f.cdn, gate: gate))
+        let stream = await library.automaticallyUpdateSandbox(game, expectedVersion: "2.0")
+        let task = Task { try await libraryCollect(stream) }
+        defer { task.cancel(); gate.release() }
+        try await gate.waitUntilEntered()
+        task.cancel(); gate.release()
+        _ = try? await task.value
+        try await library.waitUntilIdle(game.id)
+        #expect(try await f.store.load(game.id)?.sandbox?.version == "1.0")
+        #expect(try await f.store.readState(SandboxPublisher.journalName, for: game.id, maxBytes: 65536) == nil)
+        #expect(try f.fs.itemType(at: SafeRelativePath(".macgacha-staging/sandbox-work")) == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func automaticSandboxRollsBackInterruptedTreeSwap(cancelled: Bool) async throws {
+        let ops = SandboxRetirementFileOps(cancelled: cancelled)
+        let f = try LibraryFixture(fileOps: ops); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(version: "1.0")
+        _ = try await libraryCollect(await f.library.installSandbox(game))
+        _ = try f.advertiseSandbox(version: "2.0", editor: "replacement")
+        let stream = await f.library.automaticallyUpdateSandbox(game, expectedVersion: "2.0")
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(stream) }
+        try await f.library.waitForSandboxDrain(game.id)
+        #expect(try await f.store.load(game.id)?.sandbox?.version == "1.0")
+        #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data("sandbox-v1".utf8))
+        #expect(try f.fs.itemType(at: SafeRelativePath(".macgacha-staging/sandbox-work")) == nil)
+    }
+
+    @Test func explicitInstallUpdateAndRemovePreserveExistingConfigAndGame() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox()
+        let original = "[General]\r\ngame_version=1.0\r\nother=untouched\r\n"
+        try f.fs.writeAtomically(Data(original.utf8), to: SafeRelativePath("config.ini"))
+        let events = try await libraryCollect(await f.library.installSandbox(game))
+        #expect(events.contains(.sandboxPhase(.downloading)))
+        #expect(events.contains(.sandboxPhase(.extracting)))
+        #expect(events.last == .phase(.completed))
+        #expect(try await f.library.sandboxState(game) == .installed(version: "1.0"))
+        #expect(try await f.store.load(game.id)?.sandbox?.version == "1.0")
+        let installedConfig = try sandboxConfigText(f)
+        #expect(installedConfig == original + "wpf_version=1.0\r\n")
+        _ = try f.advertiseSandbox(version: "2.0", editor: "sandbox-v2")
+        _ = try await libraryCollect(await f.library.updateSandbox(game))
+        #expect(try await f.library.sandboxState(game) == .installed(version: "2.0"))
+        #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data("sandbox-v2".utf8))
+        let updatedConfig = try sandboxConfigText(f)
+        #expect(updatedConfig == original + "wpf_version=2.0\r\n")
+        _ = try await libraryCollect(await f.library.removeSandbox(game))
+        #expect(try await f.store.load(game.id)?.sandbox == nil)
+        #expect(try f.fs.itemType(at: SafeRelativePath("BeyondAssets")) == nil)
+        #expect(try f.fs.itemType(at: SafeRelativePath("beyond_pkg_version")) == nil)
+        let removedConfig = try sandboxConfigText(f)
+        #expect(removedConfig == original)
+        #expect(try await f.store.load(game.id)?.installed?.tag == "1.0")
+        try f.assertFiles(1)
+    }
+
+    @Test(arguments: ["size", "md5", "partial"])
+    func badPackageCannotPublishAndNextAttemptRestartsCleanly(fault: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(fault: fault)
+        let before = try await f.store.load(game.id)
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.installSandbox(game)) }
+        #expect(try await f.store.load(game.id) == before)
+        #expect(try f.fs.itemType(at: SafeRelativePath("BeyondAssets")) == nil)
+        #expect(try f.fs.itemType(at: SafeRelativePath("beyond_pkg_version")) == nil)
+        #expect(try f.fs.itemType(at: SafeRelativePath("config.ini")) == nil)
+        _ = try f.advertiseSandbox()
+        _ = try await libraryCollect(await f.library.installSandbox(game))
+        #expect(try await f.library.sandboxState(game) == .installed(version: "1.0"))
+        #expect(f.cdn.requestLog.filter { $0.path == "sandbox/package.zip" }.allSatisfy { $0.rangeFrom == nil })
+        #expect(try f.fs.itemType(at: SafeRelativePath("config.ini")) == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func existingListOptsInWithKnownOrUnknownVersion(hasVersion: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try f.seedExisting()
+        _ = try await libraryCollect(await f.library.adopt(game, folder: f.install, voices: ["en-us"]))
+        #expect(try await f.store.load(game.id)?.ownership == .adopted)
+        let package = try f.advertiseSandbox(version: "2.0")
+        try f.fs.writeAtomically(Data("old".utf8), to: sandboxEditorPath)
+        try f.fs.writeAtomically(Data(), to: SafeRelativePath("beyond_pkg_version"))
+        if hasVersion { try f.fs.writeAtomically(Data("[General]\nwpf_version=1.0\nother=preserve\n".utf8), to: SafeRelativePath("config.ini")) }
+        #expect(try await f.library.sandboxState(game) == .outdated(installed: hasVersion ? "1.0" : nil, available: "2.0", size: package.size))
+        #expect(!f.cdn.requestLog.contains { $0.path == "sandbox/package.zip" })
+        _ = try await libraryCollect(await f.library.updateSandbox(game))
+        #expect(try await f.library.sandboxState(game) == .installed(version: "2.0"))
+    }
+
+    @Test(arguments: [false, true])
+    func completedGameUpdateChainsSandboxAndRetainsGameSuccessOnSandboxFailure(fails: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(); _ = try await libraryCollect(await f.library.installSandbox(game))
+        try f.advertise(2); _ = try f.advertiseSandbox(version: "2.0", editor: "sandbox-v2", fault: fails ? "md5" : nil)
+        let events = try await libraryCollect(await f.library.update(game, approved: true))
+        #expect(events.contains(.sandboxPhase(.downloading)))
+        #expect(events.last == .phase(.completed))
+        #expect(events.contains { if case .sandboxFailed = $0 { true } else { false } } == fails)
+        #expect(!events.contains { if case .failed = $0 { true } else { false } })
+        #expect(try await f.store.load(game.id)?.installed?.tag == "2.0")
+        #expect(try await f.store.load(game.id)?.pending == nil)
+        #expect(try await f.store.load(game.id)?.sandbox?.version == (fails ? "1.0" : "2.0"))
+        #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data((fails ? "sandbox-v1" : "sandbox-v2").utf8))
+        try f.assertFiles(2)
+    }
+
+    @Test func quickVerifyChecksSizesWhileFullVerifyRepairsSameSizeCorruption() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(); _ = try await libraryCollect(await f.library.installSandbox(game))
+        let corrupt = Data(repeating: 88, count: "sandbox-v1".utf8.count)
+        try f.fs.writeAtomically(corrupt, to: sandboxEditorPath)
+        let initialDownloads = f.cdn.requestLog.filter { $0.path == "sandbox/package.zip" }.count
+        let quick = try await libraryCollect(await f.library.verify(game, mode: .quick))
+        #expect(quick.last == .phase(.completed))
+        #expect(f.cdn.requestLog.filter { $0.path == "sandbox/package.zip" }.count == initialDownloads)
+        #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == corrupt)
+        let full = try await libraryCollect(await f.library.verify(game, mode: .full))
+        #expect(full.contains(.sandboxPhase(.downloading)))
+        #expect(full.last == .phase(.completed))
+        #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data("sandbox-v1".utf8))
+        #expect(f.cdn.requestLog.filter { $0.path == "sandbox/package.zip" }.count == initialDownloads + 1)
+    }
+
+    @Test(arguments: ["BeyondAssets", "BeyondAssets/BeyondAssistEditor/BeyondEditor.exe", "beyond_pkg_version", "BEYONDASSETS/anything", "BEYOND_PKG_VERSION"])
+    func gamePlansCannotWriteOrDeleteSandboxPaths(path: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(); _ = try await libraryCollect(await f.library.installSandbox(game))
+        let record = try #require(try await f.store.load(game.id)), installed = try #require(record.installed)
+        let files = try libraryStateFiles(at: f.install), metadata = try libraryStateFiles(at: f.paths.games)
+        let protected = try SafeRelativePath(path)
+        let runner = OperationRunner(store: f.store,
+            fetcher: ChunkFetcher(http: f.cdn, retry: RetryPolicy(maxAttempts: 1), sleeper: InstantSleeper()), disk: f.disk, log: nil)
+        for deletion in [true, false] {
+            let plan = InstallPlan(id: try SafeIdentifier(deletion ? "sandbox-delete" : "sandbox-write"), objects: [:],
+                files: deletion ? [] : [FileTask(path: protected, size: 0, digest: md5Library(Data()), extents: [])],
+                deletions: deletion ? [protected] : [])
+            await #expect(throws: LauncherError.self) {
+                _ = try await libraryCollect(await runner.start(game.id, record: record, plan: plan, kind: .update,
+                    target: installed, approved: true, managedPaths: []))
+            }
+        }
+        #expect(try await f.store.load(game.id) == record)
+        #expect(try libraryStateFiles(at: f.install) == files)
+        #expect(try libraryStateFiles(at: f.paths.games) == metadata)
+    }
+
+    @Test(arguments: ["game.dll", "BEYOND_PKG_VERSION", "../other"])
+    func rejectsUnsupportedListBeforeDetectionOrMutation(name: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        let canonical = try SafeRelativePath("beyond_pkg_version")
+        try f.fs.writeAtomically(Data("unowned".utf8), to: canonical)
+        _ = try f.advertiseSandbox(listName: name)
+        let before = try libraryStateFiles(at: f.install)
+        #expect(try await f.library.sandboxState(game) == nil)
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.installSandbox(game)) }
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.removeSandbox(game)) }
+        _ = try await libraryCollect(await f.library.verify(game, mode: .full))
+        #expect(try await f.store.load(game.id)?.sandbox == nil)
+        #expect(try libraryStateFiles(at: f.install) == before)
+        #expect(!f.cdn.requestLog.contains { $0.path == "sandbox/package.zip" })
+    }
+
+    @Test func canonicalListOwnedByGameIsNotDetectedOrAdmitted() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        let record = try #require(try await f.store.load(game.id)), target = try #require(record.installed)
+        let list = try SafeRelativePath("beyond_pkg_version")
+        try await f.store.prepareManagedPaths([list], target: target, record: record, for: game.id)
+        try f.fs.writeAtomically(Data("game-owned".utf8), to: list)
+        _ = try f.advertiseSandbox()
+        #expect(try await f.library.sandboxState(game) == nil)
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.installSandbox(game)) }
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await f.library.removeSandbox(game)) }
+        #expect(try await f.store.load(game.id)?.sandbox == nil)
+        #expect(try f.fs.readFile(at: list, maxBytes: 64) == Data("game-owned".utf8))
+    }
+
+    @Test func legacyCustomListDoesNotClaimOrReserveGameFiles() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        let original = try #require(try await f.store.load(game.id))
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
+        object["sandboxListPath"] = "game.dll"
+        object["sandbox"] = ["version": "1.0", "listPath": "game.dll"]
+        let record = try JSONDecoder().decode(GameRecord.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(record.sandbox == nil)
+        #expect(record.sandboxListPath == nil)
+    }
+
+    @Test(arguments: ["offline", "package", "list", "editor", "both"])
+    func durableSandboxRemainsRemovableWithoutAnOffer(withdrawn: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox()
+        _ = try await libraryCollect(await f.library.installSandbox(game))
+        let offline = MockCDN(), cold = f.restarted(http: offline)
+        if withdrawn == "offline" {
+            #expect(try await cold.sandboxState(game) == .installed(version: "1.0"))
+        } else {
+            if withdrawn == "package" {
+                f.cdn.serve("hyp/hyp-connect/api/getWPFPackages", data: try jsonData(["wpf_packages": []]))
+            } else {
+                var config: [String: Any] = ["game": ["id": game.gameID, "biz": game.biz],
+                    "installation_dir": "TestGame", "exe_file_name": game.executableName]
+                if withdrawn == "list" { config["wpf_exe_dir"] = sandboxEditorPath.description }
+                if withdrawn == "editor" { config["wpf_pkg_version_dir"] = SandboxFiles.defaultList.description }
+                f.cdn.serve("hyp/hyp-connect/api/getGameConfigs", data: try jsonData(["launch_configs": [config]]))
+            }
+            let start = f.cdn.requestLog.count
+            #expect(try await f.restarted().sandboxState(game) == .installed(version: "1.0"))
+            if withdrawn != "package" {
+                #expect(!f.cdn.requestLog.dropFirst(start).contains { $0.path.hasSuffix("getWPFPackages") })
+            }
+        }
+        let count = offline.requestLog.count
+        #expect(try await libraryCollect(await cold.removeSandbox(game)).last == .phase(.completed))
+        #expect(offline.requestLog.count == count)
+        #expect(try await f.store.load(game.id)?.sandbox == nil)
+        #expect(try f.fs.itemType(at: SandboxFiles.defaultList) == nil)
+    }
+
+    @Test func quickVerifyRepairsMissingSandboxFile() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(); _ = try await libraryCollect(await f.library.installSandbox(game))
+        try f.fs.removeFile(at: sandboxEditorPath)
+        let events = try await libraryCollect(await f.library.verify(game, mode: .quick))
+        #expect(events.contains(.sandboxPhase(.downloading)))
+        #expect(events.last == .phase(.completed))
+        #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data("sandbox-v1".utf8))
+    }
+
+    @Test(arguments: SandboxPublishPoint.allCases)
+    func interruptedRemovalRollsBackBeforeSwapAndCompletesAfterSwap(point: SandboxPublishPoint) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(); _ = try await libraryCollect(await f.library.installSandbox(game))
+        try f.fs.writeAtomically(Data("[General]\nwpf_version=1.0\nother=keep\n".utf8), to: SafeRelativePath("config.ini"))
+        let before = try #require(try await f.store.load(game.id))
+        let originalList = try f.fs.readFile(at: SafeRelativePath("beyond_pkg_version"), maxBytes: 4096)
+        let stage = try SafeRelativePath(".macgacha-staging/sandbox-removal-crash")
+        try f.fs.createDirectoryDurably(at: stage)
+        let publisher = SandboxPublisher(store: f.store, hooks: SandboxPublishHooks { reached in
+            if reached == point { throw LauncherError.io("synthetic sandbox removal interruption") }
+        })
+        await #expect(throws: LauncherError.io("synthetic sandbox removal interruption")) {
+            try await publisher.publish(game: game.id, record: before, stage: stage, installation: nil)
+        }
+        let recovered = f.restarted()
+        await recovered.start()
+        let committed = [.swapped, .recordSaved, .cleaned, .beforeCleanupRemoval].contains(point)
+        #expect(try await f.store.load(game.id)?.sandbox?.version == (committed ? nil : "1.0"))
+        #expect(try f.fs.itemType(at: SafeRelativePath("BeyondAssets")) == (committed ? nil : .directory))
+        #expect(try f.fs.itemType(at: SafeRelativePath("beyond_pkg_version")) == (committed ? nil : .regularFile))
+        if !committed {
+            #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data("sandbox-v1".utf8))
+            #expect(try f.fs.readFile(at: SafeRelativePath("beyond_pkg_version"), maxBytes: 4096) == originalList)
+        }
+        let config = try sandboxConfigText(f)
+        #expect(config == (committed ? "[General]\nother=keep\n" : "[General]\nwpf_version=1.0\nother=keep\n"))
+        #expect(try await f.store.readState(SandboxPublisher.journalName, for: game.id, maxBytes: 65536) == nil)
+        #expect(try f.fs.itemType(at: stage) == nil)
+        try f.assertFiles(1)
+    }
+
+    @Test(arguments: ["install", "update", "remove", "uninstall"])
+    func overlapIsRejectedBeforeSandboxMutation(action: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try f.seedExisting()
+        _ = try await libraryCollect(await f.library.adopt(game, folder: f.install, voices: ["en-us"]))
+        try f.fs.writeAtomically(Data("user=keep\n".utf8), to: SafeRelativePath("config.ini"))
+        _ = try f.advertiseSandbox()
+        if action != "install" { _ = try await libraryCollect(await f.library.installSandbox(game)) }
+        _ = try f.advertiseSandbox(version: "2.0")
+        let record = try #require(try await f.store.load(game.id))
+        let other = try #require(GameDefinition.all.first { $0.id != game.id })
+        try await f.store.save(record, for: other.id)
+        let before = try libraryStateFiles(at: f.install), requests = f.cdn.requestLog.count
+        await #expect(throws: LauncherError.self) {
+            if action == "uninstall" { try await f.library.uninstall(game) }
+            else { _ = try await libraryCollect(await sandboxOperation(f.library, action: action)) }
+        }
+        #expect(try await f.store.load(game.id) == record)
+        #expect(try libraryStateFiles(at: f.install) == before)
+        #expect(f.cdn.requestLog.count == requests)
+    }
+
+    @Test func interruptedAdoptedUninstallResumesAfterFolderWasRemoved() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try f.seedExisting()
+        _ = try await libraryCollect(await f.library.adopt(game, folder: f.install, voices: ["en-us"]))
+        var record = try #require(try await f.store.load(game.id))
+        record.uninstalling = true
+        try await f.store.save(record, for: game.id)
+        try f.fs.pinRoot().removePinnedRoot(onlyIfEmpty: false)
+        let offline = MockCDN()
+        try await f.restarted(http: offline).uninstall(game)
+        #expect(try await f.store.load(game.id) == nil)
+        #expect(offline.requestLog.isEmpty)
+    }
+
+    @Test func adoptedUninstallRemovesManagedSandboxAndPreservesForeignFiles() async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try f.seedExisting()
+        _ = try await libraryCollect(await f.library.adopt(game, folder: f.install, voices: ["en-us"]))
+        let config = "[General]\ngame_version=1.0\nother=keep\n"
+        try f.fs.writeAtomically(Data(config.utf8), to: SafeRelativePath("config.ini"))
+        try f.fs.writeAtomically(Data("foreign".utf8), to: SafeRelativePath("user-file.txt"))
+        _ = try f.advertiseSandbox()
+        _ = try await libraryCollect(await f.library.installSandbox(game))
+        try await f.library.uninstall(game)
+        #expect(try await f.store.load(game.id) == nil)
+        #expect(try f.fs.itemType(at: SafeRelativePath("BeyondAssets")) == nil)
+        #expect(try f.fs.itemType(at: SafeRelativePath("beyond_pkg_version")) == nil)
+        #expect(try f.fs.readFile(at: SafeRelativePath("user-file.txt"), maxBytes: 100) == Data("foreign".utf8))
+        let remainingConfig = try sandboxConfigText(f)
+        #expect(remainingConfig == config)
+        #expect(try f.fs.itemType(at: SafeRelativePath("GenshinImpact.exe")) == nil)
+    }
+
+    @Test(arguments: ["sandbox", "list-only", "manifest-owned"])
+    func legacyAdoptedUninstallDetectsSandboxOffline(files: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try f.seedExisting()
+        _ = try await libraryCollect(await f.library.adopt(game, folder: f.install, voices: ["en-us"]))
+        let record = try #require(try await f.store.load(game.id))
+        try #require(record.sandbox == nil && record.sandboxListPath == nil)
+
+        let list = SandboxFiles.defaultList, editor = Data("sandbox".utf8), foreign = Data("foreign".utf8)
+        let listData = try JSONSerialization.data(withJSONObject: [
+            "remoteName": sandboxEditorPath.description, "md5": md5Library(editor).hex, "fileSize": editor.count,
+        ])
+        try f.fs.writeAtomically(listData, to: list)
+        if files != "list-only" { try f.fs.writeAtomically(editor, to: sandboxEditorPath) }
+        if files == "manifest-owned" {
+            let build = try #require(record.installed)
+            let paths = try await f.store.managedPaths(for: game.id, record: record)
+            try await f.store.prepareManagedPaths(paths.union([list]), target: build, record: record, for: game.id)
+        }
+        let userFile = try SafeRelativePath("user-file.txt")
+        try f.fs.writeAtomically(foreign, to: userFile)
+
+        let offline = MockCDN()
+        try await f.restarted(http: offline).uninstall(game)
+
+        #expect(offline.requestLog.isEmpty)
+        #expect(try await f.store.load(game.id) == nil)
+        #expect(try f.fs.readFile(at: userFile, maxBytes: 100) == foreign)
+        if files == "list-only" {
+            #expect(try f.fs.readFile(at: list, maxBytes: 4096) == listData)
+        } else {
+            #expect(try f.fs.itemType(at: list) == nil)
+        }
+        if files == "manifest-owned" {
+            #expect(try f.fs.readFile(at: sandboxEditorPath, maxBytes: 100) == editor)
+        } else {
+            #expect(try f.fs.itemType(at: SandboxFiles.assets) == nil)
+        }
+    }
+
+    @Test(arguments: ["manifest-owned", "manifest-owned-configured", "unowned"])
+    func pausedAdoptUninstallPreservesFilesDuringSandboxCleanup(listOwnership: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try f.seedExisting()
+        for try await event in await f.library.adopt(game, folder: f.install, voices: ["en-us"]) {
+            if event == .phase(.checkingSpace) { break }
+        }
+        var record = try #require(try await f.store.load(game.id))
+        let pending = try #require(record.pending)
+        try #require(pending.kind == .adopt && record.installed == nil && record.sandbox == nil && record.sandboxListPath == nil)
+
+        let list = SandboxFiles.defaultList, userFile = try SafeRelativePath("BeyondAssets/user-file.txt")
+        let listData = Data("canonical list".utf8), userData = Data("user data".utf8)
+        try f.fs.writeAtomically(listData, to: list)
+        try f.fs.writeAtomically(userData, to: userFile)
+        let manifestOwned = listOwnership != "unowned"
+        if manifestOwned {
+            let paths = try await f.store.managedPaths(for: game.id, record: record)
+            try await f.store.prepareManagedPaths(paths.union([list]), target: pending.target, record: record, for: game.id)
+        }
+        if listOwnership == "manifest-owned-configured" {
+            record.sandboxListPath = list
+            try await f.store.save(record, for: game.id)
+        }
+
+        let offline = MockCDN(), library = f.restarted(http: offline)
+        let afterSandboxCleanup = try await library.removeSandboxForUninstall(game, record: record, in: f.fs.pinRoot())
+        #expect(afterSandboxCleanup == record)
+        #expect((try? f.fs.readFile(at: list, maxBytes: 100)) == listData)
+        #expect((try? f.fs.readFile(at: userFile, maxBytes: 100)) == userData)
+
+        try await library.uninstall(game)
+        #expect(try await f.store.load(game.id) == nil)
+        #expect(try f.fs.readFile(at: userFile, maxBytes: 100) == userData)
+        #expect(try f.fs.itemType(at: list) == (manifestOwned ? nil : .regularFile))
+        #expect(offline.requestLog.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func movingGameRetainsSandboxFilesAndVersion(crossVolume: Bool) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox()
+        _ = try await libraryCollect(await f.library.installSandbox(game))
+        let original = try #require(try await f.store.load(game.id))
+        let list = try f.fs.readFile(at: SafeRelativePath("beyond_pkg_version"), maxBytes: 4096)
+        let parent = f.base.appendingPathComponent("Destination")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: false)
+        let mover = GameMover(paths: f.paths, store: f.store, disk: f.disk, sameVolume: { _, _ in !crossVolume })
+        try await mover.move(game, to: parent)
+        let moved = try #require(try await f.store.load(game.id))
+        let destination = parent.appendingPathComponent(game.defaultInstallDirectoryName)
+        #expect(moved.installPath == destination)
+        #expect(moved.sandbox == original.sandbox)
+        #expect(!FileManager.default.fileExists(atPath: f.install.path))
+        let fs = try ContainedFileSystem(root: destination)
+        #expect(try fs.readFile(at: sandboxEditorPath, maxBytes: 100) == Data("sandbox-v1".utf8))
+        #expect(try fs.readFile(at: SafeRelativePath("beyond_pkg_version"), maxBytes: 4096) == list)
+        #expect(try await f.library.sandboxState(game) == .installed(version: "1.0"))
+        _ = try await libraryCollect(await f.library.removeSandbox(game))
+        #expect(try fs.itemType(at: SafeRelativePath("BeyondAssets")) == nil)
+        #expect(try fs.itemType(at: SafeRelativePath("beyond_pkg_version")) == nil)
+        #expect(try fs.readFile(at: SafeRelativePath("GenshinImpact.exe"), maxBytes: 100) == Data("commonv1!!!".utf8))
+    }
+
+    @Test(arguments: ["install", "update", "remove", "automatic"])
+    func sessionLeaseAndExternalGuardBlockSandboxBeforeMutation(action: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(); _ = try await libraryCollect(await f.library.installSandbox(game))
+        let before = try await f.store.load(game.id)
+        let installed = try libraryStateFiles(at: f.install)
+        let state = try libraryStateFiles(at: f.paths.games)
+        do {
+            let lease = try await f.store.acquireOperationLease()
+            defer { withExtendedLifetime(lease) {} }
+            await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await sandboxOperation(f.library, action: action)) }
+        }
+        do {
+            let lock = try InstallLock(fs: ContainedFileSystem(root: f.paths.games), path: SafeRelativePath("\(game.id)/.session.lock"))
+            defer { withExtendedLifetime(lock) {} }
+            await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await sandboxOperation(f.library, action: action)) }
+        }
+        let blocker = LibraryOperationGuard(blocked: game.id)
+        let library = f.restarted(operationGuard: blocker)
+        await #expect(throws: LauncherError.busy("guard denied operation")) { _ = try await libraryCollect(await sandboxOperation(library, action: action)) }
+        #expect(blocker.calls.withLock { $0 } == [game.id])
+        #expect(try await f.store.load(game.id) == before)
+        #expect(try libraryStateFiles(at: f.install) == installed)
+        #expect(try libraryStateFiles(at: f.paths.games) == state)
+    }
+
+    @Test(arguments: ["install", "update", "remove", "automatic"])
+    func unresolvedLaunchJournalAndUnavailableLocationBlockSandbox(action: String) async throws {
+        let f = try LibraryFixture(); try f.advertise(1); try await f.installGame()
+        _ = try f.advertiseSandbox(); _ = try await libraryCollect(await f.library.installSandbox(game))
+        let before = try await f.store.load(game.id)
+        let installed = try libraryStateFiles(at: f.install)
+        let probe = LibraryLocationProbe(); probe.available.withLock { $0 = false }
+        let absentVolume = f.restarted(locationProbe: probe)
+        await #expect(throws: LauncherError.installVolumeUnavailable) { _ = try await libraryCollect(await sandboxOperation(absentVolume, action: action)) }
+        let metadata = try ContainedFileSystem(root: f.paths.games)
+        try metadata.writeAtomically(Data("unfinished launch".utf8), to: SafeRelativePath("\(game.id)/launch-session.json"))
+        let state = try libraryStateFiles(at: f.paths.games)
+        await #expect(throws: LauncherError.self) { _ = try await libraryCollect(await sandboxOperation(f.library, action: action)) }
+        #expect(try await f.store.load(game.id) == before)
+        #expect(try libraryStateFiles(at: f.install) == installed)
+        #expect(try libraryStateFiles(at: f.paths.games) == state)
+    }
+}
+
+private struct SandboxRetirementFileOps: FileOps {
+    let cancelled: Bool
+    private let system = SystemFileOps()
+
+    func write(_ fd: Int32, bytes: UnsafeRawBufferPointer) throws -> Int { try system.write(fd, bytes: bytes) }
+    func synchronize(_ fd: Int32, durable: Bool) throws { try system.synchronize(fd, durable: durable) }
+    func rename(from source: String, in sourceDirectory: Int32, to destination: String, in destinationDirectory: Int32, exclusive: Bool) throws {
+        try system.rename(from: source, in: sourceDirectory, to: destination, in: destinationDirectory, exclusive: exclusive)
+        if source == "BeyondAssets", destination == "retired" {
+            if cancelled { withUnsafeCurrentTask { $0?.cancel() } }
+            else { throw LauncherError.io("Synthetic failure after sandbox retirement") }
+        }
+    }
+    func swap(from source: String, in sourceDirectory: Int32, to destination: String, in destinationDirectory: Int32) throws {
+        try system.swap(from: source, in: sourceDirectory, to: destination, in: destinationDirectory)
+    }
+    func unlink(_ name: String, in directory: Int32, isDirectory: Bool) throws {
+        try system.unlink(name, in: directory, isDirectory: isDirectory)
+    }
+}
+
+private let sandboxEditorPath = try! SafeRelativePath("BeyondAssets/BeyondAssistEditor/BeyondEditor.exe")
+private func sandboxConfigText(_ fixture: borrowing LibraryFixture) throws -> String {
+    String(decoding: try fixture.fs.readFile(at: SafeRelativePath("config.ini"), maxBytes: 1024), as: UTF8.self)
+}
+private func sandboxOperation(_ library: GameLibrary, action: String) async -> AsyncThrowingStream<OperationEvent, any Error> {
+    switch action {
+    case "install": await library.installSandbox(game)
+    case "update": await library.updateSandbox(game)
+    case "automatic": await library.automaticallyUpdateSandbox(game, expectedVersion: "2.0")
+    default: await library.removeSandbox(game)
+    }
+}
+private extension LibraryFixture {
+    @discardableResult
+    func advertiseSandbox(version: String = "1.0", editor: String = "sandbox-v1", fault: String? = nil, listName: String = "beyond_pkg_version") throws -> SandboxPackage {
+        let body = Data(editor.utf8)
+        var list = try JSONSerialization.data(withJSONObject: ["remoteName": sandboxEditorPath.description, "md5": md5Library(body).hex, "fileSize": body.count], options: [.sortedKeys])
+        list.append(10)
+        let archive = sandboxStoredZIP([(sandboxEditorPath.description, body), (listName, list)])
+        let digest = fault == "md5" ? try Digest(algorithm: .md5, hex: String(repeating: "0", count: 32)) : md5Library(archive)
+        let package = try SandboxPackage(version: version, url: URL(string: "https://autopatchhk.yuanshen.com/sandbox/package.zip")!, md5: digest,
+            size: Int64(archive.count) + (fault == "size" ? 1 : 0))
+        cdn.serve("sandbox/package.zip", data: archive)
+        if fault == "partial" { cdn.enqueueFault("sandbox/package.zip", .dropAfter(bytes: 20)) }
+        cdn.serve("hyp/hyp-connect/api/getWPFPackages", data: try jsonData(["wpf_packages": [["game": ["id": game.gameID, "biz": game.biz],
+            "wpf_package": ["version": version, "url": package.url.absoluteString, "md5": package.md5.hex, "size": String(package.size)]]]]))
+        cdn.serve("hyp/hyp-connect/api/getGameConfigs", data: try jsonData(["launch_configs": [["game": ["id": game.gameID, "biz": game.biz],
+            "installation_dir": "TestGame", "exe_file_name": "GenshinImpact.exe", "enable_ldiff": false,
+            "wpf_exe_dir": sandboxEditorPath.description, "wpf_pkg_version_dir": listName]]]))
+        return package
+    }
+}
+
+/// Minimal stored ZIP writer: synthetic fixtures only, with checked CRC32 and Unix regular-file metadata.
+private func sandboxStoredZIP(_ entries: [(String, Data)]) -> Data {
+    var result = Data(), directory = Data()
+    func append(_ value: UInt32, bytes: Int, to data: inout Data) {
+        for shift in 0..<bytes { data.append(UInt8(truncatingIfNeeded: value >> (shift * 8))) }
+    }
+    func crc32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = .max
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 { crc = (crc >> 1) ^ (crc & 1 == 0 ? 0 : 0xedb88320) }
+        }
+        return ~crc
+    }
+    for (name, body) in entries {
+        let path = Data(name.utf8), offset = UInt32(result.count), crc = crc32(body)
+        append(0x04034b50, bytes: 4, to: &result)
+        for value: UInt32 in [20, 0, 0, 0, 0] { append(value, bytes: 2, to: &result) }
+        for value in [crc, UInt32(body.count), UInt32(body.count)] { append(value, bytes: 4, to: &result) }
+        append(UInt32(path.count), bytes: 2, to: &result); append(0, bytes: 2, to: &result)
+        result.append(path); result.append(body)
+        append(0x02014b50, bytes: 4, to: &directory)
+        for value: UInt32 in [0x0314, 20, 0, 0, 0, 0] { append(value, bytes: 2, to: &directory) }
+        for value in [crc, UInt32(body.count), UInt32(body.count)] { append(value, bytes: 4, to: &directory) }
+        for value in [UInt32(path.count), 0, 0, 0, 0] { append(value, bytes: 2, to: &directory) }
+        append(UInt32(0o100644) << 16, bytes: 4, to: &directory); append(offset, bytes: 4, to: &directory)
+        directory.append(path)
+    }
+    let offset = UInt32(result.count)
+    result.append(directory)
+    append(0x06054b50, bytes: 4, to: &result)
+    for value: UInt32 in [0, 0, UInt32(entries.count), UInt32(entries.count)] { append(value, bytes: 2, to: &result) }
+    append(UInt32(directory.count), bytes: 4, to: &result); append(offset, bytes: 4, to: &result); append(0, bytes: 2, to: &result)
+    return result
 }

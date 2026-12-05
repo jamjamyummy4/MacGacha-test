@@ -7,6 +7,8 @@ public struct LaunchRecipe: Sendable {
     public let game: String
     public let recipeVersion: Int
     public let verifiedBuilds: Set<String>
+    /// When set, only these runtime bundles with compatibility patches on count as verified.
+    private let verifiedBundleIDs: Set<String>?
     public let executable: SafeRelativePath
     public let wrapper: Wrapper
     public let blockedHosts: [String]
@@ -19,10 +21,18 @@ public struct LaunchRecipe: Sendable {
 
     public init(game: String, recipeVersion: Int, verifiedBuilds: Set<String>, executable: SafeRelativePath,
         wrapper: Wrapper, blockedHosts: [String], hidden: [SafeRelativePath],
-        copyIfPresent: [(source: SafeRelativePath, toSystem32: String)], timeoutFix: Bool, supportsDirectX12: Bool, gameLogPaths: [SafeRelativePath] = []) {
+        copyIfPresent: [(source: SafeRelativePath, toSystem32: String)], timeoutFix: Bool, supportsDirectX12: Bool,
+        gameLogPaths: [SafeRelativePath] = [], verifiedBundleIDs: Set<String>? = nil) {
         self.game = game; self.recipeVersion = recipeVersion; self.verifiedBuilds = verifiedBuilds
+        self.verifiedBundleIDs = verifiedBundleIDs
         self.executable = executable; self.wrapper = wrapper; self.blockedHosts = blockedHosts
         self.hidden = hidden; self.copyIfPresent = copyIfPresent; self.timeoutFix = timeoutFix
         self.supportsDirectX12 = supportsDirectX12; self.gameLogPaths = gameLogPaths
+    }
+
+    func isVerified(build: String, settings: LaunchSettings? = nil, runtimeBundleID: String? = nil) -> Bool {
+        guard verifiedBuilds.contains(build) else { return false }
+        guard let verifiedBundleIDs else { return true }
+        return runtimeBundleID.map(verifiedBundleIDs.contains) == true && settings?.compatibilityPatches == true
     }
 }

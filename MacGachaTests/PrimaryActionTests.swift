@@ -9,6 +9,16 @@ import LauncherCore
 @testable import MacGacha
 
 struct PrimaryActionTests {
+    @Test(arguments: [PendingOperation.Kind.install, .update, .repair, .adopt, .voices])
+    func sessionDownloadAdmissionMatchesTheExactPendingWork(_ kind: PendingOperation.Kind) {
+        let delivery = kind == .install || kind == .update
+        #expect(PrimaryAction.install.isDownload(pendingKind: kind))
+        #expect(PrimaryAction.update(to: "2").isDownload(pendingKind: kind))
+        #expect(PrimaryAction.resume.isDownload(pendingKind: kind) == delivery)
+        #expect(PrimaryAction.continueInParts.isDownload(pendingKind: kind) == delivery)
+        #expect(!PrimaryAction.finishUninstall.isDownload(pendingKind: kind))
+    }
+
     @Test func rosettaPrecedenceIsLimitedToInstalledIdleGames() {
         let installed = GameState(status: .installed(tag: "1"))
         for ready in [true, false] {
@@ -90,10 +100,13 @@ struct PrimaryActionTests {
                 #expect(PrimaryAction.resolve(GameState(status: status), runtimesReady: ready) == expected)
             }
         }
-        for status in [GameStatus.installed(tag: "1"), .unknown] {
-            #expect(PrimaryAction.resolve(GameState(status: status), runtimesReady: false) == .setUpRuntimes)
-            #expect(PrimaryAction.resolve(GameState(status: status), runtimesReady: true) == .play)
-        }
+        let installed = GameState(status: .installed(tag: "1"))
+        #expect(PrimaryAction.resolve(installed, runtimesReady: false) == .setUpRuntimes)
+        #expect(PrimaryAction.resolve(installed, runtimesReady: true) == .play)
+        let unknown = GameState(status: .unknown)
+        #expect(PrimaryAction.resolve(unknown, runtimesReady: true, localRecordKnown: false) == .preparing)
+        #expect(PrimaryAction.resolve(unknown, runtimesReady: false, localRecordKnown: false) == .preparing)
+        #expect(PrimaryAction.resolve(unknown, runtimesReady: true, localRecordKnown: true) == .play)
     }
 
     @Test func spaceVerdictBoundaries() {

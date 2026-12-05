@@ -10,6 +10,9 @@ struct GameState: Sendable, Equatable {
     var activity: GameActivity? = nil
     var spaceShortage: GameSpaceShortage? = nil
     var timing: GameTiming? = nil
+    /// Separate from the engine phase so existing footer progress and pause rules still apply.
+    var sandboxPhase: SandboxPhase? = nil
+    var isAutomaticSandboxUpdate = false
 }
 
 struct GameSpaceShortage: Sendable, Equatable {
@@ -37,20 +40,40 @@ enum PrimaryAction: Sendable, Equatable {
     case setUpRuntimes, needsRosetta, locationUnavailable, play, launching, playing
     case recoveryNeeded(String)
 
+    /// A paused repair, adoption or voice change retains its stricter exclusion.
+    func isDownload(pendingKind: PendingOperation.Kind?) -> Bool {
+        switch self {
+        case .install, .update: true
+        case .resume, .continueInParts: pendingKind == .install || pendingKind == .update
+        default: false
+        }
+    }
+
+    /// A waiting or held queue entry keeps its own control (place in line, or Retry and Remove), even after
+    /// the game was installed elsewhere or its update withdrawn, so it replaces every action except running work and a live game.
+    var showsHeldQueueEntry: Bool {
+        switch self {
+        case .progress, .preparing, .launching, .playing, .recoveryNeeded: false
+        default: true
+        }
+    }
+
     static func resolve(_ state: GameState, runtimesReady: Bool,
-        launch: LaunchUIState? = nil, missingComponents: Bool = false, rosetta: RosettaStatus = .unknown) -> Self {
+        launch: LaunchUIState? = nil, missingComponents: Bool = false, rosetta: RosettaStatus = .unknown,
+        localRecordKnown: Bool = true) -> Self {
         switch launch {
         case .starting: return .launching
         case .running, .ready: return .playing
         case .recoveryNeeded(let reason): return .recoveryNeeded(reason)
         case .failed, nil: break
         }
-        switch state.activity {
+        switch state.isAutomaticSandboxUpdate ? nil : state.activity {
         case .resolving: return .preparing
         case .working: return .progress
         case .needsApproval: return .continueInParts
         case nil: break
         }
+        guard localRecordKnown else { return .preparing }
         switch state.status {
         case .locationUnavailable: return .locationUnavailable
         case .notInstalled: return .install

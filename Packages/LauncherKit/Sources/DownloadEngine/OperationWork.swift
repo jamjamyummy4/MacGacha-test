@@ -4,13 +4,15 @@
 /// Scoped work observations for execution diagnostics. No global counters, paths
 /// or timing assumptions; normal operations leave the observer unset.
 package enum OperationWork: Hashable, Sendable {
-    case fetchTaskSubmitted, fetchTaskFinished, ownershipDrainWait, pipelinePullWaiting, sleepStarted
+    case fetchTaskSubmitted, fetchTaskFinished, ownershipDrainWait, pipelinePullWaiting, sleepStarted, deliveryWorkWaiting
     case planValidation, referrerIndexBuild, predictionFile, localRangeHash, assemblyStarted, assemblyFinished, stagingLeaseReleased
 
     @TaskLocal package static var observer: (@Sendable (OperationWork) -> Void)? = nil
 
     /// One observation per full object digest pass, including streaming fetches.
     @TaskLocal package static var objectHashObserver: (@Sendable (String) -> Void)? = nil
+
+    @TaskLocal package static var pipelineObserver: (@Sendable (Int, PipelineConfiguration) -> Void)? = nil
 
     @TaskLocal package static var progressClock: (@Sendable () -> ContinuousClock.Instant)? = nil
 

@@ -6,10 +6,14 @@ import LauncherCore
 import DownloadEngine
 import Sophon
 import GameLibrary
+import RuntimeManager
+
+extension SandboxArchiveExtractor: @retroactive SandboxPackageExtracting {}
 
 typealias GameEventStream = AsyncThrowingStream<OperationEvent, any Error>
 
 protocol GameServices: Sendable {
+    func setGameplayDeliveryMode(_ active: Bool)
     func setDownloadSpeedLimit(_ bytesPerSecond: Int64?)
     func start() async
     func recoverPendingMoves() async -> [String]
@@ -17,8 +21,15 @@ protocol GameServices: Sendable {
     func waitForPreDownloadDrain(_ id: String) async throws
     func requireGameLocationAvailable(_ id: String) async throws
     func locationStatus(_ id: String) async throws -> GameStatus
+    func cachedStatus(_ id: String, record: GameRecord) async -> GameStatus
     func status(_ id: String) async -> GameStatus
     func checkForUpdate(_ id: String) async throws -> GameStatus
+    func sandboxState(_ id: String) async throws -> SandboxState?
+    func installSandbox(_ id: String) async -> GameEventStream
+    func updateSandbox(_ id: String) async -> GameEventStream
+    func automaticallyUpdateSandbox(_ id: String, expectedVersion: String) async -> GameEventStream
+    func waitForSandboxDrain(_ id: String) async throws
+    func removeSandbox(_ id: String) async -> GameEventStream
     func preDownloadInfo(_ id: String, refresh: Bool) async throws -> PreDownloadInfo
     func preDownload(_ id: String) async -> GameEventStream
     func resumePreDownload(_ id: String, expectedPlanID: String?) async -> GameEventStream
@@ -29,6 +40,10 @@ protocol GameServices: Sendable {
     func adopt(_ id: String, folder: URL, voices: Set<String>) async -> GameEventStream
     func update(_ id: String, approved: Bool) async -> GameEventStream
     func resume(_ id: String, approved: Bool) async -> GameEventStream
+    func install(_ id: String, voices: Set<String>, at location: URL, approved: Bool,
+        profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream
+    func update(_ id: String, approved: Bool, profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream
+    func resume(_ id: String, approved: Bool, profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream
     func verify(_ id: String, mode: Verifier.Mode) async -> GameEventStream
     func setVoices(_ id: String, _ voices: Set<String>) async -> GameEventStream
     func uninstall(_ id: String) async throws
@@ -37,6 +52,26 @@ protocol GameServices: Sendable {
 
 /// Existing fakes and previews opt out without touching delivery or disk.
 extension GameServices {
+    func install(_ id: String, voices: Set<String>, at location: URL, approved: Bool,
+        profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream {
+        await install(id, voices: voices, at: location, approved: approved)
+    }
+    func update(_ id: String, approved: Bool, profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream {
+        await update(id, approved: approved)
+    }
+    func resume(_ id: String, approved: Bool, profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream {
+        await resume(id, approved: approved)
+    }
+    func sandboxState(_ id: String) async throws -> SandboxState? { nil }
+    func installSandbox(_ id: String) async -> GameEventStream { unavailableSandbox() }
+    func updateSandbox(_ id: String) async -> GameEventStream { unavailableSandbox() }
+    func automaticallyUpdateSandbox(_ id: String, expectedVersion: String) async -> GameEventStream { unavailableSandbox() }
+    func waitForSandboxDrain(_ id: String) async throws { try await waitUntilIdle(id) }
+    func removeSandbox(_ id: String) async -> GameEventStream { unavailableSandbox() }
+    private func unavailableSandbox() -> GameEventStream {
+        GameEventStream { $0.finish(throwing: LauncherError.busy("Sandbox is unavailable")) }
+    }
+    func setGameplayDeliveryMode(_ active: Bool) {}
     func setDownloadSpeedLimit(_ bytesPerSecond: Int64?) {}
     func recoverPendingMoves() async -> [String] { [] }
     func move(_ id: String, to folder: URL) async -> GameEventStream {
@@ -46,6 +81,9 @@ extension GameServices {
         if case .locationUnavailable = await status(id) { throw LauncherError.installVolumeUnavailable }
     }
     func locationStatus(_ id: String) async throws -> GameStatus { await status(id) }
+    func cachedStatus(_ id: String, record: GameRecord) async -> GameStatus {
+        record.installed.map { .installed(tag: $0.tag) } ?? .unknown
+    }
     func waitForPreDownloadDrain(_ id: String) async throws { try await waitUntilIdle(id) }
     func preDownloadInfo(_ id: String, refresh: Bool) async throws -> PreDownloadInfo { .unavailable }
     func preDownload(_ id: String) async -> GameEventStream { GameEventStream { $0.finish() } }
@@ -56,6 +94,7 @@ extension GameServices {
 /// Construction does no filesystem work. All core work runs on service/core
 /// executors, and API requests and chunk transfers share one host-policy client per region.
 final class LiveGameServices: GameServices, Sendable {
+    private let deliveryWorkController: DeliveryWorkController
     private let downloadRateLimiter: DownloadRateLimiter
     private let libraries: [Region: GameLibrary]
     private let store: GameRecordStore
@@ -64,11 +103,13 @@ final class LiveGameServices: GameServices, Sendable {
 
     init(paths: AppPaths = .standard(), http: (any HTTPClient)? = nil,
         downloadRateLimiter: DownloadRateLimiter = DownloadRateLimiter(),
+        deliveryWorkController: DeliveryWorkController = DeliveryWorkController(),
         disk: any DiskSpaceProbe = SystemDiskSpaceProbe(), retry: RetryPolicy = RetryPolicy(),
         sleeper: any Sleeper = ContinuousSleeper(), log: EventLog? = nil,
         guard operationGuard: (any GameOperationGuard)? = nil, locationProbe: any GameLocationProbing = SystemGameLocationProbe()) {
         let store = GameRecordStore(directory: paths.games), eventLog = log ?? EventLog(directory: paths.logs)
         self.store = store; self.log = eventLog; self.downloadRateLimiter = downloadRateLimiter
+        self.deliveryWorkController = deliveryWorkController
         var libraries: [Region: GameLibrary] = [:], sessions: [Region: DeliveryHTTPSession] = [:]
         for region in Region.allCases {
             let client: any HTTPClient
@@ -76,11 +117,13 @@ final class LiveGameServices: GameServices, Sendable {
             else { let owned = DeliveryHTTPSession(region: region, rateLimiter: downloadRateLimiter); sessions[region] = owned; client = owned.client }
             let fetcher = ChunkFetcher(http: client, retry: retry, sleeper: sleeper)
             libraries[region] = GameLibrary(paths: paths, api: DeliveryAPI(http: client, region: region),
-                runner: OperationRunner(store: store, fetcher: fetcher, disk: disk, log: eventLog, locationProbe: locationProbe),
-                store: store, disk: disk, log: eventLog, guard: operationGuard, locationProbe: locationProbe)
+                runner: OperationRunner(store: store, fetcher: fetcher, disk: disk, log: eventLog, locationProbe: locationProbe, deliveryWorkController: deliveryWorkController),
+                store: store, disk: disk, log: eventLog, guard: operationGuard, locationProbe: locationProbe,
+                sandboxExtractor: SandboxArchiveExtractor())
         }
         self.libraries = libraries; self.sessions = sessions
     }
+    func setGameplayDeliveryMode(_ active: Bool) { deliveryWorkController.setGameplayActive(active) }
     func setDownloadSpeedLimit(_ bytesPerSecond: Int64?) { downloadRateLimiter.setBytesPerSecond(bytesPerSecond) }
     private func library(for game: GameDefinition) -> GameLibrary { libraries[game.region]! }
 
@@ -105,6 +148,10 @@ final class LiveGameServices: GameServices, Sendable {
     func locationStatus(_ id: String) async throws -> GameStatus {
         let game = try Self.requireGame(id)
         return try await library(for: game).locationStatus(game)
+    }
+    func cachedStatus(_ id: String, record: GameRecord) async -> GameStatus {
+        guard let game = Self.game(id) else { return .unknown }
+        return await library(for: game).cachedStatus(game, record: record)
     }
     func checkForUpdate(_ id: String) async throws -> GameStatus {
         let game = try Self.requireGame(id)
@@ -132,6 +179,31 @@ final class LiveGameServices: GameServices, Sendable {
         do { let game = try Self.requireGame(id); return try await library(for: game).preDownloadInfo(game, refresh: refresh) }
         catch { throw await failure(error, id: id) }
     }
+    func sandboxState(_ id: String) async throws -> SandboxState? {
+        let game = try Self.requireGame(id)
+        return try await library(for: game).sandboxState(game)
+    }
+    func installSandbox(_ id: String) async -> GameEventStream {
+        guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
+        return logged(await library(for: game).installSandbox(game), id: id)
+    }
+    func updateSandbox(_ id: String) async -> GameEventStream {
+        guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
+        return logged(await library(for: game).updateSandbox(game), id: id)
+    }
+    func automaticallyUpdateSandbox(_ id: String, expectedVersion: String) async -> GameEventStream {
+        guard let game = Self.game(id) else { return invalidGame() }
+        let source = await library(for: game).automaticallyUpdateSandbox(game, expectedVersion: expectedVersion)
+        return logged(source, id: id, logFailures: false)
+    }
+    func waitForSandboxDrain(_ id: String) async throws {
+        let game = try Self.requireGame(id)
+        try await library(for: game).waitForSandboxDrain(id)
+    }
+    func removeSandbox(_ id: String) async -> GameEventStream {
+        guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
+        return logged(await library(for: game).removeSandbox(game), id: id)
+    }
     func preDownload(_ id: String) async -> GameEventStream {
         guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
         return logged(await library(for: game).preDownload(game), id: id)
@@ -157,20 +229,29 @@ final class LiveGameServices: GameServices, Sendable {
         catch { throw await failure(error, id: id) }
     }
     func install(_ id: String, voices: Set<String>, at location: URL, approved: Bool) async -> GameEventStream {
+        await install(id, voices: voices, at: location, approved: approved, profile: .standard, expectation: nil)
+    }
+    func install(_ id: String, voices: Set<String>, at location: URL, approved: Bool, profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream {
         guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
-        return logged(await library(for: game).install(game, voices: voices, at: location, approved: approved), id: id)
+        return logged(await library(for: game).install(game, voices: voices, at: location, approved: approved, profile: profile, expectation: expectation), id: id)
     }
     func adopt(_ id: String, folder: URL, voices: Set<String>) async -> GameEventStream {
         guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
         return logged(await library(for: game).adopt(game, folder: folder, voices: voices), id: id)
     }
     func update(_ id: String, approved: Bool) async -> GameEventStream {
+        await update(id, approved: approved, profile: .standard, expectation: nil)
+    }
+    func update(_ id: String, approved: Bool, profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream {
         guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
-        return logged(await library(for: game).update(game, approved: approved), id: id)
+        return logged(await library(for: game).update(game, approved: approved, profile: profile, expectation: expectation), id: id)
     }
     func resume(_ id: String, approved: Bool) async -> GameEventStream {
+        await resume(id, approved: approved, profile: .standard, expectation: nil)
+    }
+    func resume(_ id: String, approved: Bool, profile: DeliveryProfile, expectation: GameDeliveryExpectation?) async -> GameEventStream {
         guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
-        return logged(await library(for: game).resume(game, approved: approved), id: id)
+        return logged(await library(for: game).resume(game, approved: approved, profile: profile, expectation: expectation), id: id)
     }
     func verify(_ id: String, mode: Verifier.Mode) async -> GameEventStream {
         guard let game = Self.game(id) else { return logged(invalidGame(), id: id) }
@@ -194,8 +275,9 @@ final class LiveGameServices: GameServices, Sendable {
         return game
     }
     private func invalidGame() -> GameEventStream { GameEventStream { $0.finish(throwing: LauncherError.io("Unknown game")) } }
-    private func logged(_ source: GameEventStream, id: String) -> GameEventStream {
-        let pull = LoggedGameOperation(source: source, id: Self.game(id)?.id ?? "unknown", log: log, session: Self.game(id).flatMap { sessions[$0.region] })
+    private func logged(_ source: GameEventStream, id: String, logFailures: Bool = true) -> GameEventStream {
+        let pull = LoggedGameOperation(source: source, id: Self.game(id)?.id ?? "unknown", log: log,
+            session: Self.game(id).flatMap { sessions[$0.region] }, logFailures: logFailures)
         return GameEventStream(unfolding: { try await pull.next() })
     }
     private func failure(_ error: any Error, id: String) async -> LauncherError {
@@ -221,9 +303,11 @@ private actor LoggedGameOperation {
     private var iterator: GameEventStream.Iterator?
     private let id: String, log: EventLog
     private let session: DeliveryHTTPSession?
+    private let logFailures: Bool
     private var pulling = false, approval = false
-    init(source: GameEventStream, id: String, log: EventLog, session: DeliveryHTTPSession?) {
+    init(source: GameEventStream, id: String, log: EventLog, session: DeliveryHTTPSession?, logFailures: Bool) {
         iterator = source.makeAsyncIterator(); self.id = id; self.log = log; self.session = session
+        self.logFailures = logFailures
     }
     func next() async throws -> OperationEvent? {
         guard !pulling else { throw LauncherError.busy("Game stream already in use") }
@@ -245,7 +329,7 @@ private actor LoggedGameOperation {
         } catch {
             iterator = nil
             let error = launcherError(error)
-            if !(approval && { if case .insufficientSpace = error { true } else { false } }()) {
+            if logFailures, !(approval && { if case .insufficientSpace = error { true } else { false } }()) {
                 await logGameFailure(error, id: id, log: log)
             }
             throw error
@@ -262,13 +346,21 @@ final class PreviewGameServices: GameServices, Sendable {
     func waitUntilIdle(_ id: String) async throws {}
     func status(_ id: String) async -> GameStatus { state.withLock { $0.statuses[id] ?? .notInstalled } }
     func checkForUpdate(_ id: String) async throws -> GameStatus { await status(id) }
-    func record(_ id: String) async throws -> GameRecord? {
+    func record(_ id: String) async throws -> GameRecord? { try previewRecord(id) }
+    func previewRecord(_ id: String) throws -> GameRecord? {
         let value = state.withLock { ($0.statuses[id] ?? .notInstalled, $0.voices[id] ?? ["en-us"]) }
         if value.0 == .notInstalled || value.0 == .unknown { return nil }
         let tag: String
         switch value.0 { case .installed(let t), .updateAvailable(let t, _): tag = t; default: tag = "1.0" }
+        let build = InstalledBuild(tag: tag, buildID: "preview", categories: [], voices: value.1)
+        let pending: PendingOperation?
+        if case .paused(let kind) = value.0 {
+            pending = PendingOperation(kind: kind, planID: try SafeIdentifier("preview-plan"),
+                planDigest: try Digest(algorithm: .sha256, hex: String(repeating: "0", count: 64)), target: build)
+        } else { pending = nil }
         return GameRecord(installPath: URL(fileURLWithPath: "/preview/Games/\(id)"), ownership: .created,
-            executable: try SafeRelativePath("Game.exe"), installed: InstalledBuild(tag: tag, buildID: "preview", categories: [], voices: value.1),
+            executable: try SafeRelativePath("Game.exe"), installed: pending?.kind == .install ? nil : build,
+            pending: pending, uninstalling: value.0 == .uninstallPaused,
             installIdentity: FileSystemIdentity(volumeUUID: nil, device: 1, inode: 1))
     }
     func estimate(_ id: String, voices: Set<String>, at location: URL) async throws -> GameEstimate {

@@ -6,6 +6,14 @@ import Foundation
 public enum Region: String, Sendable, Codable, CaseIterable {
     case global, mainlandChina
 
+    /// Global keeps its original cache roots. Other regions own subdirectories.
+    package var hoYoPlayCacheSubdirectory: String? {
+        switch self {
+        case .global: nil
+        case .mainlandChina: rawValue
+        }
+    }
+
     public var hypAPIHost: String {
         switch self {
         case .global: "sg-hyp-api.hoyoverse.com"
@@ -24,7 +32,7 @@ public enum Region: String, Sendable, Codable, CaseIterable {
         case .mainlandChina: "downloader-api.mihoyo.com"
         }
     }
-    /// Exact domains and their subdomains. yuanshen.com serves both editions.
+    /// Exact domains and their subdomains. Both regional policies allow yuanshen.com.
     public var deliveryDomains: [String] {
         switch self {
         case .global: ["hoyoverse.com", "yuanshen.com", "starrails.com", "zenlesszonezero.com"]

@@ -1,6 +1,6 @@
 # MacGacha XXMI — Star Rail and ZZZ mods on Apple Silicon
 
-> 🧪 **XXMI fork of [MacGacha](https://github.com/deruta74/MacGacha).** This fork adds 3DMigoto/XXMI mod support for **Honkai: Star Rail** and **Zenless Zone Zero** on top of upstream MacGacha 0.3.2. Fork builds are published separately: see [fork releases](https://github.com/notsonata/MacGacha-xxmi/releases/latest).
+> 🧪 **XXMI fork of [MacGacha](https://github.com/deruta74/MacGacha).** This fork adds 3DMigoto/XXMI mod support for **Honkai: Star Rail** and **Zenless Zone Zero** on top of upstream MacGacha. Fork builds are published separately: see [fork releases](https://github.com/notsonata/MacGacha-xxmi/releases/latest). The latest fork release, `v0.3.2-xxmi.1`, is based on upstream 0.3.2. The source on `main` already integrates upstream 0.4.3 but is not part of a published fork release yet.
 
 MacGacha is a native macOS launcher for HoYoverse games on Apple Silicon. It installs, updates and verifies games from HoYoverse's official servers, manages the Wine, DXMT and D3DMetal runtimes, and starts each game with one click. This fork builds on that to load character and UI mods into the game. You don't need XXMI Launcher or a Windows machine.
 
@@ -10,7 +10,7 @@ MacGacha is a native macOS launcher for HoYoverse games on Apple Silicon. It ins
 | **Zenless Zone Zero** (Global) | ZZMI | 🧪 Experimental, working |
 | Genshin Impact | — | ⛔ Not planned. The game itself still launches from MacGacha, but this fork won't add GIMI. |
 
-- Requirements: an Apple Silicon Mac running macOS 27 or later, with Rosetta 2 (MacGacha offers to install it).
+- Requirements: an Apple Silicon Mac running macOS 27 or later, with Rosetta 2 (MacGacha offers to install it). Fork releases publish only the macOS 27 build. Upstream's experimental macOS 15.4–26 legacy build is not published or tested by this fork.
 - Mods need the **D3DMetal · Wine 11.20 / GPTK 4.0b3** runtime. Other runtimes can still play the game, but without mods.
 
 Code and documentation in this repository may be written or modified with assistance from large language models (LLMs) and AI agents. The software is provided under the [GPL-3.0 license](LICENSE), as is, without warranty.
@@ -27,7 +27,7 @@ The package links list that game's package releases, newest first. To install on
 
 ## Getting started with mods
 
-1. Install or locate the game in MacGacha, then in its settings select the `d3dmetal-wine11.20-gptk4.0b3` runtime.
+1. Install or locate the game in MacGacha and choose **D3DMetal** in its settings. Then open **Dependencies** in the sidebar, choose the `d3dmetal-wine11.20-gptk4.0b3` Wine version and keep it pinned. Newer Wine versions, including the recommended Wine 11.22, are not mod-compatible.
 2. Open the **wrench** (XXMI) in the sidebar and click **Install**. The mod package is bundled with the app, so this works offline.
 3. Import a mod folder or ZIP, or drag it into the mod list. Enable the mods you want.
 4. Turn on **Mods** above **Play**, acknowledge the ban-risk warning the first time, and launch.
@@ -61,7 +61,7 @@ Mod injection is off by default. Read [Is it safe?](#is-it-safe) before you enab
 
 | Component | Version |
 |---|---|
-| MacGacha (upstream base) | 0.3.2 |
+| MacGacha (upstream base of this release) | 0.3.2 |
 | XXMI Libraries (3DMigoto core) | 1.2.3 |
 | SRMI package for Star Rail | 2.4.3 (`2.4.3-macgacha.4`) |
 | ZZMI package for ZZZ | 1.5.2 (`1.5.2-macgacha.2`) |
@@ -94,7 +94,7 @@ This only changes MacGacha itself, not any system setting.
 
 ## Everything else from upstream MacGacha
 
-This fork tracks upstream releases. Highlights in the current base (0.3.2):
+This fork tracks upstream releases. Highlights in the current release's base (0.3.2):
 
 - **Installs, updates, verification and repair** from HoYoverse's official servers, with resumable, hash-checked downloads, voice packs, pre-downloads and a download speed limit.
 - **One-click Play and Set Up.** MacGacha prepares the Wine prefix, the runtimes and the anti-cheat workaround, starts the game and restores everything when it closes, including after a crash.
@@ -104,7 +104,7 @@ This fork tracks upstream releases. Highlights in the current base (0.3.2):
 - **Play time**, **notifications**, **Open Screenshots**, starting a game from the Dock, opt-in **wish history export** (UIGF), Game Mode, and surround sound with Spatial Audio.
 - **14 interface languages** and the Mainland China editions (beta). Mod support is Global only.
 
-See the [upstream README](https://github.com/deruta74/MacGacha#readme) for details and performance measurements.
+The source on `main` already includes upstream 0.4.3, which adds Honkai Impact 3rd, Petit Planet and Miliastra Sandbox support, a download queue, game shortcuts, launch history and a warning when `/etc/hosts` redirects game servers. These are not in the published fork release yet. See the [upstream README](https://github.com/deruta74/MacGacha#readme) and [upstream roadmap](https://github.com/deruta74/MacGacha/blob/main/ROADMAP.md) for details and performance measurements.
 
 ## Feedback
 
@@ -134,7 +134,7 @@ Use at your own risk. Running these games under Wine already needs community ant
 
 Mod injection adds its own risk on top of that. It loads 3DMigoto (SRMI or ZZMI) into the game process, which HoYoverse may treat as cheating, even when the Wine workaround itself works as intended. Injection is **off by default**. MacGacha asks you to acknowledge the ban risk before the first enable, and the XXMI panel shows the current setting before you launch. If you're worried, try it on a new free-to-play account first.
 
-With mods off, MacGacha downloads games only from HoYoverse's official servers and verifies every file. It doesn't change the game process, never edits `/etc/hosts` and never asks for your password. Each game uses its own Wine prefix, but Wine is not a security sandbox and host paths stay reachable through Z:.
+With mods off, MacGacha downloads games only from HoYoverse's official servers and verifies every file. It doesn't change the game process, never edits `/etc/hosts` (it only reads it, to warn you when another launcher redirected game servers) and never asks for your password. Each game uses its own Wine prefix, but Wine is not a security sandbox and host paths stay reachable through Z:.
 
 ## Disclaimer
 

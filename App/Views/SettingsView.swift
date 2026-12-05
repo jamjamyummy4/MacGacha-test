@@ -7,9 +7,17 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var choosing = false
+    /// Turning the limit back on offers the value it had before.
+    @State private var lastSpeedLimit: Int64?
     @AppStorage("animatedBackgrounds") private var animatedBackgrounds = true
     @AppStorage("animatedBackgroundsChosen") private var animatedChosen = false
     @State private var language = InterfaceLanguageSettings()
+
+    /// Settings windows aren't resizable, so pick a height that leaves room for the menu bar and Dock.
+    private static var windowHeight: CGFloat {
+        let visible = NSScreen.main?.visibleFrame.height ?? 800
+        return max(360, min(720, visible - 80))
+    }
 
     var body: some View {
         Form {
@@ -71,14 +79,27 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section {
-                Picker("Download speed", selection: Binding(
-                    get: { model.downloadSpeedLimit },
-                    set: { value in
-                        do { try model.setDownloadSpeedLimit(value) } catch { model.show(error) }
+                Toggle("Limit download speed", isOn: Binding(
+                    get: { model.downloadSpeedLimit != nil },
+                    set: { on in
+                        if !on { lastSpeedLimit = model.downloadSpeedLimit }
+                        setSpeedLimit(on ? lastSpeedLimit ?? AppModel.defaultDownloadSpeedLimit : nil)
                     }
-                )) {
-                    ForEach(AppModel.downloadSpeedLimitOptions, id: \.self) { limit in
-                        Text(Self.speedLimitName(limit)).tag(limit)
+                ))
+                if let limit = model.downloadSpeedLimit {
+                    LabeledContent("Maximum speed") {
+                        HStack(spacing: 6) {
+                            TextField("Maximum speed", value: Binding(
+                                get: { Double(limit) / 1_000_000 },
+                                set: { setSpeedLimit(AppModel.downloadSpeedLimit(megabytesPerSecond: $0)) }
+                            ), format: .number.precision(.fractionLength(0...1)))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 72)
+                            Text("MB/s", comment: "Unit after the download speed field: megabytes per second")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             } footer: {
@@ -86,6 +107,38 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("Download while playing", isOn: Binding(
+                    get: { model.downloadWhilePlaying },
+                    set: { enabled in
+                        do { try model.setDownloadWhilePlaying(enabled) } catch { model.show(error) }
+                    }
+                ))
+                if model.downloadWhilePlaying {
+                    LabeledContent("Maximum speed while playing") {
+                        HStack(spacing: 6) {
+                            TextField("Maximum speed while playing", value: Binding(
+                                get: { Double(model.playingDownloadSpeedLimit) / 1_000_000 },
+                                set: { value in
+                                    do { try model.setPlayingDownloadSpeedLimit(AppModel.downloadSpeedLimit(megabytesPerSecond: value)) }
+                                    catch { model.show(error) }
+                                }
+                            ), format: .number.precision(.fractionLength(0...1)))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 72)
+                            Text("MB/s", comment: "Unit after the download speed field: megabytes per second")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } footer: {
+                Text("Downloads pause before a game starts unless this is on. While playing, the lower of the two speed limits applies.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            UpdateQueueSettings()
             Section {
                 Toggle("Notifications", isOn: Binding(
                     get: { model.notificationsEnabled },
@@ -177,17 +230,16 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.refreshNotificationAuthorization() }
         }
-        .frame(width: 520)
-        .fixedSize(horizontal: false, vertical: true)
+        // The form scrolls. Sizing the window to all of its content made it taller
+        // than smaller screens, hiding the last sections below the Dock.
+        .frame(width: 520, height: Self.windowHeight)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { model.setInstallRoot(url) }
         }
     }
 
-    private static func speedLimitName(_ limit: Int64?) -> String {
-        guard let limit else { return String(localized: "Unlimited", comment: "Download speed limit: no limit") }
-        let rate = ByteCountFormatter.string(fromByteCount: limit, countStyle: .decimal)
-        return String(localized: "\(rate)/s", comment: "Download speed, e.g. 47 MB/s")
+    private func setSpeedLimit(_ bytesPerSecond: Int64?) {
+        do { try model.setDownloadSpeedLimit(bytesPerSecond) } catch { model.show(error) }
     }
 }
 

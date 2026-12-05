@@ -41,19 +41,27 @@ struct GameRail: View {
     @Binding var panel: Panel?
 
     var body: some View {
-        VStack(spacing: 12) {
-            ForEach(model.visibleGames) { game in
-                Button {
-                    selectedID = game.id
-                } label: {
-                    GameIcon(game: game, art: model.gameArt[game.id], selected: game.id == selectedID)
+        VStack(spacing: 8) {
+            ScrollView(.vertical) {
+                VStack(spacing: 8) {
+                    ForEach(model.launcherCards) { game in
+                        Button {
+                            model.rememberHonkaiServer(for: game.id)
+                            selectedID = game.id
+                        } label: {
+                            GameIcon(game: game, art: model.launcherArt(for: game.id), selected: game.id == selectedID)
+                        }
+                        .buttonStyle(.plain)
+                        .help(game.name)
+                        .accessibilityLabel(game.name)
+                        .accessibilityAddTraits(game.id == selectedID ? .isSelected : [])
+                    }
                 }
-                .buttonStyle(.plain)
-                .help(game.name)
-                .accessibilityLabel(game.name)
-                .accessibilityAddTraits(game.id == selectedID ? .isSelected : [])
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity)
             }
-            Spacer(minLength: 24)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
             RailButton(title: "XXMI", symbol: "wrench") { panel = .xxmi }
             RailButton(title: "Dependencies", symbol: "shippingbox", marked: model.hasUnansweredDependencyOffer) { panel = .dependencies }
             RailButton(title: "Storage", symbol: "internaldrive") { panel = .storage }
@@ -71,7 +79,7 @@ struct GameRail: View {
         .padding(.vertical, 14)
         .frame(width: 64)
         .foregroundStyle(.white)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
+        .launcherGlass(in: .rect(cornerRadius: 18, style: .continuous))
     }
 }
 

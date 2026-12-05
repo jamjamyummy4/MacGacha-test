@@ -39,7 +39,9 @@ import DownloadEngine
                     // Mod state is read here, not cached: planning never races the startup load.
                     let protected = await self.modSupportProtectedRuntimeBundleIDs()
                     guard !Task.isCancelled, let current = self.runtimeCatalog else { break }
-                    let installedIDs = Set(self.installed.compactMap { try? SafeIdentifier("\($0.kind.idPrefix)-\($0.version)") })
+                    // An installed surround module cannot participate in an upgrade on this OS.
+                    let installedIDs = Set(self.installed.filter { $0.kind != .surroundAudio || self.supportsSurroundAudio }
+                        .compactMap { try? SafeIdentifier("\($0.kind.idPrefix)-\($0.version)") })
                     let candidates = RuntimeAutomaticUpdate.candidates(in: current,
                         installedBundleIDs: Set(self.installedBundles.keys.compactMap { try? SafeIdentifier($0) }),
                         installedComponentIDs: installedIDs).filter {

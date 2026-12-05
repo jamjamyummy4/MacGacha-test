@@ -9,6 +9,124 @@ import TestSupport
 @testable import RuntimeManager
 
 @Suite(.timeLimit(.minutes(1))) struct LaunchPreparationTests {
+    @Test func revisionThreeMigratesToFontProvisioning() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            try fixture.setRevision(3)
+            try await fixture.preparer(FakeProcessRunner()).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            #expect(try fixture.revision() == 4)
+            try fixture.expectFontCopies()
+        }
+    }
+
+    @Test func freshPreparationInstallsOnlyArialAndTahoma() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            try await fixture.preparer(FakeProcessRunner()).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            try fixture.expectFontCopies()
+            #expect(try fixture.fs.contentsOfDirectory(at: PreparationFixture.fontsPath).map { $0.components.last! }.sorted()
+                == ["arial.ttf", "tahoma.ttf"])
+        }
+    }
+
+    @Test func fontProvisioningPreservesIdenticalAndDifferentFiles() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let audit = PreparationPersistenceAudit()
+            let preparer = fixture.preparer(FakeProcessRunner(), fileOps: audit)
+            try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            try fixture.expectFontCopies()
+            let publications = ["publish arial.ttf", "publish tahoma.ttf"]
+            #expect(audit.events.filter { publications.contains($0) } == publications)
+            try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            #expect(audit.events.filter { publications.contains($0) } == publications)
+
+            let custom = Data("custom font".utf8)
+            try fixture.fs.writeAtomically(custom, to: PreparationFixture.fontPath("tahoma.ttf"))
+            try fixture.setRevision(3)
+            try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            #expect(audit.events.filter { publications.contains($0) } == publications)
+            #expect(try fixture.fs.readFile(at: PreparationFixture.fontPath("arial.ttf"), maxBytes: 1024)
+                == PreparationFixture.fontBytes("Arial.ttf"))
+            #expect(try fixture.fs.readFile(at: PreparationFixture.fontPath("tahoma.ttf"), maxBytes: 1024) == custom)
+            #expect(try fixture.revision() == 4)
+        }
+    }
+
+    @Test(arguments: [true, false]) func fontDestinationSymlinkIsRefused(ancestor: Bool) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let target = ancestor ? fixture.fontSourceDirectory.path : fixture.fontSourceDirectory.appendingPathComponent("Arial.ttf").path
+            let link = try ancestor ? PreparationFixture.fontsPath : PreparationFixture.fontPath("arial.ttf")
+            try fixture.fs.createSymbolicLink(at: link, target: target)
+            await #expect(throws: LauncherError.self) {
+                try await fixture.preparer(FakeProcessRunner()).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            }
+            #expect(try fixture.fs.itemType(at: link, allowingLeafSymlink: true) == .other)
+            #expect(try fixture.fs.readFile(at: SafeRelativePath("FontSources/Arial.ttf"), maxBytes: 1024)
+                == PreparationFixture.fontBytes("Arial.ttf"))
+            #expect(try fixture.revision() == nil)
+        }
+    }
+
+    @Test(arguments: ["missing", "oversized", "unreadable"]) func unavailableFontDoesNotBlockPreparation(source: String) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let arial = try SafeRelativePath("FontSources/Arial.ttf")
+            try fixture.fs.removeFile(at: arial)
+            if source == "oversized" {
+                try fixture.fs.writeAtomically(Data(repeating: 1, count: (16 << 20) + 1), to: arial)
+            } else if source == "unreadable" {
+                try fixture.fs.createSymbolicLink(at: arial, target: "Tahoma.ttf")
+            }
+            let log = EventLog(directory: fixture.paths.logs)
+            let runner = FakeProcessRunner()
+            try await fixture.preparer(runner, log: log).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            #expect(runner.invocations.last?.arguments == ["-w"])
+            #expect(try fixture.revision() == 4)
+            #expect(try fixture.fs.itemType(at: PreparationFixture.fontPath("arial.ttf")) == nil)
+            #expect(try fixture.fs.readFile(at: PreparationFixture.fontPath("tahoma.ttf"), maxBytes: 1024)
+                == PreparationFixture.fontBytes("Tahoma.ttf"))
+            await log.flush()
+            let data = try fixture.fs.readFile(at: SafeRelativePath("Logs/macgacha.log"), maxBytes: 4096)
+            let events = try data.split(separator: 10).map { try JSONDecoder().decode(EventLog.Record.self, from: Data($0)) }
+            let event = try #require(events.first)
+            #expect(events.count == 1)
+            #expect(event.level == .warning)
+            #expect(event.metadata == ["font": "arial.ttf"])
+            #expect(!event.message.contains("/"))
+        }
+    }
+
+    @Test func skippedFontIsCopiedOnceItsSourceReturns() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let arial = try SafeRelativePath("FontSources/Arial.ttf")
+            try fixture.fs.removeFile(at: arial)
+            let preparer = fixture.preparer(FakeProcessRunner())
+            try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            #expect(try fixture.revision() == 4)
+            #expect(try fixture.fs.itemType(at: PreparationFixture.fontPath("arial.ttf")) == nil)
+
+            try fixture.fs.writeAtomically(PreparationFixture.fontBytes("Arial.ttf"), to: arial)
+            try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            try fixture.expectFontCopies()
+        }
+    }
+
+    @Test func cancelledFontCopyDoesNotPublishFontOrRevision() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let audit = PreparationPersistenceAudit(cancelOnFontWrite: true)
+            let preparer = fixture.preparer(FakeProcessRunner(), fileOps: audit)
+            let task = Task { try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request()) }
+            await #expect(throws: LauncherError.cancelled) { try await task.value }
+            #expect(audit.events.contains("cancel font write"))
+            #expect(try fixture.fs.contentsOfDirectory(at: PreparationFixture.fontsPath).isEmpty)
+            #expect(try fixture.revision() == nil)
+        }
+    }
+
     @Test func revisionTwoMigratesToWindowsProfileProvisioning() async throws {
         try await BlockingIO.run {
             let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
@@ -20,7 +138,7 @@ import TestSupport
             try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, windowsVersion: .win11))
             #expect(runner.invocations.contains { $0.arguments == ["reg", "add", "HKCU\\Software\\Wine", "/v", "Version", "/t", "REG_SZ", "/d", "win11", "/f"] })
             #expect(runner.invocations.last?.arguments == ["-w"])
-            #expect(try fixture.revision() == 3)
+            #expect(try fixture.revision() == LaunchPreparation.provisioningRevision)
         }
     }
 
@@ -40,7 +158,8 @@ import TestSupport
                 return preparationSuccess()
             }
             let preparer = LaunchPreparation(paths: fixture.paths, runner: runner,
-                fileOps: PreparationPersistenceAudit(failedLeaf: failure == "sync" ? "prefix" : nil), inspector: IdlePrefixInspector())
+                fileOps: PreparationPersistenceAudit(failedLeaf: failure == "sync" ? "prefix" : nil), inspector: IdlePrefixInspector(),
+                fontSourceDirectory: fixture.fontSourceDirectory)
             await #expect(throws: LauncherError.self) {
                 try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine,
                     request: PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, windowsVersion: .win11))
@@ -49,7 +168,7 @@ import TestSupport
             let retry = FakeProcessRunner()
             let request = PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, windowsVersion: .win11)
             try await fixture.preparer(retry).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: request)
-            #expect(try fixture.revision() == 3)
+            #expect(try fixture.revision() == LaunchPreparation.provisioningRevision)
             #expect(retry.invocations.contains { $0.arguments.contains("win11") })
             let next = FakeProcessRunner()
             try await fixture.preparer(next).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: request)
@@ -199,6 +318,153 @@ import TestSupport
             #expect(runner.invocations.last?.arguments.prefix(2) == ["reg", "query"])
         }
     }
+    @Test(arguments: [Region.global, .mainlandChina]) func savedWebViewRenderMethodIsClearedEveryLaunch(region: Region) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let key = region == .global ? "HKCU\\Software\\miHoYo\\ZenlessZoneZero" : "HKCU\\Software\\miHoYo\\绝区零"
+            let listing = """
+                HKEY_CURRENT_USER\\Software\\miHoYo\\???
+                    MIHOYOSDK_WEBVIEW_RENDER_METHOD_h1573598267    REG_DWORD    0x1
+                    HOYO_WEBVIEW_RENDER_METHOD_ABTEST_h12345    REG_DWORD    0x2
+                    HOYO_WEBVIEW_RENDER_METHOD_ABTEST_h12345    REG_DWORD    0x2
+                    HOYO_WEBVIEW_RENDER_METHOD_ABTEST_    REG_DWORD    0x2
+                    Screenmanager Resolution Width_h182942802    REG_DWORD    0x780
+                    MIHOYOSDK_WEBVIEW_RENDER_METHOD_h1573598267x    REG_DWORD    0x1
+
+                """
+            let runner = FakeProcessRunner { call in
+                if call.arguments.prefix(2) == ["reg", "query"] {
+                    #expect(call.arguments == ["reg", "query", key])
+                    return ProcessResult(exitCode: 0, stdout: Data(listing.utf8), stderr: Data())
+                }
+                return preparationSuccess()
+            }
+            let request = PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, webViewRenderReset: region)
+            for _ in 0..<2 {
+                _ = try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: request)
+            }
+            let deletes = runner.invocations.filter { $0.arguments.prefix(3) == ["reg", "delete", key] }.map(\.arguments)
+            let once = [["reg", "delete", key, "/v", "MIHOYOSDK_WEBVIEW_RENDER_METHOD_h1573598267", "/f"],
+                ["reg", "delete", key, "/v", "HOYO_WEBVIEW_RENDER_METHOD_ABTEST_h12345", "/f"]]
+            #expect(deletes == once + once)
+            #expect(runner.invocations.last?.arguments == ["-w"])
+        }
+    }
+    @Test(arguments: ["missing", "queryFailure", "deleteFailure"]) func webViewResetNeverBlocksTheLaunch(scenario: String) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let runner = FakeProcessRunner { call in
+                if call.arguments.prefix(2) == ["reg", "query"] {
+                    switch scenario {
+                    case "missing": return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("reg: Unable to find the specified registry key\n".utf8))
+                    case "queryFailure": throw LauncherError.io("query failed")
+                    default: return ProcessResult(exitCode: 0, stdout: Data("    MIHOYOSDK_WEBVIEW_RENDER_METHOD_h1573598267    REG_DWORD    0x1\n".utf8), stderr: Data())
+                    }
+                }
+                if call.arguments.prefix(2) == ["reg", "delete"], call.arguments.contains("/v"), call.arguments.contains("MIHOYOSDK_WEBVIEW_RENDER_METHOD_h1573598267") {
+                    return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("access denied".utf8))
+                }
+                return preparationSuccess()
+            }
+            _ = try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine,
+                request: PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, webViewRenderReset: .mainlandChina))
+            #expect(runner.invocations.last?.arguments == ["-w"])
+            #expect(try fixture.revision() == LaunchPreparation.provisioningRevision)
+        }
+    }
+    @Test func cancelledWebViewQueryStillCancelsPreparation() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let runner = FakeProcessRunner { call in
+                if call.arguments.prefix(2) == ["reg", "query"] { throw LauncherError.cancelled }
+                return preparationSuccess()
+            }
+            await #expect(throws: LauncherError.cancelled) {
+                try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine,
+                    request: PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, webViewRenderReset: .global))
+            }
+        }
+    }
+    @Test func unrequestedRegistryWorkaroundsAreSkipped() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url), runner = FakeProcessRunner()
+            _ = try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine,
+                request: PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false))
+            #expect(!runner.invocations.contains { $0.arguments.contains { $0.contains("miHoYo") } })
+            #expect(!runner.invocations.contains { $0.arguments.contains(wpfKey) })
+        }
+    }
+
+    @Test(arguments: [String?.none, "REG_DWORD    0x0", "REG_SZ    1", "REG_DWORD    0x00000001"])
+    func wpfSoftwareRenderingWritesOnlyMissingOrDifferentValues(initialValue: String?) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let stored = Mutex(initialValue)
+            let query = ["reg", "query", wpfKey, "/v", "DisableHWAcceleration"]
+            let write = ["reg", "add", wpfKey, "/v", "DisableHWAcceleration", "/t", "REG_DWORD", "/d", "1", "/f"]
+            let runner = FakeProcessRunner { call in
+                if call.arguments == query {
+                    guard let value = stored.withLock({ $0 }) else {
+                        return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("reg: Unable to find the specified registry key\r\n".utf8))
+                    }
+                    let listing = "\r\nHKEY_CURRENT_USER\\Software\\Microsoft\\Avalon.Graphics\r\n    disablehwacceleration    \(value)\r\n\r\n"
+                    return ProcessResult(exitCode: 0, stdout: Data(listing.utf8), stderr: Data())
+                }
+                if call.arguments == write { stored.withLock { $0 = "REG_DWORD    0x1" } }
+                return preparationSuccess()
+            }
+            let request = PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, wpfSoftwareRendering: true)
+            for _ in 0..<2 {
+                let result = try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: request)
+                #expect(!result.wpfSoftwareRenderingFailed)
+                #expect(runner.invocations.last?.arguments == ["-w"])
+            }
+            let calls = runner.invocations.filter { $0.arguments.contains(wpfKey) }
+            let expected = initialValue == "REG_DWORD    0x00000001" ? [query, query] : [query, write, query]
+            #expect(calls.map(\.arguments) == expected)
+            #expect(calls.allSatisfy { $0.environment["WINEPREFIX"] == fixture.prefix.path })
+        }
+    }
+
+    @Test(arguments: ["queryDenied", "writeDenied", "writeThrows"])
+    func wpfRegistryFailureNeverBlocksPreparation(scenario: String) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let runner = FakeProcessRunner { call in
+                guard call.arguments.contains(wpfKey) else { return preparationSuccess() }
+                if call.arguments.prefix(2) == ["reg", "query"], scenario != "queryDenied" {
+                    return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("reg: Unable to find the specified registry value".utf8))
+                }
+                if scenario == "writeThrows" { throw LauncherError.io("write failed") }
+                return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("reg: Access is denied".utf8))
+            }
+            let request = PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, wpfSoftwareRendering: true)
+            let result = try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: request)
+            #expect(result.wpfSoftwareRenderingFailed)
+            let writes = runner.invocations.filter { $0.arguments.prefix(3) == ["reg", "add", wpfKey] }
+            #expect(writes.count == (scenario == "queryDenied" ? 0 : 1))
+            #expect(runner.invocations.last?.arguments == ["-w"])
+            #expect(try fixture.revision() == LaunchPreparation.provisioningRevision)
+        }
+    }
+
+    @Test(arguments: ["query", "add"]) func cancelledWPFRegistryCommandStillCancelsPreparation(command: String) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            let runner = FakeProcessRunner { call in
+                guard call.arguments.contains(wpfKey) else { return preparationSuccess() }
+                if call.arguments.prefix(2) == ["reg", command] { throw LauncherError.cancelled }
+                return ProcessResult(exitCode: 1, stdout: Data(), stderr: Data("reg: Unable to find the specified registry value".utf8))
+            }
+            let request = PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false, wpfSoftwareRendering: true)
+            await #expect(throws: LauncherError.cancelled) {
+                try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: request)
+            }
+            #expect(runner.invocations.last?.arguments.prefix(3) == ["reg", command, wpfKey])
+            #expect(try fixture.revision() == nil)
+        }
+    }
+
     @Test(arguments: [false, true]) func crypt32RegistryPolicyIsScopedAndUsesPersistenceBarrier(enabled: Bool) async throws {
         try await BlockingIO.run {
             let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
@@ -238,7 +504,8 @@ import TestSupport
             let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
             let runner = FakeProcessRunner()
             let inspector = ShellFolderInspector(prefix: fixture.prefix, incomplete: incomplete)
-            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, inspector: inspector)
+            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, fileOps: SystemFileOps(), inspector: inspector,
+                fontSourceDirectory: fixture.fontSourceDirectory)
             do {
                 try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
                 Issue.record("Occupied or uncertain prefix was accepted")
@@ -254,7 +521,7 @@ import TestSupport
             let desktop = try SafeRelativePath("Prefixes/genshin-dxmt/drive_c/users/player/Desktop")
             try fixture.fs.createSymbolicLink(at: desktop, target: home.url.path)
             let runner = FakeProcessRunner()
-            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, fileOps: ShellFolderDirectorySwap(), inspector: IdlePrefixInspector())
+            let preparer = fixture.preparer(runner, fileOps: ShellFolderDirectorySwap())
             await #expect(throws: LauncherError.self) {
                 try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
             }
@@ -273,7 +540,7 @@ import TestSupport
             try fixture.fs.createSymbolicLink(at: folder, target: home.url.path)
             let runner = FakeProcessRunner()
             try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
-            #expect(LaunchPreparation.provisioningRevision == 3)
+            #expect(LaunchPreparation.provisioningRevision == 4)
             #expect(try fixture.revision() == LaunchPreparation.provisioningRevision)
             #expect(try fixture.fs.itemType(at: folder) == .directory)
             #expect(runner.invocations.contains { $0.arguments == ["reg", "add", "HKCU\\Software\\Wine\\DllOverrides", "/v", "winemenubuilder.exe", "/t", "REG_SZ", "/d", "", "/f"] })
@@ -322,12 +589,13 @@ import TestSupport
                 } else { audit.record("registry " + call.arguments.joined(separator: " ")) }
                 return preparationSuccess()
             }
-            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, fileOps: audit, inspector: IdlePrefixInspector())
+            let preparer = fixture.preparer(runner, fileOps: audit)
             try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine,
                 request: PreparationRequest(retina: true, steamShim: nil, dxmtExtras: [], nvidiaKeys: true))
             let commands = runner.invocations.filter { $0.executable == fixture.wine }.map { "registry " + $0.arguments.joined(separator: " ") }
             #expect(commands.count == 14)
-            let expected = commands + ["wineserver -w", "wineserver exited"] + registryFiles.map { "fsync " + $0 } + ["write marker", "fullsync marker", "publish marker"]
+            let expected = ["publish arial.ttf", "publish tahoma.ttf"] + commands + ["wineserver -w", "wineserver exited"]
+                + registryFiles.map { "fsync " + $0 } + ["write marker", "fullsync marker", "publish marker"]
             #expect(audit.events.filter { $0 != "fsync prefix" } == expected)
             let beforeMarker = audit.events.prefix { $0 != "write marker" }
             #expect(beforeMarker.last == "fsync prefix")
@@ -349,7 +617,7 @@ import TestSupport
             let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, fileOps: SystemFileOps(), timeoutWait: { timeout in
                 #expect(timeout == .seconds(60))
                 try await entered.wait() // Fire the deadline only once the wait has started.
-            }, inspector: IdlePrefixInspector())
+            }, inspector: IdlePrefixInspector(), fontSourceDirectory: fixture.fontSourceDirectory)
             await #expect(throws: LauncherError.io("Process timed out")) {
                 try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
             }
@@ -374,7 +642,7 @@ import TestSupport
                 return preparationSuccess()
             }
             let audit = PreparationPersistenceAudit(failedLeaf: failedLeaf)
-            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, fileOps: audit, inspector: IdlePrefixInspector())
+            let preparer = fixture.preparer(runner, fileOps: audit)
             await #expect(throws: LauncherError.self) {
                 try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine,
                     request: PreparationRequest(retina: false, steamShim: nil, dxmtExtras: [], nvidiaKeys: false))
@@ -609,8 +877,12 @@ import TestSupport
     }
 }
 
+private let wpfKey = "HKCU\\Software\\Microsoft\\Avalon.Graphics"
+
 private struct PreparationFixture: Sendable {
     let paths: AppPaths, fs: ContainedFileSystem, wine: URL, prefix: URL, shim: URL
+    var fontSourceDirectory: URL { paths.root.appendingPathComponent("FontSources", isDirectory: true) }
+    static let fontsPath = try! SafeRelativePath("Prefixes/genshin-dxmt/drive_c/windows/Fonts")
     static let shimDestinations = [("steam64.exe", "system32/steam.exe"), ("steam32.exe", "syswow64/steam.exe"),
         ("lsteamclient64.dll", "system32/lsteamclient.dll"), ("lsteamclient32.dll", "syswow64/lsteamclient.dll")]
     init(root: URL) async throws {
@@ -621,13 +893,32 @@ private struct PreparationFixture: Sendable {
         try fs.writeAtomically(Data("wineserver".utf8), to: SafeRelativePath("Runtimes/bundle/bin/wineserver"))
         for (source, _) in Self.shimDestinations { try fs.writeAtomically(Data(source.utf8), to: SafeRelativePath("Runtimes/shim/\(source)")) }
         for name in ["winemetal.dll", "nvngx.dll"] { try fs.writeAtomically(Data(name.utf8), to: SafeRelativePath("Runtimes/bundle/lib/wine/x86_64-windows/\(name)")) }
+        for name in ["Arial.ttf", "Tahoma.ttf", "Arial Unicode.ttf"] {
+            try fs.writeAtomically(Self.fontBytes(name), to: SafeRelativePath("FontSources/\(name)"))
+        }
         prefix = try await PrefixManager(paths: paths, runner: FakeProcessRunner(), inspector: IdlePrefixInspector()).createPrefix(game: "genshin", backend: .dxmt, wineBinary: wine)
         try fs.createDirectory(at: SafeRelativePath("Prefixes/genshin-dxmt/drive_c/windows/system32"))
     }
     func request(retina: Bool = false, nvidia: Bool = false) -> PreparationRequest {
         PreparationRequest(retina: retina, steamShim: shim, dxmtExtras: [], nvidiaKeys: nvidia)
     }
-    func preparer(_ runner: any ProcessRunner) -> LaunchPreparation { LaunchPreparation(paths: paths, runner: runner, inspector: IdlePrefixInspector()) }
+    func preparer(_ runner: any ProcessRunner, fileOps: any FileOps = SystemFileOps(), log: EventLog? = nil) -> LaunchPreparation {
+        LaunchPreparation(paths: paths, runner: runner, fileOps: fileOps, inspector: IdlePrefixInspector(),
+            fontSourceDirectory: fontSourceDirectory, log: log)
+    }
+    static func fontPath(_ name: String) throws -> SafeRelativePath { try SafeRelativePath("\(fontsPath)/\(name)") }
+    static func fontBytes(_ name: String) -> Data { Data("\(name) fixture".utf8) }
+    func expectFontCopies() throws {
+        for name in ["Arial.ttf", "Tahoma.ttf"] {
+            #expect(try fs.readFile(at: Self.fontPath(name.lowercased()), maxBytes: 1024) == Self.fontBytes(name))
+        }
+    }
+    func setRevision(_ revision: Int) throws {
+        var marker = try marker()
+        marker["provisioningRevision"] = revision
+        try fs.writeAtomically(JSONSerialization.data(withJSONObject: marker),
+            to: SafeRelativePath("Prefixes/genshin-dxmt/.macgacha-prefix.json"))
+    }
     func marker() throws -> [String: Any] {
         try JSONSerialization.jsonObject(with: fs.readFile(at: SafeRelativePath("Prefixes/genshin-dxmt/.macgacha-prefix.json"), maxBytes: 16_384)) as! [String: Any]
     }
@@ -650,10 +941,17 @@ private func preparationTreeDigest(_ fs: ContainedFileSystem, at path: SafeRelat
 private final class PreparationPersistenceAudit: FileOps, Sendable {
     private let log = Mutex([String]())
     private let failedLeaf: String?
-    init(failedLeaf: String? = nil) { self.failedLeaf = failedLeaf }
+    private let cancelOnFontWrite: Bool
+    init(failedLeaf: String? = nil, cancelOnFontWrite: Bool = false) {
+        self.failedLeaf = failedLeaf; self.cancelOnFontWrite = cancelOnFontWrite
+    }
     var events: [String] { log.withLock { $0 } }
     func record(_ event: String) { log.withLock { $0.append(event) } }
     func write(_ descriptor: Int32, bytes: UnsafeRawBufferPointer) throws -> Int {
+        if cancelOnFontWrite, Data(bytes) == PreparationFixture.fontBytes("Arial.ttf") {
+            record("cancel font write")
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
         if String(decoding: bytes, as: UTF8.self).contains("\"provisioningRevision\"") { record("write marker") }
         return try SystemFileOps().write(descriptor, bytes: bytes)
     }
@@ -674,6 +972,10 @@ private final class PreparationPersistenceAudit: FileOps, Sendable {
     }
     func rename(from source: String, in sourceDirectory: Int32, to destination: String, in destinationDirectory: Int32, exclusive: Bool) throws {
         if destination == ".macgacha-prefix.json" { record("publish marker") }
+        if ["arial.ttf", "tahoma.ttf"].contains(destination) {
+            #expect(exclusive)
+            record("publish " + destination)
+        }
         try SystemFileOps().rename(from: source, in: sourceDirectory, to: destination, in: destinationDirectory, exclusive: exclusive)
     }
     func unlink(_ name: String, in directory: Int32, isDirectory: Bool) throws {
@@ -749,7 +1051,8 @@ extension LaunchPreparationTests {
             try await event.wait()
             let runner = FakeProcessRunner()
             // Model the exact-string scan omitting the aliased/trailing-slash value.
-            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, inspector: IdlePrefixInspector(), wineServerRoot: serverRoot)
+            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, fileOps: SystemFileOps(),
+                inspector: IdlePrefixInspector(), wineServerRoot: serverRoot, fontSourceDirectory: fixture.fontSourceDirectory)
             await #expect(throws: LauncherError.busy("Wine is using this prefix")) {
                 try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
             }
@@ -778,7 +1081,8 @@ extension LaunchPreparationTests {
             try #require(chmod(serverURL.path, 0) == 0)
             defer { chmod(serverURL.path, 0o700) }
             let runner = FakeProcessRunner()
-            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, inspector: IdlePrefixInspector(), wineServerRoot: serverRoot)
+            let preparer = LaunchPreparation(paths: fixture.paths, runner: runner, fileOps: SystemFileOps(),
+                inspector: IdlePrefixInspector(), wineServerRoot: serverRoot, fontSourceDirectory: fixture.fontSourceDirectory)
             do {
                 try await preparer.ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
                 Issue.record("Unreadable server directory was accepted")

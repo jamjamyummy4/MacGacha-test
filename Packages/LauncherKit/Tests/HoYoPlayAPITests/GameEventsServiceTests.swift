@@ -10,6 +10,94 @@ import DownloadEngine
 import TestSupport
 
 @Suite struct GameEventsServiceTests {
+    @Test func largeValidGlobalEventsRoundTripForEveryEdition() async throws {
+        let temp = try TempDir(), http = EventsHTTP()
+        let directory = temp.url.appendingPathComponent("GameEvents")
+        let games = GameDefinition.inRegion(.global)
+        #expect(games.count == 9)
+        http.games = try JSONSerialization.data(withJSONObject: ["retcode": 0, "data": ["games": games.map {
+            ["id": $0.gameID, "biz": $0.biz]
+        }]])
+        let links = (0..<20).map { "https://example.test/" + String(repeating: "a", count: 7_000) + "?post=\($0)" }
+        http.content = content(links.map {
+            ["type": "POST_TYPE_ACTIVITY", "title": "Event", "date": "10/22", "link": $0]
+        })
+        let service = GameEventsService(cacheDirectory: directory, http: http, now: { eventsFixtureDate })
+        let updated = await service.refresh()
+        #expect(Set(updated.keys) == Set(games.map(\.id)))
+        #expect(updated.values.allSatisfy { $0.posts.compactMap { $0.link?.absoluteString } == links })
+        #expect(http.requests.count == games.count + 1)
+        let data = try await BlockingIO.run {
+            let fs = try ContainedFileSystem(root: directory)
+            return try fs.readFile(at: SafeRelativePath("events-index.json"), maxBytes: 5 << 20)
+        }
+        #expect(data.count > 1 << 20)
+        let offline = EventsHTTP(), reloaded = GameEventsService(cacheDirectory: directory, http: offline, now: { eventsFixtureDate })
+        #expect(await reloaded.loadCached() == updated)
+        #expect(offline.requests.isEmpty)
+    }
+
+    @Test(arguments: [Region.global, .mainlandChina])
+    func petitPlanetEventsUseOnlyTheExactPublisherID(region: Region) async throws {
+        let temp = try TempDir(), http = EventsHTTP(region: region)
+        let id = region == .global ? "petit-planet" : "petit-planet-cn"
+        let remoteID = region == .global ? "viiywh5G2H" : "ERYDdvf0w8"
+        let biz = region == .global ? "hyg_global" : "hyg_cn"
+        http.games = try JSONSerialization.data(withJSONObject: ["retcode": 0, "data": ["games": [
+            ["id": remoteID, "biz": biz], ["id": "decoy", "biz": biz]
+        ]]])
+        let service = GameEventsService(cacheDirectory: temp.url, region: region, http: http, now: { eventsFixtureDate })
+        let result = await service.refresh()
+        #expect(Set(result.keys) == [id])
+        let requests = http.requests.filter { $0.lastPathComponent == "getGameContent" }
+        #expect(requests.count == 1)
+        #expect(requests.first?.query?.contains("game_id=\(remoteID)") == true)
+    }
+
+    @Test(arguments: Region.allCases)
+    func mainlandHonkaiEventsUseTheExactEditionAndSkipCatalogCards(region: Region) async throws {
+        let temp = try TempDir(), http = EventsHTTP(region: region)
+        http.games = Data(#"""
+            {"retcode":0,"data":{"games":[
+              {"id":"osvnlOc0S8","biz":"bh3_cn","game_server_configs":[{"game_id":"5TIVvvcwtM"}]},
+              {"id":"m8TGERqknS","biz":"abc_cn"},
+              {"id":"decoy-hi3","biz":"bh3_cn"},
+              {"id":"decoy-nexus","biz":"abc_cn"},
+              {"id":"yneO4yGc4x","biz":"abc_global"}
+            ]}}
+            """#.utf8)
+        let cache = temp.url.appendingPathComponent("Events")
+        let service = GameEventsService(cacheDirectory: cache, region: region, http: http, now: { eventsFixtureDate })
+        let updated = await service.refresh()
+        let expected: Set<String> = region == .mainlandChina ? ["hi3-cn"] : []
+        #expect(Set(updated.keys) == expected)
+        let requested = Set(http.requests.compactMap {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "game_id" }?.value
+        })
+        #expect(requested == (region == .mainlandChina ? ["osvnlOc0S8"] : []))
+        let offline = EventsHTTP(region: region)
+        let restored = await GameEventsService(cacheDirectory: cache, region: region, http: offline, now: { eventsFixtureDate }).loadCached()
+        #expect(restored == updated)
+        #expect(offline.requests.isEmpty)
+    }
+
+    @Test(arguments: Region.allCases)
+    func eventsCacheDoesNotRestoreCatalogCards(region: Region) async throws {
+        let temp = try TempDir(), http = EventsHTTP(region: region)
+        let directory = region == .global ? temp.url : temp.url.appendingPathComponent(region.rawValue)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let edition = region == .global ? "hi3" : "hi3-cn"
+        let catalog = region == .global ? "honkai-nexus-anima" : "honkai-nexus-anima-cn"
+        let entry = GameEventsSnapshot(posts: [GameEvent(title: "Activity", date: "", link: nil)],
+            region: region, language: region == .global ? .enUS : .zhCN, fetchedAt: eventsFixtureDate)
+        try JSONEncoder().encode([edition: entry, catalog: entry])
+            .write(to: directory.appendingPathComponent("events-index.json"))
+
+        let service = GameEventsService(cacheDirectory: temp.url, region: region, http: http, now: { eventsFixtureDate })
+        #expect(await service.loadCached() == [edition: entry])
+        #expect(http.requests.isEmpty)
+    }
+
     @Test func failedEventsPublicationPreservesCachedSnapshot() async throws {
         let temp = try TempDir(), http = EventsHTTP(), directory = temp.url.appendingPathComponent("GameEvents")
         let previous = await GameEventsService(cacheDirectory: directory, http: http).refresh()
@@ -140,15 +228,29 @@ import TestSupport
     func everySupportedEditionUsesItsRemoteIDAndOneFailureIsIndependent(region: Region) async throws {
         let temp = try TempDir(), http = EventsHTTP(region: region), clock = EventsDate()
         let games = GameDefinition.inRegion(region)
-        http.games = try JSONSerialization.data(withJSONObject: ["retcode": 0, "data": ["games": games.enumerated().map {
-            ["biz": $0.element.biz, "id": "remote-\($0.offset)"]
-        }]])
-        let service = GameEventsService(cacheDirectory: temp.url.appendingPathComponent("Events"), region: region, http: http, now: { clock.now })
+        let remoteIDs = games.enumerated().map { $0.element.requiredPublisherID ?? "remote-\($0.offset)" }
+        var entries: [[String: Any]] = []
+        for (game, id) in zip(games, remoteIDs) {
+            var entry: [String: Any] = ["biz": game.biz, "id": id]
+            if let server = game.honkaiImpactServer {
+                guard server == .europeAmericas else { continue }
+                entry["game_server_configs"] = (HonkaiImpactServer.allCases.map(\.gameID) + ["other-server"]).map { ["game_id": $0] }
+            }
+            entries.append(entry)
+        }
+        if region == .global { entries.append(["biz": "bh3_global", "id": "other-server"]) }
+        http.games = try JSONSerialization.data(withJSONObject: ["retcode": 0, "data": ["games": entries]])
+        let cache = temp.url.appendingPathComponent("Events")
+        let service = GameEventsService(cacheDirectory: cache, region: region, http: http, now: { clock.now })
         let first = await service.refresh()
         #expect(Set(first.keys) == Set(games.map(\.id)))
-        #expect(http.requests.count == 4)
-        let remoteIDs = Set(http.requests.compactMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "game_id" }?.value })
-        #expect(remoteIDs == ["remote-0", "remote-1", "remote-2"])
+        #expect(http.requests.count == games.count + 1)
+        let requestedIDs = Set(http.requests.compactMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "game_id" }?.value })
+        #expect(requestedIDs == Set(remoteIDs))
+        let offline = EventsHTTP(region: region)
+        let reloaded = GameEventsService(cacheDirectory: cache, region: region, http: offline, now: { clock.now })
+        #expect(await reloaded.loadCached() == first)
+        #expect(offline.requests.isEmpty)
         clock.advance(60)
         http.failedID = "remote-1"
         http.content = content([])

@@ -124,13 +124,23 @@ func emptyOptionalURLsInOtherLayersDoNotDiscardGameArt() async throws {
     }
 }
 
-@Test(arguments: ["http://fastcdn.hoyoverse.com/evil", "https://hoyoverse.com.evil.test/evil", "https://evil.test/evil", "https://fastcdn.hoyoverse.com@evil.test/evil"])
+@Test(arguments: ["http://fastcdn.hoyoverse.com/evil", "https://hoyoverse.com.evil.test/evil", "https://evil.test/evil", "https://fastcdn.hoyoverse.com@evil.test/evil",
+    "https://other.mihoyo.com/evil", "https://launcher-webstatic.mihoyo.com.evil.test/evil"])
 func rejectsUnapprovedAssetURLs(url: String) async throws {
     let temp = try TempDir(); let cdn = MockCDN()
     try artFixtures(cdn, background: url)
     let art = await GameArtService(cacheDirectory: temp.url.appendingPathComponent("GameArt"), http: cdn).refresh()
     #expect(art["genshin"]?.background == nil)
     #expect(!cdn.requestLog.contains { $0.path == "evil" })
+}
+
+@Test(arguments: ["https://launcher-webstatic.mihoyo.com/preferred", "https://fastcdn.mihoyo.com/preferred"])
+func globalArtAcceptsExactMainlandArtHosts(url: String) async throws {
+    let temp = try TempDir(); let cdn = MockCDN()
+    try artFixtures(cdn, background: url)
+    let art = await GameArtService(cacheDirectory: temp.url.appendingPathComponent("GameArt"), http: cdn).refresh()
+    #expect(art["genshin"]?.background != nil)
+    #expect(cdn.requestLog.contains { $0.path == "preferred" })
 }
 
 @Test
@@ -518,4 +528,177 @@ func highlightsBrowserLinksAreValidatedAlsoWhenDecoded(value: String) throws {
     #expect(!io.cancelledCleanup.withLock { $0 })
     let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
     #expect(!names.contains { $0.hasPrefix(".incoming-") })
+}
+
+@Test
+func honkaiImpactArtworkMatchesTheExactServerAndCatalogCardsKeepReservationStatus() async throws {
+    let temp = try TempDir(), cdn = MockCDN()
+    try artFixtures(cdn)
+    func game(_ id: String, _ biz: String, _ icon: String) -> [String: Any] {
+        ["id": id, "biz": biz, "display": ["icon": ["url": "https://fastcdn.hoyoverse.com/" + icon]],
+         "display_status": ["viiywh5G2H", "yneO4yGc4x"].contains(id) ? "LAUNCHER_GAME_DISPLAY_STATUS_RESERVATION_ENABLED" : ""]
+    }
+    var games = [game("5TIVvvcwtM", "bh3_global", "icon"), game("viiywh5G2H", "hyg_global", "logo"),
+        game("yneO4yGc4x", "abc_global", "logo"), game("g0mMIvshDb", "bh3_global", "jp"), game("g", "hk4e_global", "icon"),
+        game("s", "hkrpg_global", "icon"), game("z", "nap_global", "icon")]
+    games[0]["game_server_configs"] = [
+        ["game_id": "5TIVvvcwtM", "i18n_description": "Europe & Americas Servers"],
+        ["game_id": "g0mMIvshDb", "i18n_description": "JP Server "],
+        ["game_id": "uxB4MC7nzC", "i18n_description": ""],
+        ["game_id": "unknown", "i18n_description": "Unknown Server"]
+    ]
+    cdn.serve(apiGames, data: try JSONSerialization.data(withJSONObject: ["data": ["games": games]]))
+    let basic = [("5TIVvvcwtM", "europe-americas", "preferred"), ("g0mMIvshDb", "japan", "jp")].map { id, slide, image in
+        ["game": ["id": id, "biz": "bh3_global"],
+         "backgrounds": [["id": slide, "background": ["url": "https://fastcdn.hoyoverse.com/" + image]]]] as [String: Any]
+    }
+    cdn.serve(apiBasic, data: try JSONSerialization.data(withJSONObject: ["data": ["game_info_list": basic]]))
+    cdn.serve("jp", data: png)
+    let service = GameArtService(cacheDirectory: temp.url, http: cdn)
+    let cards = await service.refresh()
+    #expect(cards.count == 7)
+    let hi3 = try #require(cards["hi3"])
+    #expect(hi3.icon == cards["genshin"]?.icon)
+    #expect(hi3.backgrounds.map(\.id) == ["europe-americas"])
+    let japan = try #require(cards["hi3-jp"])
+    #expect(japan.backgrounds.map(\.id) == ["japan"])
+    #expect(japan.icon != hi3.icon)
+    #expect(cards["petit-planet"]?.reservationOpen == true)
+    #expect(cards["honkai-nexus-anima"]?.reservationOpen == true)
+    let descriptions = ["hi3": "Europe & Americas Servers", "hi3-jp": "JP Server"]
+    #expect(service.cachedHonkaiServerDescriptions() == descriptions)
+    let reloaded = GameArtService(cacheDirectory: temp.url, http: MockCDN())
+    #expect(await reloaded.loadCached() == cards)
+    #expect(reloaded.cachedHonkaiServerDescriptions() == descriptions)
+    let changedLanguage = GameArtService(cacheDirectory: temp.url, language: .deDE, http: MockCDN())
+    #expect(await changedLanguage.loadCached() == cards)
+    #expect(changedLanguage.cachedHonkaiServerDescriptions().isEmpty)
+    #expect(GameDefinition.find("honkai-impact-3rd") == nil && CatalogGame(rawValue: "petit-planet") == nil)
+}
+
+@Test(arguments: [Region.global, .mainlandChina])
+func petitPlanetArtUsesOnlyTheExactPublisherID(region: Region) async throws {
+    let temp = try TempDir(), cdn = MockCDN()
+    let id = region == .global ? "petit-planet" : "petit-planet-cn"
+    let remoteID = region == .global ? "viiywh5G2H" : "ERYDdvf0w8"
+    let biz = region == .global ? "hyg_global" : "hyg_cn"
+    let host = region == .global ? "fastcdn.hoyoverse.com" : "fastcdn.mihoyo.com"
+    let games = [remoteID, "decoy"].map { publisherID in
+        ["id": publisherID, "biz": biz, "display": ["icon": ["url": "https://\(host)/\(publisherID).png"]]] as [String: Any]
+    }
+    cdn.serve(apiGames, data: try JSONSerialization.data(withJSONObject: ["data": ["games": games]]))
+    cdn.serve(apiBasic, data: Data(#"{"data":{"game_info_list":[]}}"#.utf8))
+    cdn.serve(remoteID + ".png", data: png)
+    cdn.serve("decoy.png", data: png)
+    let service = GameArtService(cacheDirectory: temp.url, region: region, http: cdn)
+    let art = await service.refresh()
+    #expect(Set(art.keys) == [id])
+    #expect(await service.cachedIcon(for: id) == png)
+    #expect(cdn.requestLog.contains { $0.path == "\(remoteID).png" })
+    #expect(!cdn.requestLog.contains { $0.path == "decoy.png" })
+}
+
+@Test
+func legacyCatalogArtHydratesOfflineAndRefreshesTheCatalogCount() async throws {
+    let temp = try TempDir(), cdn = MockCDN()
+    try artFixtures(cdn)
+    let root = temp.url.appendingPathComponent("GameArt")
+    let first = await GameArtService(cacheDirectory: root, http: cdn).refresh()
+    let otherArt = try #require(first["genshin"])
+    try await BlockingIO.run {
+        let fs = try ContainedFileSystem(root: root)
+        let path = try SafeRelativePath("art-index.json")
+        let data = try fs.readFile(at: path, maxBytes: 512 << 10)
+        var index = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var games = try #require(index["games"] as? [String: Any])
+        let legacy = try #require(games["genshin"] as? [String: Any])
+        games["honkai-impact-3rd"] = legacy
+        games["petit-planet"] = legacy
+        index["games"] = games
+        index["catalogCardCount"] = 2
+        index["honkaiServerDescriptions"] = [:]
+        try fs.writeAtomically(JSONSerialization.data(withJSONObject: index), to: path)
+    }
+    let offline = MockCDN()
+    offline.enqueueFault(apiGames, .transportError)
+    let service = GameArtService(cacheDirectory: root, http: offline)
+    let restored = await service.loadCached()
+    #expect(restored.filter { $0.key != "hi3" && $0.key != "petit-planet" } == first)
+    #expect(restored["petit-planet"] == otherArt)
+    #expect(await service.cachedIcon(for: "petit-planet") != nil)
+    #expect(restored["hi3"] == otherArt)
+    #expect(await service.cachedIcon(for: "hi3") != nil)
+    #expect(offline.requestLog.isEmpty)
+    #expect(await service.refresh() == restored)
+    #expect(!offline.requestLog.isEmpty)
+
+    let refreshed = await GameArtService(cacheDirectory: root, http: cdn).refresh()
+    #expect(refreshed["hi3"] == otherArt)
+    let index = try await BlockingIO.run {
+        let fs = try ContainedFileSystem(root: root)
+        return try fs.readFile(at: SafeRelativePath("art-index.json"), maxBytes: 512 << 10)
+    }
+    let published = try #require(JSONSerialization.jsonObject(with: index) as? [String: Any])
+    #expect(published["catalogCardCount"] as? Int == 1)
+    #expect((published["games"] as? [String: Any])?["honkai-impact-3rd"] == nil)
+}
+
+@Test
+func mainlandHonkaiArtRefreshesAFreshIndexFromBeforeTheEditionWasRegistered() async throws {
+    let temp = try TempDir(), cdn = MockCDN(), now = Date(timeIntervalSinceReferenceDate: 10_000)
+    let root = temp.url.appendingPathComponent("GameArt"), region = Region.mainlandChina
+    cdn.serve(apiGames, data: Data(#"{"data":{"games":[{"id":"remote-genshin","biz":"hk4e_cn"}]}}"#.utf8))
+    cdn.serve(apiBasic, data: Data(#"{"data":{"game_info_list":[]}}"#.utf8))
+    let previous = await GameArtService(cacheDirectory: root, region: region, http: cdn, now: { now }).refresh()
+    #expect(Set(previous.keys) == ["genshin-cn"])
+    let regionalCache = root.appendingPathComponent(region.rawValue)
+    try await BlockingIO.run {
+        let fs = try ContainedFileSystem(root: regionalCache)
+        let path = try SafeRelativePath("art-index.json")
+        let data = try fs.readFile(at: path, maxBytes: 512 << 10)
+        var index = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        index["editionIDs"] = ["genshin-cn", "starrail-cn", "zzz-cn", "petit-planet-cn"]
+        index["catalogCardCount"] = 1
+        try fs.writeAtomically(JSONSerialization.data(withJSONObject: index), to: path)
+    }
+
+    let upstream = MockCDN()
+    upstream.serve(apiGames, data: Data(#"""
+        {"data":{"games":[
+          {"id":"osvnlOc0S8","biz":"bh3_cn","display":{"icon":{"url":"https://fastcdn.mihoyo.com/cn-hi3.png"}},
+           "game_server_configs":[{"game_id":"5TIVvvcwtM","i18n_description":"Global only"}]},
+          {"id":"m8TGERqknS","biz":"abc_cn","display_status":"LAUNCHER_GAME_DISPLAY_STATUS_RESERVATION_ENABLED"},
+          {"id":"decoy","biz":"bh3_cn","display":{"icon":{"url":"https://fastcdn.mihoyo.com/decoy.png"}}},
+          {"id":"yneO4yGc4x","biz":"abc_global"}
+        ]}}
+        """#.utf8))
+    upstream.serve(apiBasic, data: Data(#"""
+        {"data":{"game_info_list":[
+          {"game":{"id":"m8TGERqknS","biz":"abc_cn"},"backgrounds":[
+            {"id":"cn-nexus","background":{"url":"https://fastcdn.mihoyo.com/cn-nexus.png"}}
+          ]}
+        ]}}
+        """#.utf8))
+    for path in ["cn-hi3.png", "cn-nexus.png", "decoy.png"] { upstream.serve(path, data: png) }
+    let service = GameArtService(cacheDirectory: root, region: region, http: upstream, now: { now })
+    #expect(await service.loadCached() == previous)
+    #expect(upstream.requestLog.isEmpty)
+    let updated = await service.refresh()
+    #expect(Set(updated.keys) == ["genshin-cn", "hi3-cn", "honkai-nexus-anima-cn"])
+    #expect(updated["hi3-cn"]?.icon != nil)
+    #expect(updated["honkai-nexus-anima-cn"]?.reservationOpen == true)
+    #expect(updated["honkai-nexus-anima-cn"]?.backgrounds.first?.image != nil)
+    #expect(service.cachedHonkaiServerDescriptions().isEmpty)
+    #expect(!upstream.requestLog.contains { $0.path == "decoy.png" })
+    #expect(await GameArtService(cacheDirectory: root, region: region, http: MockCDN(), now: { now }).loadCached() == updated)
+}
+
+@Test(arguments: ["honkai-nexus-anima", "honkai-nexus-anima-cn"])
+func nexusAnimaCatalogCardsAreRegionalAndNotInstallable(id: String) throws {
+    let card = try #require(CatalogGame(rawValue: id))
+    let china = id == "honkai-nexus-anima-cn"
+    #expect(CatalogGame.artRegion(for: id) == (china ? .mainlandChina : .global))
+    #expect(card.publisherID == (china ? "m8TGERqknS" : "yneO4yGc4x"))
+    #expect(card.website.absoluteString == (china ? "https://yyjl.mihoyo.com" : "https://hna.hoyoverse.com"))
+    #expect(GameDefinition.find(id) == nil)
 }

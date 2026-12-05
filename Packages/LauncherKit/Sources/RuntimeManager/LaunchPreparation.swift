@@ -7,7 +7,7 @@ import LauncherCore
 /// and verified file copies stay in this prefix; no certificates are installed.
 /// Shares PrefixManager's lock so initialization and preparation cannot overlap.
 public struct LaunchPreparation: Sendable {
-    public static let provisioningRevision = 3
+    public static let provisioningRevision = 4
     private let paths: AppPaths
     private let runner: any ProcessRunner
     private let inspector: any ProcessInspector
@@ -15,7 +15,10 @@ public struct LaunchPreparation: Sendable {
     private let fileOps: any FileOps
     private let registryWaitTimeout: Duration
     private let timeoutWait: @Sendable (Duration) async throws -> Void
+    private let fontSourceDirectory: URL
+    private let log: EventLog
     private static let internetSettings = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"
+    private static let maximumFontBytes = 16 << 20
 
     public init(paths: AppPaths, runner: any ProcessRunner, registryWaitTimeout: Duration = .seconds(60),
         inspector: any ProcessInspector = SystemProcessInspector(), wineServerRoot: URL? = nil) {
@@ -25,10 +28,14 @@ public struct LaunchPreparation: Sendable {
     package init(paths: AppPaths, runner: any ProcessRunner, fileOps: any FileOps,
         registryWaitTimeout: Duration = .seconds(60),
         timeoutWait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        inspector: any ProcessInspector = SystemProcessInspector(), wineServerRoot: URL? = nil) {
+        inspector: any ProcessInspector = SystemProcessInspector(), wineServerRoot: URL? = nil,
+        fontSourceDirectory: URL = URL(fileURLWithPath: "/System/Library/Fonts/Supplemental", isDirectory: true),
+        log: EventLog? = nil) {
         self.paths = paths; self.runner = runner; self.fileOps = fileOps; self.inspector = inspector
         self.serverProbe = WineServerProbe(root: wineServerRoot)
         self.registryWaitTimeout = registryWaitTimeout; self.timeoutWait = timeoutWait
+        self.fontSourceDirectory = fontSourceDirectory
+        self.log = log ?? EventLog(directory: paths.logs)
     }
 
     @discardableResult public func ensure(prefix: URL, wineBinary: URL, request: PreparationRequest) async throws -> PreparationOutcome {
@@ -69,6 +76,9 @@ public struct LaunchPreparation: Sendable {
         try PrefixShellFolders.requireIdle(prefix: prefix, prefixFS: prefixFS, wineBinary: binary, runtimeRoot: paths.runtimes, inspector: inspector, serverProbe: serverProbe)
         try PrefixShellFolders.repair(in: prefixFS)
         let environment = PrefixManager.preparationEnvironment(prefix: prefix)
+        // Checked on every launch, not only at a revision bump, so a font skipped
+        // because its macOS source was unavailable is copied once it returns.
+        try provisionFallbackFonts(in: prefixFS)
         let needsProvisioning = (marker.provisioningRevision ?? 0) < Self.provisioningRevision
         if needsProvisioning {
             try await run(binary, ["reg", "add", Self.internetSettings, "/v", "ProxyEnable", "/t", "REG_DWORD", "/d", "0", "/f"], environment)
@@ -118,6 +128,8 @@ public struct LaunchPreparation: Sendable {
             try await run(binary, ["reg", "add", "HKCU\\Software\\Wine\\DllOverrides", "/v", "crypt32", "/t", "REG_SZ", "/d", "native,builtin", "/f"], environment)
         }
         let frameRate = try await applyStarRailFrameRate(request, binary: binary, environment: environment)
+        try await resetWebViewRender(request, binary: binary, environment: environment)
+        let wpfReady = try await ensureWPFSoftwareRendering(request, binary: binary, environment: environment)
         // reg.exe success only acknowledges wineserver's in-memory state. Wait
         // for the server to save it, then flush the files and directory before
         // the marker's full-sync boundary can certify this provisioning revision.
@@ -142,7 +154,44 @@ public struct LaunchPreparation: Sendable {
             marker.provisioningRevision = Self.provisioningRevision
             try PrefixManager.writeMarker(marker, fs: fs, to: markerPath, pending: SafeRelativePath("\(path)/.macgacha-prefix.pending"))
         }
-        return PreparationOutcome(starRailFrameRate: frameRate)
+        return PreparationOutcome(starRailFrameRate: frameRate, wpfSoftwareRenderingFailed: !wpfReady)
+    }
+
+    private func provisionFallbackFonts(in prefix: ContainedFileSystem) throws {
+        for name in ["Arial.ttf", "Tahoma.ttf"] {
+            try Task.checkCancellation()
+            let shortName = name.lowercased()
+            let output = try SafeRelativePath("drive_c/windows/Fonts/\(shortName)")
+            if let existing = try prefix.itemType(at: output) {
+                guard existing == .regularFile else { throw LauncherError.unsafePath(output.description) }
+                // Keep both identical copies and fonts installed by the user.
+                continue
+            }
+
+            // Snapshot the bounded source separately so only source failures
+            // are optional. Unsafe destinations and failed publication still fail preparation.
+            let bytes: Data
+            do {
+                let source = try ContainedFileSystem(root: fontSourceDirectory).pinRoot()
+                let input = try SafeRelativePath(name)
+                guard let size = try source.size(at: input), size > 0, size <= Self.maximumFontBytes else {
+                    throw LauncherError.io("Fallback font is unavailable")
+                }
+                bytes = try source.readFile(at: input, maxBytes: Self.maximumFontBytes)
+                guard bytes.count == size else { throw LauncherError.io("Fallback font source changed") }
+            } catch {
+                if Task.isCancelled || error is CancellationError || (error as? LauncherError) == .cancelled {
+                    throw LauncherError.cancelled
+                }
+                log.post(.warning, "launch", "Skipped unavailable Unity fallback font", metadata: ["font": shortName])
+                continue
+            }
+            var hash = StreamingHasher(.sha256)
+            hash.update(bytes)
+            try copyVerified(into: prefix, at: output, expected: (Int64(bytes.count), hash.finalize()), replacing: false) { temporary in
+                try prefix.writeAtomically(bytes, to: temporary)
+            }
+        }
     }
 
     private func applyStarRailFrameRate(_ request: PreparationRequest, binary: URL,
@@ -182,6 +231,62 @@ public struct LaunchPreparation: Sendable {
         }
     }
 
+    /// Best effort: a missing key or a failed delete never blocks the launch.
+    private func resetWebViewRender(_ request: PreparationRequest, binary: URL, environment: [String: String]) async throws {
+        guard let region = request.webViewRenderReset else { return }
+        let key = WebViewRenderReset.registryKey(for: region)
+        do {
+            let query = try await runner.run(binary, arguments: ["reg", "query", key], environment: environment,
+                currentDirectory: nil, timeout: .seconds(10), timeoutWait: timeoutWait)
+            try Task.checkCancellation()
+            guard query.exitCode == 0, query.stdout.count <= WebViewRenderReset.maximumQueryBytes else { return }
+            for name in WebViewRenderReset.valueNames(in: String(decoding: query.stdout, as: UTF8.self)) {
+                _ = try await runner.run(binary, arguments: ["reg", "delete", key, "/v", name, "/f"], environment: environment,
+                    currentDirectory: nil, timeout: .seconds(10), timeoutWait: timeoutWait)
+                try Task.checkCancellation()
+            }
+        } catch {
+            if Task.isCancelled || error is CancellationError || (error as? LauncherError) == .cancelled { throw LauncherError.cancelled }
+        }
+    }
+
+    // The Miliastra Sandbox editor's WPF renderer hangs on Wine's D3D9/OpenGL route.
+    private func ensureWPFSoftwareRendering(_ request: PreparationRequest, binary: URL, environment: [String: String]) async throws -> Bool {
+        guard request.wpfSoftwareRendering else { return true }
+        let key = "HKCU\\Software\\Microsoft\\Avalon.Graphics", name = "DisableHWAcceleration"
+        do {
+            let query = try await runner.run(binary, arguments: ["reg", "query", key, "/v", name], environment: environment,
+                currentDirectory: nil, timeout: .seconds(10), timeoutWait: timeoutWait)
+            try Task.checkCancellation()
+            if query.exitCode == 0 {
+                guard query.stdout.count <= 1 << 20 else { return false }
+                let lines = String(decoding: query.stdout, as: UTF8.self).split(whereSeparator: \.isNewline)
+                let entries = lines.lazy.map { $0.split(maxSplits: 2, whereSeparator: \.isWhitespace) }
+                guard let fields = entries.first(where: {
+                    $0.count >= 2 && $0[0].caseInsensitiveCompare(name) == .orderedSame
+                }) else { return false }
+                if fields[1] == "REG_DWORD" {
+                    guard fields.count == 3 else { return false }
+                    let text = fields[2].trimmingCharacters(in: .whitespaces)
+                    let value = text.lowercased().hasPrefix("0x") ? UInt32(text.dropFirst(2), radix: 16) : UInt32(text)
+                    guard let value else { return false }
+                    if value == 1 { return true }
+                }
+            } else {
+                let diagnostic = String(decoding: query.stdout + query.stderr, as: UTF8.self).lowercased()
+                guard query.exitCode == 1, diagnostic.contains("unable to find the specified registry key") ||
+                    diagnostic.contains("unable to find the specified registry value") else { return false }
+            }
+            let result = try await runner.run(binary, arguments: ["reg", "add", key, "/v", name, "/t", "REG_DWORD", "/d", "1", "/f"],
+                environment: environment, currentDirectory: nil, timeout: .seconds(10), timeoutWait: timeoutWait)
+            try Task.checkCancellation()
+            return result.exitCode == 0
+        } catch {
+            if Task.isCancelled || error is CancellationError || (error as? LauncherError) == .cancelled { throw LauncherError.cancelled }
+            return false
+        }
+    }
+
     private func run(_ binary: URL, _ arguments: [String], _ environment: [String: String], allowMissingValue: Bool = false) async throws {
         let result = try await runner.run(binary, arguments: arguments, environment: environment, currentDirectory: nil)
         guard !Task.isCancelled else { throw LauncherError.cancelled }
@@ -205,14 +310,25 @@ public struct LaunchPreparation: Sendable {
 
     private func copyVerified(_ source: ContainedFileSystem, at input: SafeRelativePath, into fs: ContainedFileSystem, at output: SafeRelativePath) throws {
         let expected = try fingerprint(source, at: input)
+        try copyVerified(into: fs, at: output, expected: expected, replacing: true) { temporary in
+            _ = try source.copyRegularFile(at: input, to: temporary, in: fs, maxBytes: expected.size)
+        }
+    }
+
+    private func copyVerified(into fs: ContainedFileSystem, at output: SafeRelativePath, expected: (size: Int64, digest: Digest),
+        replacing: Bool, stage: (SafeRelativePath) throws -> Void) throws {
         let parent = output.components.dropLast().joined(separator: "/")
         let temporary = try SafeRelativePath("\(parent)/.macgacha-prepare-\(UUID().uuidString)")
         defer { try? fs.removeFile(at: temporary) }
-        _ = try source.copyRegularFile(at: input, to: temporary, in: fs, maxBytes: expected.size)
+        try stage(temporary)
         let actual = try fingerprint(fs, at: temporary)
         guard actual.size == expected.size, actual.digest == expected.digest else { throw LauncherError.io("Launch preparation copy mismatch") }
         try fs.fullSync(at: temporary)
-        try fs.rename(from: temporary, to: output)
+        if replacing {
+            try fs.rename(from: temporary, to: output)
+        } else {
+            try fs.moveItem(at: temporary, to: output)
+        }
         let published = try fingerprint(fs, at: output)
         guard published.size == expected.size, published.digest == expected.digest else { throw LauncherError.io("Launch preparation publication mismatch") }
     }

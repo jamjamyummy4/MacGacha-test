@@ -97,10 +97,13 @@ jobs:
           python3 -I scripts/xxmi-package.py verify \
             --directory App/Resources/XXMI --pins compat/xxmi/source-pins.json
 
-      - name: Build the disk image
-        run: scripts/package-dmg.sh "$VERSION" out
+      # The fork ships only the macOS 27 build. CI still compiles ReleaseLegacy,
+      # but no legacy DMG or appcast-legacy.xml is published from the fork.
+      - name: Build and verify the disk image
+        run: |
+          scripts/package-dmg.sh "$VERSION" out
 
-      - name: Sign update and generate appcast
+      - name: Sign each update and generate its appcast
         env:
           SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
@@ -120,15 +123,21 @@ jobs:
           trap 'rm -f "$key_file"' EXIT
           printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$key_file"
           unset SPARKLE_ED_PRIVATE_KEY
-          if ! signature=$("$signer" --ed-key-file "$key_file" -p "out/MacGacha-$VERSION.dmg" 2>/dev/null); then
-            echo "error: Sparkle could not sign the update" >&2
-            exit 1
-          fi
-          public_key=$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$MACGACHA_DERIVED_DATA_PATH/Build/Products/Release/MacGacha.app/Contents/Info.plist")
-          xcrun swift -warnings-as-errors scripts/verify-sparkle-signature.swift "out/MacGacha-$VERSION.dmg" "$public_key" "$signature"
-          python3 -I scripts/make-appcast.py --release "$VERSION" --build-number "$MACGACHA_BUILD_NUMBER" \
-            --dmg "out/MacGacha-$VERSION.dmg" --signature "$signature" --notes "$RELEASE_NOTES" --output out/appcast.xml
-          python3 -I -c 'import xml.etree.ElementTree as ET; ET.parse("out/appcast.xml")'
+          sign_update() {
+            local configuration="$1" dmg="$2" feed="$3" signature app_info_plist public_key
+            if ! signature=$("$signer" --ed-key-file "$key_file" -p "$dmg" 2>/dev/null); then
+              echo "error: Sparkle could not sign $dmg" >&2
+              return 1
+            fi
+            app_info_plist="$MACGACHA_DERIVED_DATA_PATH/Build/Products/$configuration/MacGacha.app/Contents/Info.plist"
+            public_key=$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$app_info_plist")
+            xcrun swift -warnings-as-errors scripts/verify-sparkle-signature.swift "$dmg" "$public_key" "$signature"
+            python3 -I scripts/make-appcast.py --release "$VERSION" --build-number "$MACGACHA_BUILD_NUMBER" \
+              --dmg "$dmg" --signature "$signature" --notes "$RELEASE_NOTES" \
+              --app-info-plist "$app_info_plist" --output "$feed"
+            python3 -I -c 'import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])' "$feed"
+          }
+          sign_update Release "out/MacGacha-$VERSION.dmg" out/appcast.xml
 
       - name: Create the draft release
         run: |

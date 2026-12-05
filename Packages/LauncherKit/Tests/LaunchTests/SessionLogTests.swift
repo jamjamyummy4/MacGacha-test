@@ -90,6 +90,39 @@ import LauncherCore
             #expect(try readTestLog(log).contains("buildVerification: verified build"))
         }
     }
+
+    @Test(arguments: ["d3dmetal", "dxmt"], [true, false])
+    func honkaiImpactLogReportsVerificationForTheSelectedConfiguration(backend: String, patches: Bool) async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir()
+            var settings = LaunchSettings.defaults(for: "hi3")
+            settings.backend = backend == "d3dmetal" ? .d3dmetal : .dxmt
+            settings.compatibilityPatches = patches
+            let log = try SessionLog.create(paths: AppPaths(root: temp.url), game: "hi3",
+                header: ["gameBuild": "9.1.0", "backend": backend, "runtimeBundle": backend == "d3dmetal"
+                    ? "d3dmetal-wine11.22mg1.0-gptk4.0b3" : "dxmt-wine11.22mg1.0-dxmt0.80"],
+                now: Date(), timeZone: .current, maxBytes: 4096, launchSettings: settings)
+            let label = patches ? "verified build" : "unverified build"
+            #expect(try readTestLog(log).contains("buildVerification: \(label)\n"))
+        }
+    }
+    @Test func honkaiImpactVerificationFollowsTheRuntimeProfileOfANewerBundle() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir()
+            var settings = LaunchSettings.defaults(for: "hi3")
+            settings.backend = .d3dmetal
+            settings.compatibilityPatches = true
+            let header = ["gameBuild": "9.1.0", "backend": "d3dmetal", "runtimeBundle": "d3dmetal-wine11.22mg1.1-gptk4.0b3"]
+            let profiled = try SessionLog.create(paths: AppPaths(root: temp.url), game: "hi3",
+                header: header.merging(["runtimeProfile": "d3dmetal-wine11.22mg1.0-gptk4.0b3"]) { $1 },
+                now: Date(), timeZone: .current, maxBytes: 4096, launchSettings: settings)
+            #expect(try readTestLog(profiled).contains("buildVerification: verified build\n"))
+            #expect(try !readTestLog(profiled).contains("runtimeProfile"))
+            let unbound = try SessionLog.create(paths: AppPaths(root: temp.url), game: "hi3", header: header,
+                now: Date().addingTimeInterval(1), timeZone: .current, maxBytes: 4096, launchSettings: settings)
+            #expect(try readTestLog(unbound).contains("buildVerification: unverified build\n"))
+        }
+    }
     @Test func existingSymlinkIsACollisionAndNeverOpened() async throws {
         try await BlockingIO.run {
             let temp = try TempDir(), paths = AppPaths(root: temp.url), fs = try ContainedFileSystem(root: temp.url)

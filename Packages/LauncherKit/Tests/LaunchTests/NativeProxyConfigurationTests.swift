@@ -158,8 +158,9 @@ private func decode(_ json: String) throws -> LaunchInjectionConfiguration {
         let configuration = LaunchInjectionConfiguration(runnerURL: session.appendingPathComponent("hook-runner.exe"),
             injectorURL: session.appendingPathComponent("3dmloader.dll"),
             payloadURL: session.appendingPathComponent("d3d11.dll"), sessionDirectory: session)
+        let starRail = try #require(GameDefinition.find("starrail"))
         let prepared = try LaunchInjection.validate(configuration, paths: f.paths, prefix: f.prefix,
-            bundle: bundle, game: try #require(GameDefinition.find("starrail")))
+            bundle: bundle, game: starRail)
         #expect(prepared.loading == .hookRunner)
         let (launch, gamePath) = try resolved(f, game: "starrail", bundle: bundle)
         let wrapped = try prepared.wrap(launch, expectedGamePath: gamePath)
@@ -175,9 +176,9 @@ private func decode(_ json: String) throws -> LaunchInjectionConfiguration {
         try nativeRootDrive(f)
         let bundle = try nativeBundle(f)
         let configuration = try nativeSession(f, omit: [missing])
+        let zzz = try #require(GameDefinition.find("zzz"))
         #expect(throws: LauncherError.self) {
-            try LaunchInjection.validate(configuration, paths: f.paths, prefix: f.prefix, bundle: bundle,
-                game: try #require(GameDefinition.find("zzz")))
+            try LaunchInjection.validate(configuration, paths: f.paths, prefix: f.prefix, bundle: bundle, game: zzz)
         }
         #expect((try? FileManager.default.destinationOfSymbolicLink(
             atPath: f.prefix.appendingPathComponent("dosdevices/m:").path)) == nil)

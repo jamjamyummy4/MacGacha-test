@@ -9,7 +9,7 @@ import SwiftUI
 
 /// Sheets that act on one game, opened from its footer.
 enum GameSheet: Identifiable, Hashable {
-    case install(String), voices(String), settings(String), setup(String), rosetta(String), wishExport(String)
+    case install(String), voices(String), settings(String), setup(String), rosetta(String), wishExport(String), launchDetails(String)
 
     var id: String {
         switch self {
@@ -19,6 +19,7 @@ enum GameSheet: Identifiable, Hashable {
         case .setup(let game): "setup-\(game)"
         case .rosetta(let game): "rosetta-\(game)"
         case .wishExport(let game): "wish-export-\(game)"
+        case .launchDetails(let game): "launch-details-\(game)"
         }
     }
 }
@@ -39,14 +40,12 @@ struct GameFooter: View {
     @State private var confirmingUninstall = false
     @State private var confirmingModsRisk = false
     @State private var confirmingPreDownloadDeletion = false
+    @State private var confirmingSandboxRemoval = false
     @State private var progressHovered = false
 
     private var state: GameState { model.games[game.id] ?? GameState(status: .unknown) }
     private var launch: LaunchUIState? { model.launchState(for: game.id) }
-    private var action: PrimaryAction {
-        .resolve(state, runtimesReady: model.runtimesReady, launch: launch, missingComponents: model.missingComponents(for: game.id),
-            rosetta: model.rosetta)
-    }
+    private var action: PrimaryAction { model.primaryGameAction(game.id) }
 
     var body: some View {
         HStack(alignment: .bottom) {
@@ -55,21 +54,30 @@ struct GameFooter: View {
                 if let highlights {
                     HighlightsButton(highlights: highlights, images: images)
                 }
-                EventsPanel(events: model.gameEvents[game.id] ?? [])
+                EventsPanel(events: model.launcherEvents(for: game.id))
             }
             Spacer(minLength: 24)
             VStack(alignment: .trailing, spacing: 10) {
                 if let note = otherRegionNote {
                     OtherRegionNote(text: note.text) { model.region = note.region }
                 }
+                if state.isAutomaticSandboxUpdate {
+                    SandboxUpdateBar(game: game, state: state)
+                        .transition(.opacity)
+                }
                 if showsPreDownload {
                     PreDownloadBar(game: game, gameIsLive: launch.map { if case .failed = $0 { false } else { true } } ?? false)
                 }
-                if let installedVersion {
+                if installedVersion != nil || showsServerPicker {
                     HStack(spacing: 8) {
-                        InfoCapsule(text: installedVersion, systemImage: nil)
-                            .accessibilityLabel(Text("Version \(installedVersion)", comment: "A dependency's version or build number, e.g. Version 11.0-1"))
-                        if let playTime {
+                        if showsServerPicker {
+                            HonkaiServerPicker()
+                        }
+                        if let installedVersion {
+                            InfoCapsule(text: installedVersion, systemImage: nil)
+                                .accessibilityLabel(Text("Version \(installedVersion)", comment: "A dependency's version or build number, e.g. Version 11.0-1"))
+                        }
+                        if installedVersion != nil, let playTime {
                             InfoCapsule(text: TimeText.duration(playTime.totalSeconds), systemImage: "clock")
                                 .help(TimeText.lastSession(playTime))
                                 .accessibilityLabel(Text(verbatim: TimeText.played(playTime.totalSeconds)))
@@ -79,20 +87,12 @@ struct GameFooter: View {
                 }
                 let line = action == .progress && progressHovered ? state.progressDetail ?? statusLine : statusLine
                 if !line.isEmpty || launchLogAvailable {
-                HStack(spacing: 8) {
-                    // Hovering the progress capsule swaps the hint for the numbers, as HoYoPlay does.
-                    Text(line)
-                        .monospacedDigit()
-                        .contentTransition(.opacity)
-                    if launchLogAvailable {
-                        Button("Open Log") { model.openLaunchLog(game.id) }
-                            .buttonStyle(.link)
-                            .underline()
+                    FooterStatusNotice(title: line, isFailure: isLaunchFailure, showsLog: launchLogAvailable,
+                        showsDetails: (isLaunchFailure || model.hostsFileRedirects(for: game.id) != nil) && model.hasLaunchDetails(game.id),
+                        openDetails: { gameSheet = .launchDetails(game.id) }) {
+                        model.openLaunchLog(game.id)
                     }
-                }
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.85))
-                .shadow(color: .black.opacity(0.4), radius: 3)
+                    .transition(.opacity)
                 }
                 if let held = state.spaceShortage?.heldByMacOS {
                     PurgeableSpaceHint(bytes: held)
@@ -115,7 +115,8 @@ struct GameFooter: View {
                     }
                     if showsMenu {
                         GameMenu(game: game, state: state, gameSheet: $gameSheet, confirmingUninstall: $confirmingUninstall,
-                            confirmingPreDownloadDeletion: $confirmingPreDownloadDeletion)
+                            confirmingPreDownloadDeletion: $confirmingPreDownloadDeletion,
+                            confirmingSandboxRemoval: $confirmingSandboxRemoval)
                     }
                     if showsPreDownload {
                         PreDownloadButton(game: game, gameIsLive: launch.map { if case .failed = $0 { false } else { true } } ?? false)
@@ -158,6 +159,11 @@ struct GameFooter: View {
         } message: {
             Text("The update will download these files again when it's released.")
         }
+        .confirmationDialog("Remove Miliastra Sandbox?", isPresented: $confirmingSandboxRemoval) {
+            Button("Remove", role: .destructive) { model.removeSandbox(game.id) }
+        } message: {
+            Text("Editing and test-playing stages in Miliastra Wonderland won't work until you install it again.")
+        }
         .confirmationDialog("Uninstall \(game.name)?", isPresented: $confirmingUninstall) {
             Button("Uninstall", role: .destructive) {
                 Task { await model.uninstallGame(game.id) }
@@ -181,7 +187,7 @@ struct GameFooter: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
         .frame(height: 40)
-        .glassEffect(.regular, in: .capsule)
+        .launcherGlass(in: .capsule)
         .disabled(modsToggleDisabled)
         .opacity(modsToggleDisabled ? 0.45 : 1)
         .help(modsToggleHelp)
@@ -226,7 +232,7 @@ struct GameFooter: View {
                 .frame(width: 44, height: 44)
                 .contentTransition(.symbolEffect(.replace))
         }
-        .buttonStyle(.glass)
+        .launcherGlassButton()
         .buttonBorderShape(.circle)
         .foregroundStyle(.white)
         .help(backgroundToggleLabel)
@@ -251,16 +257,26 @@ struct GameFooter: View {
 
     /// The installed version, shown in a capsule beside an idle game only, never over progress or a launch.
     private var installedVersion: String? {
-        guard launch == nil, state.activity == nil else { return nil }
+        // A failed launch leaves the game as installed as before, so its facts stay.
+        if case .failed = launch {} else if launch != nil { return nil }
+        guard state.activity == nil || state.isAutomaticSandboxUpdate else { return nil }
         switch state.status {
         case .installed(let tag), .updateAvailable(let tag, _): return tag
         default: return nil
         }
     }
 
+    /// Honkai Impact 3rd has one card for five servers, as in HoYoPlay.
+    private var showsServerPicker: Bool { HonkaiImpactServer(rawValue: game.id) != nil }
+
     private var playTime: PlayTimeSummary? {
         guard let summary = model.playTime(for: game.id), summary.totalSeconds >= 60 else { return nil }
         return summary
+    }
+
+    private var isLaunchFailure: Bool {
+        if case .failed = launch { return true }
+        return false
     }
 
     private var launchLogAvailable: Bool {
@@ -279,21 +295,46 @@ struct GameFooter: View {
     }
 
     private var showsMenu: Bool {
-        switch state.activity {
+        // A background sandbox update leaves Play in place, so the menu stays too; its actions check the operation slot.
+        switch state.isAutomaticSandboxUpdate ? nil : state.activity {
         // Nothing in the menu can run while an operation is in flight.
         case .resolving, .working: return false
         // Waiting for approval is a pause: Show in Finder and Uninstall stay reachable.
         case .needsApproval: return true
         case nil: break
         }
+        // A planned install is cancelled from the menu.
+        if model.scheduledInstall(for: game.id)?.isRunning == false { return true }
         return switch state.status {
         case .installed, .updateAvailable, .paused: true
         default: false
         }
     }
 
+    /// A planned install or a queued update that hasn't started yet says when and why it waits.
+    private var queueLine: String? {
+        guard state.activity == nil, let entry = model.updateQueue.entries.first(where: { $0.id == game.id }) else { return nil }
+        if let failure = model.queueFailure(for: game.id) {
+            if case .approvalRequired = failure { return String(localized: "Not enough free space to install in one go.") }
+            return failure.userMessage
+        }
+        if let install = model.scheduledInstall(for: game.id) {
+            return install.isRunning ? nil : install.title
+        }
+        if entry.paused { return String(localized: "Paused — retry when ready.") }
+        return model.queueWaiting(for: game.id)?.userMessage
+    }
+
     private var statusLine: String {
-        if case .working(let phase, _, _, _, _) = state.activity {
+        // A held queue entry explains itself first: its button offers Retry or Remove, not the action below.
+        if action.showsHeldQueueEntry, model.heldAfterCurrent(for: game.id) {
+            if let failure = model.queueFailure(for: game.id) {
+                if case .approvalRequired = failure { return String(localized: "Not enough free space to install in one go.") }
+                return failure.userMessage
+            }
+            return String(localized: "Paused — retry when ready.")
+        }
+        if case .working(let phase, _, _, _, _) = state.activity, !state.isAutomaticSandboxUpdate {
             switch phase {
             case .committing, .deleting, .cleaningUp: return String(localized: "Finishing up — this can't be paused")
             default:
@@ -304,7 +345,18 @@ struct GameFooter: View {
                 return String(localized: "Keep MacGacha open — you can pause and resume any time")
             }
         }
+        switch action {
+        case .install, .update, .resume, .continueInParts, .finishUninstall:
+            if !model.canOperateGameDuringPlay(game.id, isDownload: action.isDownload(pendingKind: model.gameRecord(game.id)?.pending?.kind)) {
+                return String(localized: "Available after the game closes.")
+            }
+        default: break
+        }
         if let launchLine { return launchLine }
+        if !state.isAutomaticSandboxUpdate, state.activity == nil, let failure = model.sandboxFailure(for: game.id) {
+            return String(localized: "Miliastra Sandbox didn't update: \(failure.userMessage)",
+                comment: "Quiet footer note; the argument is the reason. The game itself is fine.")
+        }
         if case .needsRosetta = action {
             return String(localized: "Rosetta 2 is needed to run Windows games on this Mac")
         }
@@ -330,6 +382,7 @@ struct GameFooter: View {
             return String(localized: "Couldn't check for updates: \(error.userMessage)", comment: "Manual game update check failed; the argument is the reason")
         case .updateAvailable, nil: break
         }
+        if let queued = queueLine { return queued }
         switch state.status {
         case .unknown: return String(localized: "Checking for updates…")
         case .notInstalled: return String(localized: "Not installed")
@@ -342,20 +395,24 @@ struct GameFooter: View {
         case .uninstallPaused: return String(localized: "Uninstall didn't finish")
         case .locationUnavailable:
             // The drive name comes from the saved path, so it is known while the drive is away.
-            return model.gameLocationHint(for: game.id) ?? String(localized: "Install location unavailable — connect the drive it's on")
+            return model.gameLocationHint(for: game.id) ?? LaunchFailureInfo.locationUnavailableLine
         }
     }
 
     /// Something the last launch couldn't apply. It stays until Play is pressed again.
     private var note: String? {
-        switch model.launchNotes[game.id] {
+        let hostsNote = model.hostsFileRedirects(for: game.id) == nil ? nil
+            : String(localized: "/etc/hosts redirects this game's servers, so it may fail to connect",
+                comment: "Footer note. /etc/hosts is a file path, keep it unchanged")
+        // A note about this launch's own settings comes first. The hosts entries stay in Launch Details.
+        return switch model.launchNotes[game.id] {
         case .starRailSettingsMissing:
             String(localized: "Change any option in the game's graphics settings once, then play again to use 120 FPS")
         case .surroundUnavailable:
             String(localized: "Surround sound wasn't available for this launch, so the game used stereo")
         case .fpsUnlockUnavailable:
             String(localized: "The frame-rate unlock didn't apply this time, so the game ran at its normal frame rate")
-        case nil: nil
+        case nil: hostsNote
         }
     }
 
@@ -364,9 +421,9 @@ struct GameFooter: View {
         switch launch {
         case .starting(let stage):
             switch stage {
-            case .preflight, .lock, .snapshot: return String(localized: "Checking \(game.name)…", comment: "Launch status; the argument is the game's name")
+            case .preflight, .lock, .snapshot: return String(localized: "Checking \(model.editionDisplayName(game))…", comment: "Launch status; the argument is the game's name")
             case .prepare: return String(localized: "Preparing Wine…")
-            case .proxy, .spawn: return String(localized: "Starting \(game.name)…", comment: "Launch status; the argument is the game's name")
+            case .proxy, .spawn: return String(localized: "Starting \(model.editionDisplayName(game))…", comment: "Launch status; the argument is the game's name")
             case .watch: return String(localized: "Waiting for the game window…")
             case .restore, .report: return String(localized: "Restoring game files…")
             }
@@ -374,29 +431,15 @@ struct GameFooter: View {
             if let note { return note }
             return String(localized: "Keep MacGacha open while you play — it restores the game's files when you quit")
         case .failed(let failure):
-            let line = failureLine(failure)
-            return failure.unverifiedBuild
-                ? StatusText.joined(line, String(localized: "This game version hasn't been tested with MacGacha yet"))
-                : line
+            return failure.footerLine(gameName: game.name, locationHint: model.gameLocationHint(for: game.id))
         case .recoveryNeeded(let reason): return reason
         case nil:
             if let note { return note }
             guard let other = playingElsewhere else { return nil }
             if case .recoveryNeeded = model.launchState(for: other.id) {
-                return String(localized: "Waiting for \(other.name) to put its files back", comment: "The argument is another game's name")
+                return String(localized: "Waiting for \(model.editionDisplayName(other)) to put its files back", comment: "The argument is another game's name")
             }
-            return String(localized: "\(other.name) is running — quit it to play this one", comment: "The argument is another game's name")
-        }
-    }
-
-    /// Names the step that failed in plain words. Checks and locks already carry a message meant for people.
-    private func failureLine(_ failure: LaunchFailureInfo) -> String {
-        switch failure.stage {
-        case .preflight, .lock: failure.message
-        case .watch: String(localized: "\(game.name) closed during startup", comment: "The argument is the game's name")
-        case .prepare, .snapshot: String(localized: "Couldn't prepare Wine for \(game.name)", comment: "The argument is the game's name")
-        case .proxy: String(localized: "Couldn't start the network helper for \(game.name)", comment: "The argument is the game's name")
-        case .spawn, .restore, .report: String(localized: "\(game.name) couldn't start", comment: "The argument is the game's name")
+            return String(localized: "\(model.editionDisplayName(other)) is running — quit it to play this one", comment: "The argument is another game's name")
         }
     }
 
@@ -416,14 +459,22 @@ struct GameFooter: View {
 
     /// Set while another game holds the one operation slot and this game is idle.
     private var busyElsewhere: String? {
+        if action == .play, model.canPlayAlongsideGameOperation(game.id) { return nil }
         guard model.isGameOperationRunning, state.activity == nil else { return nil }
+        if model.afterCurrentPosition(for: game.id) != nil {
+            return String(localized: "Starts by itself when the downloads ahead of it finish")
+        }
         let other = LauncherGame.all.first { $0.id != game.id && model.games[$0.id]?.activity != nil }
         guard let other, case .working(let phase, _, _, _, _) = model.games[other.id]?.activity else {
             return String(localized: "Another game is busy — this one can start when it finishes")
         }
+        if phase == .staging, model.canQueueAfterCurrent(game.id) {
+            return String(localized: "\(model.editionDisplayName(other)) is downloading — this one can start right after it",
+                comment: "The argument is another game's name; the button beside it queues this game")
+        }
         return phase == .staging
-            ? String(localized: "\(other.name) is downloading — pause it to start this one", comment: "The argument is another game's name")
-            : String(localized: "Waiting for \(other.name) to finish", comment: "The argument is another game's name")
+            ? String(localized: "\(model.editionDisplayName(other)) is downloading — pause it to start this one", comment: "The argument is another game's name")
+            : String(localized: "Waiting for \(model.editionDisplayName(other)) to finish", comment: "The argument is another game's name")
     }
 
     private var partsMessage: String {
@@ -464,12 +515,18 @@ struct PrimaryActionButton: View {
     @Binding var panel: Panel?
     @Binding var gameSheet: GameSheet?
     @Binding var confirmingParts: Bool
+    /// Space approval for a queued After Current job keeps it in the queue, unlike the manual Continue in Parts.
+    @State private var confirmingQueuedParts = false
+    @State private var submittingUpdate = false
     @Binding var confirmingUninstall: Bool
     @Binding var progressHovered: Bool
 
     /// Another game's operation holds the one slot; starting this one would only fail as busy.
     /// (This game's own running operation shows progress instead of a prominent button.)
-    private var blocked: Bool { model.isGameOperationRunning }
+    private var blockedDuringPlay: Bool {
+        !model.canOperateGameDuringPlay(game.id, isDownload: action.isDownload(pendingKind: model.gameRecord(game.id)?.pending?.kind))
+    }
+    private var blocked: Bool { model.isGameOperationRunning || blockedDuringPlay }
 
     /// Another game holds the one launch slot, from pressing Play until its files are back.
     private var playingElsewhere: Bool {
@@ -477,13 +534,27 @@ struct PrimaryActionButton: View {
     }
 
     var body: some View {
+        if action.showsHeldQueueEntry, let position = model.afterCurrentPosition(for: game.id) {
+            queued(position)
+        } else if action.showsHeldQueueEntry, model.heldAfterCurrent(for: game.id) {
+            held
+        } else {
+            actionButton
+        }
+    }
+
+    @ViewBuilder private var actionButton: some View {
         switch action {
         case .progress:
             progress
         case .preparing:
             waiting("Preparing…", spinner: true)
         case .install:
-            prominent("Install") { gameSheet = .install(game.id) }
+            if model.canQueueAfterCurrent(game.id) {
+                prominent("Install After Current", alwaysEnabled: true) { gameSheet = .install(game.id) }
+            } else {
+                prominent("Install") { gameSheet = .install(game.id) }
+            }
         case .resume:
             prominent("Resume") { model.resumeGame(game.id) }
         case .continueInParts:
@@ -491,7 +562,18 @@ struct PrimaryActionButton: View {
         case .finishUninstall:
             prominent("Finish Uninstall") { confirmingUninstall = true }
         case .update(let tag):
-            prominent("Update to \(tag)") { model.updateGame(game.id) }
+            if model.canQueueAfterCurrent(game.id) {
+                prominent("Update After Current", alwaysEnabled: true) {
+                    submittingUpdate = true
+                    Task {
+                        defer { submittingUpdate = false }
+                        do { try await model.queueUpdateAfterCurrent(game.id) } catch { model.show(error) }
+                    }
+                }
+                .disabled(submittingUpdate)
+            } else {
+                prominent("Update to \(tag)") { model.updateGame(game.id) }
+            }
         case .setUpRuntimes:
             // Runtime downloads don't compete with a game download.
             if case .installing(let item, let step, let total, let fraction) = model.runtimeSetupProgress[game.id] {
@@ -509,7 +591,7 @@ struct PrimaryActionButton: View {
                 .help(unavailablePath)
         case .play:
             prominent("Play", alwaysEnabled: true) { model.play(game.id) }
-                .disabled(playingElsewhere)
+                .disabled(playingElsewhere || !model.canPlayAlongsideGameOperation(game.id))
         case .launching:
             launching
         case .playing:
@@ -530,13 +612,60 @@ struct PrimaryActionButton: View {
                 .frame(minWidth: 180, minHeight: labelHeight)
                 .foregroundStyle(game.deepTint)
         }
-        .buttonStyle(.glassProminent)
+        .launcherGlassButton(prominent: true)
         .buttonBorderShape(.capsule)
         .tint(game.tint)
         .font(.title3)
         .keyboardShortcut(.defaultAction)
         .disabled(blocked && !alwaysEnabled)
-        .help(blocked && !alwaysEnabled ? Text("Wait for the other game's download to finish or pause it") : Text(verbatim: ""))
+        .help(blocked && !alwaysEnabled
+            ? (blockedDuringPlay ? Text("Available after the game closes.") : Text("Wait for the other game's download to finish or pause it"))
+            : Text(verbatim: ""))
+    }
+
+    /// An After Current entry that couldn't start; the status line above says why.
+    private var held: some View {
+        Menu {
+            if case .approvalRequired = model.queueFailure(for: game.id) {
+                Button("Continue in Parts…", systemImage: "square.stack") { confirmingQueuedParts = true }
+            } else {
+                Button("Retry", systemImage: "arrow.clockwise") { model.retryQueuedUpdate(game.id) }
+            }
+            Button("Remove from queue", systemImage: "minus.circle") { model.removeQueuedUpdate(game.id) }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle").accessibilityHidden(true)
+                Text("Held in Queue", comment: "Footer button of a queued game that couldn't start; its menu offers Retry and Remove.")
+            }
+            .frame(minWidth: 180, minHeight: labelHeight)
+        }
+        .menuStyle(.button)
+        .launcherGlassButton()
+        .buttonBorderShape(.capsule)
+        .font(.title3)
+        .confirmationDialog("Continue in parts?", isPresented: $confirmingQueuedParts) {
+            // Stays queued: it runs when its turn comes, also if another game is busy or the Mac is offline now.
+            Button("Continue in Parts") { model.approveQueuedAfterCurrentSpace(game.id) }
+        } message: {
+            Text("Not enough free space to install in one go.")
+        }
+    }
+
+    /// Waiting for the running download: its place in line, and a way out of the queue.
+    private func queued(_ position: Int) -> some View {
+        Menu {
+            Button("Remove from queue", systemImage: "minus.circle") { model.removeQueuedUpdate(game.id) }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "clock").accessibilityHidden(true)
+                Text("Queued · #\(position)", comment: "Footer button of a game waiting for the current download; the number is its place in line.")
+            }
+            .frame(minWidth: 180, minHeight: labelHeight)
+        }
+        .menuStyle(.button)
+        .launcherGlassButton()
+        .buttonBorderShape(.capsule)
+        .font(.title3)
     }
 
     private func waiting(_ title: LocalizedStringKey, spinner: Bool = false, symbol: String? = nil) -> some View {
@@ -548,7 +677,7 @@ struct PrimaryActionButton: View {
             }
             .frame(minWidth: 180, minHeight: labelHeight)
         }
-        .buttonStyle(.glass)
+        .launcherGlassButton()
         .buttonBorderShape(.capsule)
         .font(.title3)
         .disabled(true)
@@ -589,7 +718,7 @@ struct PrimaryActionButton: View {
                     Image(systemName: moving ? "xmark" : "pause.fill")
                         .frame(width: 30, height: 30)
                 }
-                .buttonStyle(.glass)
+                .launcherGlassButton()
                 .buttonBorderShape(.circle)
                 .help(moving ? "Cancel Move" : "Pause")
                 .accessibilityLabel(moving ? "Cancel Move" : "Pause")
@@ -599,7 +728,7 @@ struct PrimaryActionButton: View {
         .padding(.trailing, canPause ? 8 : 18)
         .frame(height: 52)
         .foregroundStyle(.white)
-        .glassEffect(.regular, in: .capsule)
+        .launcherGlass(in: .capsule)
         .onHover { progressHovered = $0 }
         .onDisappear { progressHovered = false }
     }
@@ -632,7 +761,7 @@ struct PrimaryActionButton: View {
                 Image(systemName: "xmark")
                     .frame(width: 30, height: 30)
             }
-            .buttonStyle(.glass)
+            .launcherGlassButton()
             .buttonBorderShape(.circle)
             .help("Stop Setup")
             .accessibilityLabel("Stop Setup")
@@ -641,7 +770,7 @@ struct PrimaryActionButton: View {
         .padding(.trailing, 8)
         .frame(height: 52)
         .foregroundStyle(.white)
-        .glassEffect(.regular, in: .capsule)
+        .launcherGlass(in: .capsule)
     }
 
     /// Starting has no meaningful fraction, so the bar runs indeterminate in the progress capsule's place.
@@ -656,7 +785,7 @@ struct PrimaryActionButton: View {
         .padding(.horizontal, 18)
         .frame(height: 52)
         .foregroundStyle(.white)
-        .glassEffect(.regular, in: .capsule)
+        .launcherGlass(in: .capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Starting…")
     }
@@ -686,6 +815,7 @@ struct PrimaryActionButton: View {
         guard case .working(let phase, let fraction, _, let downloaded, _) = state.activity else { return "" }
         let localWork = (phase == .staging && downloaded == nil) || (phase == .checkingSpace && fraction != nil)
         let label = if let move = model.gameMovePhase(for: game.id) { move.label }
+            else if let sandbox = model.sandboxPhaseLabel(for: game.id) { sandbox }
             else if localWork { String(localized: "Installing…") }
             else { RuntimePhaseText.label(for: phase, fraction: fraction) }
         switch state.timing?.display(at: now) ?? .none {
@@ -719,6 +849,7 @@ struct GameMenu: View {
     @Binding var gameSheet: GameSheet?
     @Binding var confirmingUninstall: Bool
     @Binding var confirmingPreDownloadDeletion: Bool
+    @Binding var confirmingSandboxRemoval: Bool
     @State private var choosingMoveFolder = false
 
     /// While waiting for approval only folder actions make sense; verify and voices would start new work.
@@ -729,50 +860,60 @@ struct GameMenu: View {
 
     var body: some View {
         Menu {
-            if case .recoveryNeeded = model.launchState(for: game.id) {
-                Button("Try Restoring Again", systemImage: "arrow.clockwise") { model.retryRecovery(game.id) }
+            Section {
+                if case .recoveryNeeded = model.launchState(for: game.id) {
+                    Button("Try Restoring Again", systemImage: "arrow.clockwise") { model.retryRecovery(game.id) }
+                }
+                if model.scheduledInstall(for: game.id)?.isRunning == false {
+                    Button("Cancel Scheduled Install", systemImage: "calendar.badge.minus") { model.cancelScheduledInstall(game.id) }
+                }
+                if isInstalled {
+                    Button("Game Settings…", systemImage: "slider.horizontal.3") { gameSheet = .settings(game.id) }
+                    if model.hasLaunchDetails(game.id) {
+                        Button("Launch Details…", systemImage: "clock.arrow.circlepath") { gameSheet = .launchDetails(game.id) }
+                    }
+                }
             }
+            if offersMaintenance {
+                Section {
+                    Button("Check for Updates", systemImage: "arrow.triangle.2.circlepath") { model.checkForGameUpdate(game.id) }
+                        .disabled(model.gameUpdateCheck[game.id] == .checking)
+                    Button("Verify Files", systemImage: "checkmark.shield") { model.verifyGame(game.id) }
+                        .disabled(!model.canOperateGameDuringPlay(game.id, isDownload: false))
+                }
+            }
+            Section {
+                // Hidden while the drive is away: Finder can't reveal an unmounted folder.
+                if let folder = model.gameLocationURL(for: game.id) {
+                    Button("Show in Finder", systemImage: "folder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([folder])
+                    }
+                }
+                // Read-only, so it stays available while the game runs or another game downloads.
+                if isInstalled, model.offersScreenshots(for: game.id) {
+                    // Looked up when the menu opens: the game creates the folder with the first screenshot.
+                    let folder = model.screenshotsURL(for: game.id)
+                    Button(model.screenshotsMenuTitle, systemImage: "photo.on.rectangle") {
+                        if let folder { NSWorkspace.shared.open(folder) }
+                    }
+                    .disabled(folder == nil)
+                    .help(folder == nil ? model.screenshotsHelp : "")
+                }
+            }
+            // Less frequent actions stay one level down, so the menu itself stays short.
             if isInstalled {
-                Button("Game Settings…", systemImage: "slider.horizontal.3") { gameSheet = .settings(game.id) }
-            }
-            if isInstalled, !waitingForApproval, !model.isGameOperationRunning, !isLive {
-                Button("Check for Updates", systemImage: "arrow.triangle.2.circlepath") { model.checkForGameUpdate(game.id) }
-                    .disabled(model.gameUpdateCheck[game.id] == .checking)
-                Button("Verify Files", systemImage: "checkmark.shield") { model.verifyGame(game.id) }
-                Button("Voice Packs…", systemImage: "waveform") { gameSheet = .voices(game.id) }
-                if model.wishHistoryEnabled {
-                    Button("Export Wish History…", systemImage: "square.and.arrow.up") { gameSheet = .wishExport(game.id) }
-                        .disabled(!model.canExportWishHistory(game.id))
+                Section {
+                    Menu("More", systemImage: "ellipsis.circle") { moreItems }
                 }
             }
-            // An active pre-download of this game doesn't hide Move: the model pauses and drains it first.
-            if isInstalled, !waitingForApproval, !isLive {
-                Button("Move…", systemImage: "folder.badge.gearshape") { choosingMoveFolder = true }
-                    .disabled(!model.canMoveGame(game.id))
-            }
-            // Read-only, so it stays available while the game runs or another game downloads.
-            if isInstalled, model.offersScreenshots(for: game.id) {
-                // Looked up when the menu opens: the game creates the folder with the first screenshot.
-                let folder = model.screenshotsURL(for: game.id)
-                Button(model.screenshotsMenuTitle, systemImage: "photo.on.rectangle") {
-                    if let folder { NSWorkspace.shared.open(folder) }
+            Section {
+                if model.preDownloadState(for: game.id).canDelete {
+                    Button("Delete Pre-download…", systemImage: "xmark.bin") { confirmingPreDownloadDeletion = true }
+                    .disabled(model.isGameOperationRunning || isLive || !model.canOperateGameDuringPlay(game.id, isDownload: false))
                 }
-                .disabled(folder == nil)
-                .help(folder == nil ? model.screenshotsHelp : "")
+                Button("Uninstall…", systemImage: "trash", role: .destructive) { confirmingUninstall = true }
+                    .disabled(model.isGameOperationRunning || isLive || !model.canOperateGameDuringPlay(game.id, isDownload: false))
             }
-            // Hidden while the drive is away: Finder can't reveal an unmounted folder.
-            if let folder = model.gameLocationURL(for: game.id) {
-                Button("Show in Finder", systemImage: "folder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([folder])
-                }
-            }
-            Divider()
-            if model.preDownloadState(for: game.id).canDelete {
-                Button("Delete Pre-download…", systemImage: "xmark.bin") { confirmingPreDownloadDeletion = true }
-                .disabled(model.isGameOperationRunning || isLive)
-            }
-            Button("Uninstall…", systemImage: "trash", role: .destructive) { confirmingUninstall = true }
-                .disabled(model.isGameOperationRunning || isLive)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.title3)
@@ -780,7 +921,7 @@ struct GameMenu: View {
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .buttonStyle(.glass)
+        .launcherGlassButton()
         .buttonBorderShape(.circle)
         .foregroundStyle(.white)
         .help("More for \(game.name)")
@@ -792,6 +933,74 @@ struct GameMenu: View {
         }
         .fileDialogMessage("Choose where to move \(game.name)")
         .fileDialogConfirmationLabel("Move Here")
+    }
+
+    /// Genshin's level editor. HoYoPlay installs it for everyone; here it is opt-in and then kept current.
+    /// Checking and repairing files belong to an idle, installed game.
+    private var offersMaintenance: Bool {
+        isInstalled && !waitingForApproval && !model.isGameOperationRunning && !isLive
+    }
+
+    @ViewBuilder private var moreItems: some View {
+        if offersMaintenance {
+            if GameDefinition.find(game.id)?.voices.isEmpty == false {
+                Button("Voice Packs…", systemImage: "waveform") { gameSheet = .voices(game.id) }
+                    .disabled(!model.canOperateGameDuringPlay(game.id, isDownload: false))
+            }
+            sandboxItems
+            if model.offersWishHistory(game.id) {
+                Button("Export Wish History…", systemImage: "square.and.arrow.up") { gameSheet = .wishExport(game.id) }
+                    .disabled(!model.canExportWishHistory(game.id))
+            }
+        }
+        // An active pre-download of this game doesn't hide Move: the model pauses and drains it first.
+        if !waitingForApproval, !isLive {
+            Button("Move…", systemImage: "folder.badge.gearshape") { choosingMoveFolder = true }
+                .disabled(!model.canMoveGame(game.id))
+        }
+        if model.canCreateShortcut(game.id) {
+            Button("Create Shortcut", systemImage: "plus.app") {
+                Task {
+                    do {
+                        let app = try await model.createShortcut(game.id)
+                        // Selected in Finder, ready to drag to the Dock.
+                        NSWorkspace.shared.activateFileViewerSelecting([app])
+                    } catch { model.show(error) }
+                }
+            }
+            .help("Adds \(game.name) to Applications. It starts the game without opening the launcher, and you can keep it in the Dock.")
+        }
+        if model.updateQueue.entries.contains(where: { $0.id == game.id }) {
+            Button("Remove from queue", systemImage: "minus.circle") { model.removeQueuedUpdate(game.id) }
+        } else if case .updateAvailable = state.status {
+            // For a scheduled download; with another game busy, the footer offers Update After Current instead.
+            Button("Queue Update", systemImage: "text.badge.plus") { model.enqueueUpdate(game.id) }
+                .disabled(model.gameRecord(game.id)?.pending != nil || model.gameOperation?.id == game.id)
+        }
+    }
+
+    @ViewBuilder private var sandboxItems: some View {
+        switch model.sandboxState(for: game.id) {
+        case .notInstalled(let size):
+            Button("Install Miliastra Sandbox (\(ByteSize.text(size)))", systemImage: "square.stack.3d.up") {
+                model.installSandbox(game.id)
+            }
+            .disabled(!model.canInstallSandbox(game.id))
+            .help("The Miliastra Wonderland editor. The game opens it when you edit a stage or test-play it.")
+        case .outdated:
+            Button("Update Miliastra Sandbox", systemImage: "square.stack.3d.up") { model.updateSandbox(game.id) }
+                .disabled(!model.canUpdateSandbox(game.id))
+            removeSandboxItem
+        case .installed:
+            removeSandboxItem
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private var removeSandboxItem: some View {
+        Button("Remove Miliastra Sandbox…", systemImage: "square.stack.3d.up.slash") { confirmingSandboxRemoval = true }
+            .disabled(!model.canRemoveSandbox(game.id))
     }
 
     /// The game is launching, running or still being restored; its files must stay put.
@@ -900,9 +1109,55 @@ struct OtherRegionNote: View {
                 .font(.callout)
                 .padding(.horizontal, 4)
         }
-        .buttonStyle(.glass)
+        .launcherGlassButton()
         .controlSize(.small)
         .foregroundStyle(.white)
+    }
+}
+
+/// Status and progress share a glass surface. Launch failures keep their warning tint and log action.
+private struct FooterStatusNotice: View {
+    let title: String
+    let isFailure: Bool
+    let showsLog: Bool
+    var showsDetails = false
+    var openDetails: () -> Void = {}
+    let openLog: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if isFailure {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .accessibilityHidden(true)
+            }
+            if !title.isEmpty {
+                Text(verbatim: title)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+            }
+            if showsDetails {
+                Button("Details", action: openDetails)
+                    .buttonStyle(.link)
+                    .underline()
+                    .fixedSize()
+                    .accessibilityLabel(Text("Launch Details"))
+            }
+            if showsLog {
+                Button("Open Log", action: openLog)
+                    .buttonStyle(.link)
+                    .underline()
+                    .fixedSize()
+            }
+        }
+        .font(.callout.weight(isFailure ? .medium : .regular))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(minHeight: 30)
+        .launcherGlass(isFailure ? .tinted(.orange.opacity(0.25)) : .regular,
+            in: .rect(cornerRadius: 15, style: .continuous))
     }
 }
 
@@ -920,7 +1175,7 @@ private struct InfoCapsule: View {
         .monospacedDigit()
         .padding(.horizontal, 12)
         .frame(height: 30)
-        .glassEffect(.regular, in: .capsule)
+        .launcherGlass(in: .capsule)
         .foregroundStyle(.white)
         .accessibilityElement(children: .ignore)
     }

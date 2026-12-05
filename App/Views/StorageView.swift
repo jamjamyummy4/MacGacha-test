@@ -8,6 +8,7 @@ import SwiftUI
 struct StorageView: View {
     @Environment(AppModel.self) private var model
     @State private var confirming: StorageCleanupCandidate?
+    @State private var confirmingAll = false
     @State private var refreshTask: Task<Void, Never>?
 
     var body: some View {
@@ -28,7 +29,7 @@ struct StorageView: View {
                         .foregroundStyle(.secondary)
                         ForEach(editions(snapshot)) { edition in
                             GridRow {
-                                Text(Self.gameName(edition.id)).frame(maxWidth: .infinity, alignment: .leading)
+                                Text(gameName(edition.id)).frame(maxWidth: .infinity, alignment: .leading)
                                 size(edition.game)
                                 size(edition.prefixes)
                                 size(edition.preDownload)
@@ -60,7 +61,15 @@ struct StorageView: View {
                         }
                     }
                 } header: {
-                    Text("Can be freed")
+                    HStack {
+                        Text("Can be freed")
+                        Spacer()
+                        if snapshot.candidates.count > 1 {
+                            Button("Remove All…") { confirmingAll = true }
+                                .controlSize(.small)
+                                .disabled(model.storageCleanupInProgress)
+                        }
+                    }
                 } footer: {
                     Text("Game folders, the versions games use and anything a running game or file recovery needs are never listed here.")
                         .font(.caption)
@@ -103,6 +112,18 @@ struct StorageView: View {
         } message: { candidate in
             Text(detail(candidate))
         }
+        .confirmationDialog("Remove everything listed under Can be freed?", isPresented: $confirmingAll) {
+            if let candidates = model.storage?.candidates, !candidates.isEmpty {
+                Button("Remove All (\(ByteSize.text(candidates.reduce(0) { $0 + $1.bytes })))", role: .destructive) {
+                    Task {
+                        do { try await model.cleanUp(candidates) }
+                        catch { if launcherError(error) != .cancelled { model.show(error) } }
+                    }
+                }
+            }
+        } message: {
+            Text("Game folders, pre-downloads and the versions your games use stay.")
+        }
     }
 
     /// The walk can take a while on big drives, so a manual refresh replaces the previous one
@@ -138,16 +159,16 @@ struct StorageView: View {
         return .available(x + y)
     }
 
-    private static func gameName(_ id: String?) -> String {
+    private func gameName(_ id: String?) -> String {
         guard let id else { return "" }
-        return LauncherGame.all.first { $0.id == id }?.name ?? id
+        return LauncherGame.all.first { $0.id == id }.map(model.editionDisplayName) ?? id
     }
 
     private func title(_ candidate: StorageCleanupCandidate) -> String {
         switch candidate.kind {
         case .orphanedPrefix:
             if let game = candidate.gameID {
-                return String(localized: "Old Wine prefix of \(Self.gameName(game))", comment: "Storage cleanup item; the argument is a game name")
+                return String(localized: "Old Wine prefix of \(gameName(game))", comment: "Storage cleanup item; the argument is a game name")
             }
             return String(localized: "Unused Wine prefix")
         case .runtimeVersion:
@@ -155,7 +176,7 @@ struct StorageView: View {
                 ?? String(localized: "Unused dependency version")
         case .oldSessionLog:
             if let game = candidate.gameID {
-                return String(localized: "Older session logs of \(Self.gameName(game))", comment: "Storage cleanup item; the argument is a game name")
+                return String(localized: "Older session logs of \(gameName(game))", comment: "Storage cleanup item; the argument is a game name")
             }
             return String(localized: "Older session logs")
         case .inactiveRegionCache:

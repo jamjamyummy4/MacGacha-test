@@ -25,53 +25,57 @@ public actor OperationRunner {
     private let fileOps: any FileOps
     private let maxConcurrentObjects: Int
     private let pipeline: PipelineConfiguration
+    private let deliveryWorkController: DeliveryWorkController
     private let locationProbe: any GameLocationProbing
 
     public init(store: GameRecordStore, fetcher: ChunkFetcher, disk: any DiskSpaceProbe, log: EventLog?,
         crashHooks: CrashHooks = .none, fileOps: any FileOps = SystemFileOps(),
         identityProvider: any FileSystemIdentityProvider = SystemFileSystemIdentityProvider(),
         maxConcurrentObjects: Int = SpaceBudget.defaultMaxConcurrentObjects, pipeline: PipelineConfiguration = .default,
-        locationProbe: any GameLocationProbing = SystemGameLocationProbe()) {
+        locationProbe: any GameLocationProbing = SystemGameLocationProbe(), deliveryWorkController: DeliveryWorkController = DeliveryWorkController()) {
         self.store = store; self.fetcher = fetcher; self.disk = disk; self.log = log
         self.crashHooks = crashHooks; self.fileOps = fileOps; self.identityProvider = identityProvider
-        self.maxConcurrentObjects = maxConcurrentObjects; self.pipeline = pipeline; self.locationProbe = locationProbe
+        self.maxConcurrentObjects = maxConcurrentObjects; self.pipeline = pipeline; self.deliveryWorkController = deliveryWorkController; self.locationProbe = locationProbe
     }
 
     /// managedPaths is the complete target build's path set, including files
     /// unchanged by this plan. A delta plan cannot reconstruct that ownership.
     public func start(_ game: String, record: GameRecord, plan: InstallPlan, kind: PendingOperation.Kind,
-        target: InstalledBuild, approved: Bool, managedPaths: Set<SafeRelativePath>) -> AsyncThrowingStream<OperationEvent, any Error> {
-        stream(game, request: .start(.record(record), plan, kind, target, managedPaths, []), approved: approved)
+        target: InstalledBuild, approved: Bool, managedPaths: Set<SafeRelativePath>, profile: DeliveryProfile = .standard) -> AsyncThrowingStream<OperationEvent, any Error> {
+        stream(game, request: .start(.record(record), plan, kind, target, managedPaths, []), approved: approved, profile: profile)
     }
 
-    public func resume(_ game: String, approved: Bool) -> AsyncThrowingStream<OperationEvent, any Error> {
-        stream(game, request: .resume, approved: approved)
+    public func resume(_ game: String, approved: Bool, profile: DeliveryProfile = .standard) -> AsyncThrowingStream<OperationEvent, any Error> {
+        stream(game, request: .resume, approved: approved, profile: profile)
     }
 
     package func start(_ game: String, record: GameRecord, plan: InstallPlan, kind: PendingOperation.Kind,
         target: InstalledBuild, approved: Bool, lease: GameOperationLease,
-        managedPaths: Set<SafeRelativePath>, reservedLocations: [URL] = []) -> AsyncThrowingStream<OperationEvent, any Error> {
-        stream(game, request: .start(.record(record), plan, kind, target, managedPaths, reservedLocations), approved: approved, lease: lease)
+        managedPaths: Set<SafeRelativePath>, reservedLocations: [URL] = [], profile: DeliveryProfile = .standard, queueOwner: UUID? = nil) -> AsyncThrowingStream<OperationEvent, any Error> {
+        stream(game, request: .start(.record(record), plan, kind, target, managedPaths, reservedLocations), approved: approved, lease: lease, profile: profile, queueOwner: queueOwner)
     }
-    package func resume(_ game: String, approved: Bool, lease: GameOperationLease) -> AsyncThrowingStream<OperationEvent, any Error> {
-        stream(game, request: .resume, approved: approved, lease: lease)
+    package func resume(_ game: String, approved: Bool, lease: GameOperationLease, profile: DeliveryProfile = .standard) -> AsyncThrowingStream<OperationEvent, any Error> {
+        stream(game, request: .resume, approved: approved, lease: lease, profile: profile)
     }
 
     /// Claims a fresh root under the store lease. A persisted GameRecord is never
     /// manufactured until the root exists and its identity has been measured.
     package func startInstall(_ game: String, at root: URL, executable: SafeRelativePath, plan: InstallPlan,
-        target: InstalledBuild, approved: Bool, lease: GameOperationLease? = nil,
-        managedPaths: Set<SafeRelativePath>, reservedLocations: [URL] = []) -> AsyncThrowingStream<OperationEvent, any Error> {
-        stream(game, request: .start(.fresh(root, executable), plan, .install, target, managedPaths, reservedLocations), approved: approved, lease: lease)
+        target: InstalledBuild, approved: Bool, lease: GameOperationLease? = nil, sandboxListPath: SafeRelativePath? = nil,
+        managedPaths: Set<SafeRelativePath>, reservedLocations: [URL] = [], profile: DeliveryProfile = .standard, queueOwner: UUID? = nil) -> AsyncThrowingStream<OperationEvent, any Error> {
+        stream(game, request: .start(.fresh(root, executable, sandboxListPath), plan, .install, target, managedPaths, reservedLocations), approved: approved, lease: lease, profile: profile, queueOwner: queueOwner)
     }
 
-    func preDownloadSettings() -> (fetcher: ChunkFetcher, maxConcurrentObjects: Int, pipeline: PipelineConfiguration) {
-        (fetcher, maxConcurrentObjects, pipeline)
+    func preDownloadSettings() -> (fetcher: ChunkFetcher, maxConcurrentObjects: Int, pipeline: PipelineConfiguration, deliveryWorkController: DeliveryWorkController) {
+        (fetcher, maxConcurrentObjects, pipeline, deliveryWorkController)
     }
 
     public func reconcile(_ game: String) async throws -> GameRecord? {
         let lease = try await store.acquireOperationLease(waitForPipelineDrain: true)
         defer { withExtendedLifetime(lease) {} }
+        guard try await store.readState(SandboxPublisher.journalName, for: game, maxBytes: 65536) == nil else {
+            throw LauncherError.busy("Sandbox recovery is required")
+        }
         guard let record = try await store.load(game) else {
             try await store.cleanupOrphanGameDirectory(game)
             return nil
@@ -102,11 +106,16 @@ public actor OperationRunner {
         return record
     }
 
-    private func stream(_ game: String, request: RunnerRequest, approved: Bool, lease: GameOperationLease? = nil) -> AsyncThrowingStream<OperationEvent, any Error> {
+    private func stream(_ game: String, request: RunnerRequest, approved: Bool, lease: GameOperationLease? = nil,
+        profile: DeliveryProfile, queueOwner: UUID? = nil) -> AsyncThrowingStream<OperationEvent, any Error> {
+        let (limit, configuration) = profile.pipeline(maxConcurrentObjects: maxConcurrentObjects, configuration: pipeline)
         let session = RunnerSession(game: game, request: request, approved: approved, store: store, fetcher: fetcher,
             disk: disk, log: log, hooks: crashHooks, fileOps: fileOps, lease: lease, identityProvider: identityProvider,
-            maxConcurrentObjects: maxConcurrentObjects, pipeline: pipeline, locationProbe: locationProbe)
-        return AsyncThrowingStream(unfolding: { try await session.next() })
+            maxConcurrentObjects: limit, pipeline: configuration, locationProbe: locationProbe,
+            deliveryWorkController: deliveryWorkController, quality: profile.quality, queueOwner: queueOwner)
+        return AsyncThrowingStream(unfolding: {
+            try await BlockingIO.$quality.withValue(profile.quality) { try await session.next() }
+        })
     }
 }
 
@@ -117,20 +126,22 @@ private enum RunnerRequest: Sendable {
 
 private enum RunnerRecordProposal: Sendable {
     case record(GameRecord)
-    case fresh(URL, SafeRelativePath)
+    case fresh(URL, SafeRelativePath, SafeRelativePath?)
     var record: GameRecord? { if case .record(let value) = self { value } else { nil } }
-    var root: URL { switch self { case .record(let value): value.installPath; case .fresh(let root, _): root } }
-    var executable: SafeRelativePath { switch self { case .record(let value): value.executable; case .fresh(_, let executable): executable } }
+    var root: URL { switch self { case .record(let value): value.installPath; case .fresh(let root, _, _): root } }
+    var sandboxListPath: SafeRelativePath? { switch self { case .record(let value): value.sandboxListPath; case .fresh(_, _, let list): list } }
+    var executable: SafeRelativePath { switch self { case .record(let value): value.executable; case .fresh(_, let executable, _): executable } }
 }
 
 private actor RunnerSession {
     // Synchronous filesystem/cache work must not occupy a cooperative worker.
-    nonisolated private let ioQueue = DispatchSerialQueue(label: "org.macgacha.runner-session")
+    nonisolated private let ioQueue: DispatchSerialQueue
     nonisolated var unownedExecutor: UnownedSerialExecutor { ioQueue.asUnownedSerialExecutor() }
 
     private let game: String
     private let request: RunnerRequest
     private let approved: Bool
+    private let queueOwner: UUID?
     private let store: GameRecordStore
     private let fetcher: ChunkFetcher
     private let disk: any DiskSpaceProbe
@@ -140,6 +151,7 @@ private actor RunnerSession {
     private let fileOps: any FileOps
     private let maxConcurrentObjects: Int
     private let pipeline: PipelineConfiguration
+    private let deliveryWorkController: DeliveryWorkController
     private let locationProbe: any GameLocationProbing
     private var lease: GameOperationLease?
     private var iterator: AsyncThrowingStream<OperationEvent, any Error>.Iterator?
@@ -151,11 +163,14 @@ private actor RunnerSession {
 
     init(game: String, request: RunnerRequest, approved: Bool, store: GameRecordStore, fetcher: ChunkFetcher,
         disk: any DiskSpaceProbe, log: EventLog?, hooks: CrashHooks, fileOps: any FileOps, lease: GameOperationLease?,
-        identityProvider: any FileSystemIdentityProvider, maxConcurrentObjects: Int, pipeline: PipelineConfiguration, locationProbe: any GameLocationProbing) {
+        identityProvider: any FileSystemIdentityProvider, maxConcurrentObjects: Int, pipeline: PipelineConfiguration, locationProbe: any GameLocationProbing, deliveryWorkController: DeliveryWorkController,
+        quality: BlockingIO.Quality, queueOwner: UUID?) {
+        ioQueue = DispatchSerialQueue(label: "org.macgacha.runner-session", qos: quality.actorQoS)
         self.game = game; self.request = request; self.approved = approved; self.store = store
+        self.queueOwner = queueOwner
         self.fetcher = fetcher; self.disk = disk; self.log = log; self.hooks = hooks; self.fileOps = fileOps
         self.lease = lease; self.identityProvider = identityProvider
-        self.maxConcurrentObjects = maxConcurrentObjects; self.pipeline = pipeline; self.locationProbe = locationProbe
+        self.maxConcurrentObjects = maxConcurrentObjects; self.pipeline = pipeline; self.deliveryWorkController = deliveryWorkController; self.locationProbe = locationProbe
     }
 
     func next() async throws -> OperationEvent? {
@@ -220,9 +235,13 @@ private actor RunnerSession {
         var current: GameRecord
         switch request {
         case .start(let proposal, let requested, let kind, let target, let managedPaths, let reserved):
+            guard try await store.readState(SandboxPublisher.journalName, for: game, maxBytes: 65536) == nil else {
+                throw LauncherError.busy("Sandbox recovery is required")
+            }
             let proposed = proposal.record
             try requested.validate(supportedCodecs: ChunkCodec.supportedCodecs)
             let existing = try await store.load(game)
+            try SandboxFiles.requireGamePlanSafe(requested, game: game)
             if existing?.pending != nil || proposed?.pending != nil {
                 throw LauncherError.busy("finish or uninstall the paused operation first")
             }
@@ -241,18 +260,24 @@ private actor RunnerSession {
             // Durable order 1 -> 2. The engine is not constructed until both finish.
             try await store.savePlan(requested, for: game)
             hooks.reach(.afterGamePlanSaved)
-            current = proposed ?? GameRecord(installPath: proposal.root, ownership: .created, executable: proposal.executable, installIdentity: identity)
+            current = proposed ?? GameRecord(installPath: proposal.root, ownership: .created, executable: proposal.executable, installIdentity: identity, sandboxListPath: proposal.sandboxListPath)
             try await store.prepareManagedPaths(managedPaths, target: target, record: current, for: game)
             try GameRecordRules.checkLocation(proposal.root, others: others, reserved: reserved)
             if fresh, try !pinned.contentsOfRootDirectory().isEmpty {
                 throw LauncherError.io("folder is not empty — use an existing installation instead")
             }
             guard try root.rootIdentity() == identity else { throw LauncherError.io("install folder was replaced") }
+            // Publish ownership with the plan. The app may be cancelled before
+            // it sees the first stream event or saves its own plan snapshot.
+            current.deliveryQueueOwner = queueOwner
             current.pending = PendingOperation(kind: kind, planID: requested.id, planDigest: requested.planDigest, target: target)
             try await store.save(current, for: game)
             hooks.reach(.afterGamePendingSaved)
             plan = requested
         case .resume:
+            guard try await store.readState(SandboxPublisher.journalName, for: game, maxBytes: 65536) == nil else {
+                throw LauncherError.busy("Sandbox recovery is required")
+            }
             guard let saved = try await store.load(game) else { throw LauncherError.io("no pending operation") }
             try GameRecordRules.check(.resume, record: saved, others: [])
             guard let pending = saved.pending else { throw LauncherError.io("no pending operation") }
@@ -265,6 +290,7 @@ private actor RunnerSession {
             guard let stored = try await store.loadPlan(for: game), stored.id == pending.planID,
                 stored.planDigest == pending.planDigest else { throw LauncherError.journalCorrupt("Missing or mismatched pending plan") }
             current = saved; plan = stored
+            try SandboxFiles.requireGamePlanSafe(stored, game: game)
             _ = try ContainedFileSystem(root: saved.installPath, fileOps: fileOps,
                 expectedRootIdentity: saved.installIdentity, identityProvider: identityProvider).rootIdentity()
         }
@@ -276,7 +302,7 @@ private actor RunnerSession {
         let engine = try InstallOperation(plan: plan, installRoot: current.installPath, fetcher: fetcher, disk: disk,
             mode: .batched(approved: approved), fileOps: fileOps, crashHooks: hooks, writesCompletionReceipt: true,
             requireRequestedPlan: true, expectedRootIdentity: current.installIdentity, identityProvider: identityProvider,
-            maxConcurrentObjects: maxConcurrentObjects, pipeline: pipeline, patchApplier: HDiff13PatchApplier(), log: log, objectCache: cache)
+            maxConcurrentObjects: maxConcurrentObjects, pipeline: pipeline, patchApplier: HDiff13PatchApplier(), log: log, objectCache: cache, deliveryWorkController: deliveryWorkController)
         iterator = engine.run(retaining: lease).makeAsyncIterator()
         return false
     }

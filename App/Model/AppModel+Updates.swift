@@ -32,7 +32,7 @@ import LauncherCore
         updater.checkForUpdates()
     }
 
-    func canBeginGameOrRuntimeOperation(allowingCatalogID: String? = nil) -> Bool {
+    func canBeginGameOrRuntimeOperation(allowingCatalogID: String? = nil, reportBusy: Bool = true) -> Bool {
         guard !storageCleanupInProgress, prefixResetGame == nil else { return false }
         guard !gameMoveRecoveryReservation else { return false }
         let capturedSetupItem = allowingCatalogID.map { id in
@@ -43,7 +43,7 @@ import LauncherCore
         } ?? false
         guard runtimeCatalogMutationID == nil || runtimeCatalogMutationID == allowingCatalogID || capturedSetupItem else { return false }
         guard languageRestart == nil, !updater.isInstallingUpdate else {
-            show(LauncherError.busy("Application update is installing"))
+            if reportBusy { show(LauncherError.busy("Application update is installing")) }
             return false
         }
         return true
@@ -51,7 +51,7 @@ import LauncherCore
 
     /// Reservations outlive UI progress and keep draining or recovering work safe.
     var isBusyForUpdates: Bool {
-        storageCleanupInProgress || prefixResetGame != nil || dependencyAutoUpdateReservation || runtimeCatalogMutationID != nil || languageRestart != nil || gameMoveRecoveryReservation || isStarting || launchSlotOwner != nil || liveSessionGameName != nil ||
+        pausedDownloadForPlay != nil || isResumingPlayDownload || storageCleanupInProgress || prefixResetGame != nil || dependencyAutoUpdateReservation || runtimeCatalogMutationID != nil || languageRestart != nil || gameMoveRecoveryReservation || isStarting || launchSlotOwner != nil || liveSessionGameName != nil ||
             launchStates.values.contains { if case .recoveryNeeded = $0 { true } else { false } } ||
             isGameOperationRunning || isRuntimeOperationRunning || isModSupportBusy || consentRequest != nil || importState != nil ||
             runtimeSetupProgress.values.contains { if case .installing = $0 { true } else { false } }

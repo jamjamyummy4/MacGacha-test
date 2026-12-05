@@ -2,12 +2,19 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # MacGacha — https://github.com/deruta74/MacGacha — see LICENSE and NOTICE (additional term under GPL section 7(b)).
 # Builds the Release app and wraps it in a drag-to-Applications disk image.
-# Usage: scripts/package-dmg.sh <release-name> [output-dir]   e.g. scripts/package-dmg.sh 0.1.0-beta
+# Usage: scripts/package-dmg.sh [--legacy] <release-name> [output-dir]
 set -euo pipefail
 
-name="${1:?usage: scripts/package-dmg.sh <release-name> [output-dir]}"
+configuration=Release
+suffix=
+if [[ "${1:-}" == --legacy ]]; then
+  configuration=ReleaseLegacy
+  suffix=-legacy
+  shift
+fi
+name="${1:?usage: scripts/package-dmg.sh [--legacy] <release-name> [output-dir]}"
 output_dir="${2:-.build/release}"
-derived_data_path="${MACGACHA_DERIVED_DATA_PATH:-.build/xcode-release}"
+derived_data_path="${MACGACHA_DERIVED_DATA_PATH:-.build/xcode-release$suffix}"
 # Default to project.yml so a manual fork build never ships a lower build than
 # the last release (Sparkle compares build numbers).
 build_number="${MACGACHA_BUILD_NUMBER-$(sed -n 's/^ *CURRENT_PROJECT_VERSION: *//p' project.yml | head -n 1)}"
@@ -33,13 +40,13 @@ scripts/bootstrap.sh
 xcodebuild \
   -project MacGacha.xcodeproj \
   -scheme MacGacha \
-  -configuration Release \
+  -configuration "$configuration" \
   -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath "$derived_data_path" \
   CURRENT_PROJECT_VERSION="$build_number" \
   build
 
-app="$derived_data_path/Build/Products/Release/MacGacha.app"
+app="$derived_data_path/Build/Products/$configuration/MacGacha.app"
 codesign --verify --strict "$app"
 scripts/check-app-loads.sh "$app"
 
@@ -49,9 +56,10 @@ ditto "$app" "$staging/MacGacha.app"
 ln -s /Applications "$staging/Applications"
 
 mkdir -p "$output_dir"
-dmg="$output_dir/MacGacha-$name.dmg"
+dmg_name="MacGacha-$name$suffix.dmg"
+dmg="$output_dir/$dmg_name"
 rm -f "$dmg"
-hdiutil create -volname "MacGacha $name" -srcfolder "$staging" -fs APFS -format ULFO -quiet "$dmg"
+hdiutil create -volname "MacGacha $name$suffix" -srcfolder "$staging" -fs APFS -format ULFO -quiet "$dmg"
 hdiutil verify -quiet "$dmg"
-(cd "$output_dir" && shasum -a 256 "MacGacha-$name.dmg" > "MacGacha-$name.dmg.sha256")
+(cd "$output_dir" && shasum -a 256 "$dmg_name" > "$dmg_name.sha256")
 printf '%s\n' "$dmg"

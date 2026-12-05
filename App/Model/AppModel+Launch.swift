@@ -125,19 +125,97 @@ import RuntimeManager
         await task.value
         await playTimeStartup.value
         await refreshPlayTime()
+        await refreshLaunchHistory()
     }
 
-    func play(_ id: String) {
+    /// Shared with the launcher view's selection, so it opens on the last game opened or started.
+    static let selectedGameKey = "selectedGame"
+
+    func refreshLaunchHistory() async {
+        if let history = try? await launchServices.successfulLaunches() { successfulLaunches = history }
+    }
+
+    func hostsFileRedirects(for gameID: String) -> HostsFileRedirects? { launchHostsFileRedirects[gameID] }
+
+    func hasLaunchDetails(_ id: String) -> Bool {
+        if launchHostsFileRedirects[id] != nil { return true }
+        if case .failed(let failure) = launchStates[id], failure.diagnosis != nil { return true }
+        return successfulLaunches[id] != nil
+    }
+
+    func launchChangedValues(previous: LaunchConfiguration, attempted: LaunchConfiguration) -> [LaunchChangedValue] {
+        LaunchDiagnosticText.changedValues(previous: previous, attempted: attempted, manifest: manifest)
+    }
+
+    func launchConfigurationDisplay(_ configuration: LaunchConfiguration) -> LaunchConfigurationDisplay {
+        LaunchDiagnosticText.configurationDisplay(configuration, manifest: manifest)
+    }
+
+    func canRetrySuccessfulLaunch(_ id: String) -> Bool {
+        guard installedRecordForPlay(id) != nil,
+            case .failed(let failure) = launchStates[id], failure.diagnosis?.retryID != nil else { return false }
+        return canBeginGameOrRuntimeOperation() && launchSlotOwner == nil && launchTasks.isEmpty &&
+            !runtimeCatalogUnavailable && runtimeCatalogMutationID == nil && canPlayAlongsideGameOperation(id)
+    }
+
+    func retrySuccessfulLaunch(_ id: String) {
+        guard canRetrySuccessfulLaunch(id), case .failed(let failure) = launchStates[id],
+            let retryID = failure.diagnosis?.retryID else { return }
+        play(id, retryID: retryID)
+    }
+
+    func play(_ id: String, onInstallationChanged: (@MainActor () -> Void)? = nil) {
+        play(id, retryID: nil, onInstallationChanged: onInstallationChanged)
+    }
+
+    func installedRecordForPlay(_ id: String) -> GameRecord? {
+        guard localGameRecordsRead.contains(id), let record = gameRecords[id],
+            record.installed != nil, record.pending == nil, !record.uninstalling else { return nil }
+        return record
+    }
+
+    private func recheckInstalledRecordForPlay(_ id: String) async -> GameRecord? {
+        while !Task.isCancelled {
+            let previous = gameRecords[id], revision = gameRevisions[id]
+            do {
+                let record = try await gameServices.record(id)
+                if record != gameRecords[id] || !localGameRecordsRead.contains(id) {
+                    // Retry a superseded read instead of refusing a still-launchable game.
+                    guard gameRevisions[id] == revision, gameRecords[id] == previous else { continue }
+                    gameRevisions[id] = UUID()
+                    applyLocalGameRecord(record, id: id)
+                }
+                return installedRecordForPlay(id)
+            } catch {
+                guard gameRevisions[id] == revision, gameRecords[id] == previous else { continue }
+                markGameRecordUnread(id)
+                return nil
+            }
+        }
+        return nil
+    }
+
+    private func play(_ id: String, retryID: UUID?, onInstallationChanged: (@MainActor () -> Void)? = nil) {
+        guard installedRecordForPlay(id) != nil else { return }
         guard canBeginGameOrRuntimeOperation() else { return }
         guard !runtimeCatalogUnavailable, runtimeCatalogMutationID == nil, launchSlotOwner == nil, launchTasks.isEmpty,
-            (gameOperation?.id != id || (gameOperation?.isPreDownload == true && gameOperation?.isUninstall == false)),
+            canPlayAlongsideGameOperation(id),
             let game = GameDefinition.all.first(where: { $0.id == id }) else { return }
         if case .recoveryNeeded = launchStates[id] { return }
         let preDownload = gameOperation.flatMap { $0.id == id && $0.isPreDownload ? $0 : nil }
+        let otherDownload = gameOperation.flatMap { $0.id != id && $0.permitsOtherGamePlay && !globalLaunchSettings.downloadWhilePlaying ? $0 : nil }
+        let automaticSandbox = gameOperation.flatMap { $0.automaticSandboxVersion != nil ? $0 : nil }
+        let sandboxTask = automaticSandbox == nil ? nil : gameTask
         // Reserve before any await, and assume potentially live before spawning.
         // A post-spawn journal write may suspend before the .watch event arrives.
         launchSlotOwner = id; liveLaunchGames.insert(id)
+        automaticSandboxYieldingToPlay = automaticSandbox?.generation
+        sandboxTask?.cancel()
+        // A game started from the Dock menu or a shortcut is the one the launcher opens on next.
+        rememberHonkaiServer(for: id)
+        defaults?.set(id, forKey: Self.selectedGameKey)
         launchLogURLs[id] = nil; launchFailures[id] = nil; launchNotes[id] = nil
+        launchHostsFileRedirects[id] = nil
         knownEndedLaunchGames.remove(id); launchRecoveryConflicts.remove(id)
         launchObservationGenerations[id] = UUID()
         launchStates[id] = .starting(.preflight)
@@ -147,9 +225,15 @@ import RuntimeManager
             guard let self else { return }
             defer {
                 if self.launchTaskGenerations[id] == generation { self.launchTasks[id] = nil; self.launchTaskGenerations[id] = nil }
+                self.resumeDownloadAfterPlayIfPossible()
             }
             do {
+                if automaticSandbox != nil {
+                    await sandboxTask?.value
+                    try await self.gameServices.waitForSandboxDrain(id)
+                }
                 if let preDownload { _ = try await self.stopPreDownloadOperation(preDownload) }
+                if let otherDownload { try await self.pauseDownloadForPlay(otherDownload) }
                 await self.reattachOnStart()
                 if let error = self.launchStartupError { throw error }
                 await self.refreshRosetta()
@@ -159,10 +243,33 @@ import RuntimeManager
                     return
                 }
                 try await self.flushLaunchSettings()
-                guard let record = self.gameRecords[id] else { throw LauncherError.io("Game is not installed") }
                 try await self.recheckGameLocation(id)
-                for await event in try await services.launch(game: game, record: record) {
+                // Preferences can change during startup/location/settings reads.
+                // Join a toggle's stop before crossing the actual launch boundary.
+                if !self.globalLaunchSettings.downloadWhilePlaying {
+                    if let pause = self.playDownloadPauseTask { await pause.value }
+                    else if let operation = self.gameOperation, operation.id != id, operation.permitsOtherGamePlay {
+                        try await self.pauseDownloadForPlay(operation)
+                    }
+                }
+                // A local refresh can retire the installation while Play is preparing.
+                guard self.installedRecordForPlay(id) != nil,
+                    let record = await self.recheckInstalledRecordForPlay(id) else {
+                    onInstallationChanged?()
+                    _ = await self.refreshLaunchSession(id)
+                    return
+                }
+                let events = if let retryID {
+                    try await services.retryLastSuccessful(game: game, record: record, retryID: retryID)
+                } else {
+                    try await services.launch(game: game, record: record)
+                }
+                for await event in events {
                     if Task.isCancelled { return } // Detaches the observer; core supervision survives.
+                    if case .failed = event, await self.recheckInstalledRecordForPlay(id) == nil {
+                        onInstallationChanged?()
+                        continue
+                    }
                     await self.handleLaunch(event, id: id)
                 }
                 // .restored may be delivered before the core releases its context.
@@ -172,8 +279,15 @@ import RuntimeManager
                 self.liveLaunchGames.remove(id)
                 if self.launchSlotOwner == id { self.launchSlotOwner = nil }
             } catch {
-                self.recordLaunchFailure(LaunchFailureInfo(stage: .preflight,
-                    message: launcherError(error).userMessage, hasLog: false, unverifiedBuild: false), id: id)
+                if let installed = await self.recheckInstalledRecordForPlay(id)?.installed {
+                    let diagnosed = await services.diagnose(game: id, gameBuild: installed.tag, gameBuildID: installed.buildID, reason: .classify(error))
+                    if self.installedRecordForPlay(id) != nil {
+                        let diagnosis = retryID == nil ? diagnosed : LaunchDiagnosis(reason: diagnosed.reason,
+                            previous: diagnosed.previous, attempted: diagnosed.attempted)
+                        self.recordLaunchFailure(LaunchFailureInfo(stage: .preflight,
+                            message: launcherError(error).userMessage, hasLog: false, unverifiedBuild: false, diagnosis: diagnosis), id: id)
+                    } else { onInstallationChanged?() }
+                } else { onInstallationChanged?() }
                 _ = await self.refreshLaunchSession(id)
             }
         }
@@ -186,7 +300,13 @@ import RuntimeManager
             if case .recoveryNeeded = launchStates[id] { return }
             launchStates[id] = .starting(stage)
             await captureLog(id)
-        case .note(let note): launchNotes[id] = note
+        case .note(let note):
+            switch note {
+            case .starRailSettingsMissing: launchNotes[id] = .starRailSettingsMissing
+            case .surroundUnavailable: launchNotes[id] = .surroundUnavailable
+            case .fpsUnlockUnavailable: launchNotes[id] = .fpsUnlockUnavailable
+            case .hostsFileRedirects(let matches): launchHostsFileRedirects[id] = matches
+            }
         case .running:
             launchSlotOwner = id; liveLaunchGames.insert(id)
             if launchStates[id] != .ready { launchStates[id] = .running }
@@ -196,6 +316,7 @@ import RuntimeManager
         case .ended:
             recordVerifiedEnd(id)
             await refreshPlayTime()
+            await refreshLaunchHistory()
         case .restored(let outcome):
             switch outcome {
             case .pending:
@@ -212,14 +333,21 @@ import RuntimeManager
                 _ = await refreshLaunchSession(id)
             }
             await refreshPlayTime()
+            await refreshLaunchHistory()
         case .failed(let failure):
             if sessionLogsEnabled { launchLogURLs[id] = failure.logURL ?? launchLogURLs[id] }
             else { launchLogURLs[id] = nil }
             recordLaunchFailure(LaunchFailureInfo(stage: failure.stage,
-                message: LauncherError.io(failure.message).userMessage,
-                hasLog: sessionLogsEnabled && launchLogURLs[id] != nil, unverifiedBuild: failure.unverifiedBuild), id: id)
+                message: LaunchFailureInfo.safeMessage(for: failure),
+                hasLog: sessionLogsEnabled && launchLogURLs[id] != nil, unverifiedBuild: failure.unverifiedBuild,
+                cause: failure.cause, diagnosis: failure.diagnosis, hostsFileRedirects: failure.hostsFileRedirects), id: id)
             _ = await refreshLaunchSession(id)
         }
+    }
+
+    func clearLaunchFailure(_ id: String) {
+        launchFailures[id] = nil
+        if case .failed = launchStates[id] { launchStates[id] = nil }
     }
 
     private func recordLaunchFailure(_ failure: LaunchFailureInfo, id: String) {
@@ -249,7 +377,7 @@ import RuntimeManager
     }
     var liveSessionGameName: String? {
         guard let id = liveLaunchGames.sorted().first else { return nil }
-        return LauncherGame.all.first { $0.id == id }?.name
+        return LauncherGame.all.first { $0.id == id }.map(editionDisplayName)
     }
 
     func openLaunchLog(_ id: String) {

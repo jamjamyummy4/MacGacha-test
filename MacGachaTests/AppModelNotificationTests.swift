@@ -70,6 +70,32 @@ struct AppModelNotificationTests {
         #expect(center.delivered.count == 1)
     }
 
+    @Test func petitPlanetNotificationsIdentifyBothRegions() async throws {
+        let center = TestGameNotificationCenter()
+        let model = try fixture(center)
+        for id in ["petit-planet", "petit-planet-cn"] {
+            model.notify(.updateFinished, gameID: id)
+            await model.notificationTask?.value
+        }
+        #expect(center.delivered.map(\.gameID) == ["petit-planet", "petit-planet-cn"])
+        #expect(center.delivered.first?.body.contains(String(localized: "Global")) == true)
+        #expect(center.delivered.last?.body.contains(String(localized: "Mainland China")) == true)
+        center.onResponse?("petit-planet-cn")
+        #expect(model.notificationSelection?.gameID == "petit-planet-cn")
+    }
+
+    @Test func honkaiNotificationsNameAndSelectTheSpecificServer() async throws {
+        let center = TestGameNotificationCenter()
+        let model = try fixture(center)
+        model.notify(.installFinished, gameID: "hi3-jp")
+        await model.notificationTask?.value
+        #expect(center.delivered.first?.body.contains("JP Server") == true)
+        center.onResponse?("hi3-jp")
+        #expect(model.selectedHonkaiServer == .japan)
+        #expect(model.notificationSelection?.gameID == "hi3-jp")
+        #expect(model.launcherGame(for: "hi3-jp").id == "hi3-jp")
+    }
+
     @Test func permissionSuspensionRechecksActivityAndSwitch() async throws {
         for disable in [false, true] {
             let center = TestGameNotificationCenter(), activity = NotificationTestActivity()

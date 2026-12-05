@@ -31,6 +31,25 @@ extension AppModel {
                 preview.preDownloads[game.id] = overlay
             }
             model = preview
+        } else if let name, ["sandboxUpdating", "sandboxFailed"].contains(name), let first = games.first {
+            // Background Miliastra Sandbox update beside Play, or its quiet failure line.
+            let installed = GameState(status: .installed(tag: "7.2.0"))
+            var updating = GameState(status: .installed(tag: "7.2.0"), activity: .working(.staging, fraction: 0.42,
+                bytesPerSecond: 31_000_000, downloaded: 213_800_000, total: 508_949_016))
+            updating.isAutomaticSandboxUpdate = true
+            updating.sandboxPhase = .downloading
+            let preview = preview(logLines: [], games: Dictionary(uniqueKeysWithValues: games.map {
+                ($0.id, $0.id == first.id && name == "sandboxUpdating" ? updating : installed)
+            }), region: region)
+            preview.debugLaunchRuntimesReady = true
+            if name == "sandboxUpdating" {
+                preview.gameOperation = GameOperationToken(id: first.id, generation: UUID(), isSandbox: true,
+                    automaticSandboxVersion: "7.2.0.49085326")
+                preview.setGameState(first.id, updating)
+            }
+            preview.sandboxStates[first.id] = .outdated(installed: "7.1.0.48000000", available: "7.2.0.49085326", size: 508_949_016)
+            if name == "sandboxFailed" { preview.sandboxFailures[first.id] = .transport("") }
+            model = preview
         } else if name == "moving", let first = games.first {
             // Copying to another drive: the move owns the operation slot, so the footer shows its phase and Cancel.
             let copying = GameState(status: .installed(tag: "7.1.0"), activity: .working(.staging, fraction: 0.42, bytesPerSecond: nil))
@@ -42,13 +61,22 @@ extension AppModel {
             model = preview(logLines: [], games: Dictionary(uniqueKeysWithValues: games.map { ($0.id, state) }), region: region)
         } else if let name, name.hasPrefix("busy") {
             let requested = name == "busy" ? nil : GameDefinition.find(String(name.dropFirst(5)))
-            let busy = GameDefinition.inRegion(region).first { $0.family == (requested?.family ?? .genshin) }!.id
+            let busy = GameDefinition.inRegion(region).first { $0.family == requested?.family }?.id ?? games[0].id
             let downloading = GameState(status: .notInstalled, activity: .working(.staging, fraction: 0.12,
                 bytesPerSecond: 215_500_000, downloaded: 18_100_000_000, total: 146_480_000_000))
             model = preview(rows: [], logLines: [], games: Dictionary(uniqueKeysWithValues: games.map {
                 ($0.id, $0.id == busy ? downloading : GameState(status: .notInstalled))
             }), region: region)
             model?.gameOperation = GameOperationToken(id: busy, generation: UUID())
+            // `-MacGachaDebugAfterCurrent genshin,starrail` queues those editions behind the busy one, in memory.
+            if let queued = defaults.string(forKey: "MacGachaDebugAfterCurrent"), let preview = model {
+                Task {
+                    for id in queued.split(separator: ",").map(String.init) where id != busy {
+                        try? await preview.queueInstallAfterCurrent(id, voices: [], at: URL(fileURLWithPath: "/tmp/MacGacha-debug"),
+                            approved: true)
+                    }
+                }
+            }
         } else if let name, name.hasPrefix("dependencies") {
             let scenario = defaults.string(forKey: "MacGachaDebugAutoUpdate")
             // The consent case is about the footer, so every game is installed and idle.
@@ -60,7 +88,10 @@ extension AppModel {
             if scenario == "consent" { preview.runtimeUpdatesAwaitingConsent = Set(games.map(\.id)) }
             Task { await preview.loadDebugDependencies(installing: name == "dependenciesInstalling", autoUpdate: scenario) }
             model = preview
-        } else { model = debugLaunchPreview(state: name, recoveryNotice: notice, region: region) }
+        } else {
+            model = debugLaunchPreview(state: name, recoveryNotice: notice, region: region,
+                hostsNote: defaults.bool(forKey: "MacGachaDebugHostsNote"))
+        }
         if notice, let recovery = debugRecoveryNotice(in: region) { model?.recoveryNotices = [recovery] }
         if let contents = defaults.string(forKey: "MacGachaDebugHUD").flatMap(MetalHUDContents.init(rawValue:)), let model {
             // Inert in-memory HUD settings for screenshots of the settings sheet.
@@ -198,29 +229,79 @@ extension AppModel {
     }
 
     /// Inert screenshot data: no launch, filesystem mutation or recovery is run.
-    static func debugLaunchPreview(state name: String?, recoveryNotice: Bool, region: Region = .global) -> AppModel? {
+    static func debugLaunchPreview(state name: String?, recoveryNotice: Bool, region: Region = .global, hostsNote: Bool = false) -> AppModel? {
+        let redirects = HostsFileRedirects(entries: [
+            .init(host: "globaldp-prod-cn01.juequling.com", address: "0.0.0.0"),
+            .init(host: "log-upload.mihoyo.com", address: "::")
+        ], totalCount: 2)
         let state: LaunchUIState?
         switch name {
         case "playing": state = .running
         case "launching": state = .starting(.prepare)
         case "launchFailed": state = .failed(LaunchFailureInfo(stage: .watch,
             message: String(localized: "The game closed during startup."), hasLog: true, unverifiedBuild: false))
+        case "launchOffline": state = .failed(LaunchFailureInfo(stage: .watch,
+            message: String(localized: "The game closed during startup."), hasLog: true, unverifiedBuild: false, cause: .antiCheatOffline))
+        case "launchHostsBlocked": state = .failed(LaunchFailureInfo(stage: .watch,
+            message: String(localized: "The game closed during startup."), hasLog: true, unverifiedBuild: false,
+            cause: .hostsFileRedirect, diagnosis: LaunchDiagnosis(reason: .network, previous: nil, attempted: nil),
+            hostsFileRedirects: redirects))
+        case "launchDiagnosed": state = .failed(LaunchFailureInfo(stage: .watch,
+            message: String(localized: "The game closed during startup."), hasLog: true, unverifiedBuild: false,
+            diagnosis: debugLaunchDiagnosis()))
         case "recoveryNeeded": state = .recoveryNeeded(String(localized: "MacGacha is putting the game's files back. You can play when it's done."))
         default: state = nil
         }
         // `ready` is an idle installed game with every runtime present, so the footer shows Play.
         guard state != nil || recoveryNotice || name == "ready" else { return nil }
         let model = AppModel.preview(logLines: [], games: Dictionary(uniqueKeysWithValues:
-            LauncherGame.games(in: region).map { ($0.id, GameState(status: .installed(tag: "1.0"))) }), region: region)
+            LauncherGame.games(in: region).map { ($0.id, GameState(status: .installed(tag: debugVersion($0.id)))) }), region: region)
         model.debugLaunchRuntimesReady = true
         for game in LauncherGame.games(in: region) {
             model.launchStates[game.id] = state
+            if name == "launchHostsBlocked" || (name == "playing" && hostsNote) {
+                model.launchHostsFileRedirects[game.id] = redirects
+            }
         }
         let owner = LauncherGame.games(in: region)[1].id
         if ["playing", "launching", "recoveryNeeded"].contains(name) { model.launchSlotOwner = owner }
         if name == "playing" || name == "launching" { model.liveLaunchGames.insert(owner) }
         if recoveryNotice, let notice = debugRecoveryNotice(in: region) { model.recoveryNotices = [notice] }
         return model
+    }
+
+    /// Current game versions, so screenshots show believable version capsules.
+    private static func debugVersion(_ id: String) -> String {
+        if id.hasPrefix("genshin") { return "7.2.0" }
+        if id.hasPrefix("starrail") { return "4.7.0" }
+        if id.hasPrefix("zzz") { return "3.4.0" }
+        if id == "hi3-cn" { return "9.2.0" }
+        if HonkaiImpactServer(rawValue: id) != nil { return "9.1.0" }
+        return "1.0.0"
+    }
+
+    /// A failed attempt after a runtime and backend switch, compared with a good D3DMetal session.
+    private static func debugLaunchDiagnosis() -> LaunchDiagnosis? {
+        guard let digest = try? Digest(algorithm: .sha256, hex: String(repeating: "a", count: 64)),
+            let newDigest = try? Digest(algorithm: .sha256, hex: String(repeating: "b", count: 64)) else { return nil }
+        var settings = LaunchSettings.defaults(for: "genshin")
+        settings.backend = .d3dmetal
+        let previous = LaunchConfiguration(gameBuild: "7.1.0", bundleID: "d3dmetal-wine11.20mg1.0-gptk4.0b3",
+            runtimeProfileID: "d3dmetal-wine11.20mg1.0-gptk4.0b3", runtimeDigest: digest,
+            componentIDs: ["wine-11.20-macgacha-1.0", "d3dmetal-4.0b3"], compatibilityComponentIDs: [:], recipeVersion: 1,
+            settings: settings, gameModeEnabled: true)
+        settings.backend = .dxmt
+        let attempted = LaunchConfiguration(gameBuild: "7.2.0", bundleID: "dxmt-wine11.22mg1.0-dxmt0.80",
+            runtimeProfileID: "dxmt-wine11.22mg1.0-dxmt0.80", runtimeDigest: newDigest,
+            componentIDs: ["wine-11.22-macgacha-1.0", "dxmt-0.80"], compatibilityComponentIDs: [:], recipeVersion: 1,
+            settings: settings, gameModeEnabled: true)
+        guard let configuration = try? JSONEncoder().encode(previous),
+            let wrapped = try? JSONSerialization.jsonObject(with: configuration) else { return nil }
+        let object: [String: Any] = ["sessionID": "C2579465-61CA-4445-8C35-F00FF1395516",
+            "endedAt": Date(timeIntervalSinceReferenceDate: 816_000_000).timeIntervalSinceReferenceDate, "configuration": wrapped]
+        guard let data = try? JSONSerialization.data(withJSONObject: object),
+            let successful = try? JSONDecoder().decode(SuccessfulLaunch.self, from: data) else { return nil }
+        return LaunchDiagnosis(reason: .unknown, previous: successful, attempted: attempted, retryID: UUID())
     }
 
     private static func debugRecoveryNotice(in region: Region) -> RecoveryNotice? {
