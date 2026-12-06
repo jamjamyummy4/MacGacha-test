@@ -1,6 +1,6 @@
 # MacGacha XXMI — Star Rail and ZZZ mods on Apple Silicon
 
-> 🧪 **XXMI fork of [MacGacha](https://github.com/deruta74/MacGacha).** This fork adds 3DMigoto/XXMI mod support for **Honkai: Star Rail** and **Zenless Zone Zero** on top of upstream MacGacha. Fork builds are published separately: see [fork releases](https://github.com/notsonata/MacGacha-xxmi/releases/latest). The latest fork release, `v0.3.2-xxmi.1`, is based on upstream 0.3.2. The source on `main` already integrates upstream 0.4.3 but is not part of a published fork release yet.
+> 🧪 **XXMI fork of [MacGacha](https://github.com/deruta74/MacGacha).** This fork adds 3DMigoto/XXMI mod support for **Honkai: Star Rail** and **Zenless Zone Zero** on top of upstream MacGacha. Fork builds are published separately: see [fork releases](https://github.com/notsonata/MacGacha-xxmi/releases/latest). The latest fork release, `v0.4.3-xxmi.1`, is based on upstream 0.4.3.
 
 MacGacha is a native macOS launcher for HoYoverse games on Apple Silicon. It installs, updates and verifies games from HoYoverse's official servers, manages the Wine, DXMT and D3DMetal runtimes, and starts each game with one click. This fork builds on that to load character and UI mods into the game. You don't need XXMI Launcher or a Windows machine.
 
@@ -61,7 +61,7 @@ Mod injection is off by default. Read [Is it safe?](#is-it-safe) before you enab
 
 | Component | Version |
 |---|---|
-| MacGacha (upstream base of this release) | 0.3.2 |
+| MacGacha (upstream base of this release) | 0.4.3 |
 | XXMI Libraries (3DMigoto core) | 1.2.3 |
 | SRMI package for Star Rail | 2.4.3 (`2.4.3-macgacha.4`) |
 | ZZMI package for ZZZ | 1.5.2 (`1.5.2-macgacha.2`) |
@@ -94,7 +94,7 @@ This only changes MacGacha itself, not any system setting.
 
 ## Everything else from upstream MacGacha
 
-This fork tracks upstream releases. Highlights in the current release's base (0.3.2):
+This fork tracks upstream releases. Highlights in the current release's base (0.4.3):
 
 - **Installs, updates, verification and repair** from HoYoverse's official servers, with resumable, hash-checked downloads, voice packs, pre-downloads and a download speed limit.
 - **One-click Play and Set Up.** MacGacha prepares the Wine prefix, the runtimes and the anti-cheat workaround, starts the game and restores everything when it closes, including after a crash.
@@ -103,8 +103,10 @@ This fork tracks upstream releases. Highlights in the current release's base (0.
 - **Per-game settings:** frame limit, display, Retina mode, Metal HUD, DirectX 12 for ZZZ, Star Rail at 120 FPS, and **Reset Wine Prefix**.
 - **Play time**, **notifications**, **Open Screenshots**, starting a game from the Dock, opt-in **wish history export** (UIGF), Game Mode, and surround sound with Spatial Audio.
 - **14 interface languages** and the Mainland China editions (beta). Mod support is Global only.
+- **Honkai Impact 3rd** on five Global servers and in Mainland China, **Petit Planet**, and **Miliastra Sandbox** for Genshin Impact. These games never load mods.
+- A **download queue** with Install Later and Install/Update After Current, downloads while playing, **game shortcuts**, **Launch Details** with a one-time retry of the last working setup, and a warning when `/etc/hosts` redirects game servers.
 
-The source on `main` already includes upstream 0.4.3, which adds Honkai Impact 3rd, Petit Planet and Miliastra Sandbox support, a download queue, game shortcuts, launch history and a warning when `/etc/hosts` redirects game servers. These are not in the published fork release yet. See the [upstream README](https://github.com/deruta74/MacGacha#readme) and [upstream roadmap](https://github.com/deruta74/MacGacha/blob/main/ROADMAP.md) for details and performance measurements.
+These upstream features haven't been tested together with mods. See the [upstream README](https://github.com/deruta74/MacGacha#readme) and [upstream roadmap](https://github.com/deruta74/MacGacha/blob/main/ROADMAP.md) for details and performance measurements.
 
 ## Feedback
 
