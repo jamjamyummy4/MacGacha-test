@@ -3,9 +3,12 @@
 import ModSupport
 import SwiftUI
 
-/// A read-only look at what may be wrong with the enabled mods: files they
-/// name that are missing, empty buffers, mods that replace the same parts,
-/// 3DMigoto's warnings from the last game, and MacGacha's own recent problems.
+/// A read-only look at what may be wrong with the enabled mods. Each kind of
+/// finding has its own page in the sidebar, with its count, one explanation at
+/// the top and the affected mods below: mods that replace the same parts,
+/// files they name that are missing, empty buffers, files left out of launches,
+/// slow mods, parts kept hidden, 3DMigoto's warnings from the last game, and
+/// MacGacha's own recent problems.
 struct ModCheckSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +18,39 @@ struct ModCheckSheet: View {
     @State private var problems: [String] = []
     @State private var checking = false
     @State private var showsOtherLines = false
+    @State private var page: Page? = .summary
+
+    enum Page: Hashable, CaseIterable {
+        case summary, duplicates, missing, empty, leftOut, slow, hidden, warnings, macGacha
+
+        var title: String {
+            switch self {
+            case .summary: String(localized: "Summary")
+            case .duplicates: String(localized: "Duplicate Parts")
+            case .missing: String(localized: "Missing files")
+            case .empty: String(localized: "Empty Buffers")
+            case .leftOut: String(localized: "Left out when launching")
+            case .slow: String(localized: "Slow Mods")
+            case .hidden: String(localized: "Hidden Parts")
+            case .warnings: String(localized: "In-Game Warnings")
+            case .macGacha: String(localized: "MacGacha")
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .summary: "checklist"
+            case .duplicates: "square.on.square"
+            case .missing: "questionmark.folder"
+            case .empty: "doc"
+            case .leftOut: "minus.circle"
+            case .slow: "gauge.with.dots.needle.bottom.50percent"
+            case .hidden: "eye.slash"
+            case .warnings: "exclamationmark.bubble"
+            case .macGacha: "macwindow"
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,22 +65,26 @@ struct ModCheckSheet: View {
             }
             .padding(16)
             Divider()
-            Form {
-                if let failure {
-                    Label(failure, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.secondary)
+            HStack(spacing: 0) {
+                List(Page.allCases, id: \.self, selection: $page) { item in
+                    Label(item.title, systemImage: item.symbol)
+                        .badge(count(item))
                 }
-                if let report {
-                    summarySection(report)
-                    conflictsSection(report)
-                    modsSection(report)
-                    engineSection(report.engineLog)
+                .listStyle(.sidebar)
+                .frame(width: 220)
+                Divider()
+                Form {
+                    if let failure {
+                        Label(failure, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    content(page ?? .summary)
                 }
-                macGachaSection
+                .formStyle(.grouped)
+                .frame(maxWidth: .infinity)
             }
-            .formStyle(.grouped)
         }
-        .frame(minWidth: 640, idealWidth: 720, minHeight: 520, idealHeight: 640)
+        .frame(minWidth: 820, idealWidth: 900, minHeight: 540, idealHeight: 660)
         .task { await run() }
     }
 
@@ -58,88 +98,187 @@ struct ModCheckSheet: View {
         checking = false
     }
 
-    // MARK: - Sections
+    // MARK: - Counts
 
-    private func summarySection(_ report: ModCheckReport) -> some View {
-        Section {
-            if report.mods.isEmpty, report.conflicts.isEmpty, report.unreadable.isEmpty {
-                Label("No problems found in \(report.checkedMods) enabled mods.",
-                    systemImage: "checkmark.circle")
-            } else {
-                Text("Checked \(report.checkedMods) enabled mods. Nothing here stops the game from starting; it explains what may look wrong in game.",
-                    comment: "Mod check summary; the argument is a count")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(report.unreadable) { mod in
-                LabeledContent(mod.name) {
-                    Text("Couldn't be read").foregroundStyle(.secondary)
-                }
-                .help(mod.reason)
-            }
+    private var mods: [ModSessionReport.Mod] { report?.mods ?? [] }
+    private var knownWarnings: [ModEngineWarning] {
+        report?.engineLog?.warnings.filter { $0.kind != .other } ?? []
+    }
+
+    private func count(_ page: Page) -> Int {
+        switch page {
+        case .summary: 0
+        case .duplicates: report?.conflicts.count ?? 0
+        case .missing: mods.filter { !$0.missingFiles.isEmpty }.count
+        case .empty: mods.filter { !$0.emptyBuffers.isEmpty }.count
+        case .leftOut: mods.filter { !$0.leftOut.isEmpty }.count
+        case .slow: mods.filter { $0.globalTriggers > 0 }.count
+        case .hidden: mods.filter { $0.hiddenNullIndexBuffers > 0 }.count
+        case .warnings: knownWarnings.count
+        case .macGacha: problems.count + (model.modSupportError(for: gameID) == nil ? 0 : 1)
+        }
+    }
+
+    // MARK: - Pages
+
+    @ViewBuilder
+    private func content(_ page: Page) -> some View {
+        switch page {
+        case .summary: summaryPage
+        case .duplicates: duplicatesPage
+        case .missing:
+            filesPage(intro: String(localized: "The mod names these files, but they aren't in its folder. A part that needs one may be missing in game; index buffers are hidden instead of drawn broken."),
+                rows: mods.map { ($0.name, $0.missingFiles) })
+        case .empty:
+            filesPage(intro: String(localized: "These have no data, so 3DMigoto shows an orange warning when it uses them. The part or message they describe simply isn't in this version of the mod. Harmless."),
+                rows: mods.map { ($0.name, $0.emptyBuffers) })
+        case .leftOut:
+            filesPage(intro: String(localized: "MacGacha leaves these out of each launch's copy of the mod, as the XXMI Launcher's mod optimizer does: they would load a second d3dx.ini or a library twice. Your library isn't changed."),
+                rows: mods.map { ($0.name, $0.leftOut.map(leftOutText)) })
+        case .slow: slowPage
+        case .hidden: hiddenPage
+        case .warnings: warningsPage
+        case .macGacha: macGachaPage
         }
     }
 
     @ViewBuilder
-    private func conflictsSection(_ report: ModCheckReport) -> some View {
-        if !report.conflicts.isEmpty {
+    private var summaryPage: some View {
+        if let report {
             Section {
-                ForEach(report.conflicts.prefix(50)) { conflict in
-                    LabeledContent {
-                        Text("\(conflict.shared) shared",
-                            comment: "How many parts two or more mods both replace; the argument is a count")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    } label: {
-                        Text(conflict.mods.joined(separator: " · "))
+                if report.mods.isEmpty, report.conflicts.isEmpty, report.unreadable.isEmpty {
+                    Label("No problems found in \(report.checkedMods) enabled mods.",
+                        systemImage: "checkmark.circle")
+                } else {
+                    Text("Checked \(report.checkedMods) enabled mods. Nothing here stops the game from starting; it explains what may look wrong in game.",
+                        comment: "Mod check summary; the argument is a count")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(report.unreadable) { mod in
+                    LabeledContent(mod.name) {
+                        Text("Couldn't be read").foregroundStyle(.secondary)
                     }
+                    .help(mod.reason)
                 }
-            } header: {
-                Text("Mods That Replace the Same Parts")
-            } footer: {
-                Text("3DMigoto uses only one mod for each part, so the other one may look like it isn't working. Turn off the one you don't want. Mods that are meant to be used together can share parts on purpose.")
             }
-        }
-    }
-
-    @ViewBuilder
-    private func modsSection(_ report: ModCheckReport) -> some View {
-        if !report.mods.isEmpty {
             Section {
-                ForEach(report.mods, id: \.id) { mod in
-                    DisclosureGroup {
-                        problemList(mod.missingFiles,
-                            title: String(localized: "Missing files"),
-                            note: String(localized: "The mod names these files, but they aren't in its folder. A part that needs one may be missing in game; index buffers are hidden instead of drawn broken."))
-                        problemList(mod.emptyBuffers,
-                            title: String(localized: "Empty in the mod as shipped"),
-                            note: String(localized: "These have no data, so 3DMigoto shows an orange warning when it uses them. The part or message they describe simply isn't in this version of the mod. Harmless."))
-                        problemList(mod.leftOut.map(leftOutText),
-                            title: String(localized: "Left out when launching"),
-                            note: String(localized: "MacGacha leaves these out of each launch's copy of the mod, as the XXMI Launcher's mod optimizer does: they would load a second d3dx.ini or a library twice. Your library isn't changed."))
-                        if mod.globalTriggers > 0 {
-                            Label {
-                                Text("\(mod.globalTriggers) texture checks run for every shader the game draws, which costs FPS. The XXMI Launcher flags mods like this; turn this one off if the game feels slow.",
-                                    comment: "Mod check detail; the argument is a count")
-                                    .fixedSize(horizontal: false, vertical: true)
-                            } icon: {
-                                Image(systemName: "gauge.with.dots.needle.bottom.50percent")
-                                    .foregroundStyle(.orange)
+                ForEach(Page.allCases.filter { $0 != .summary }, id: \.self) { item in
+                    Button { page = item } label: {
+                        LabeledContent {
+                            if count(item) == 0 {
+                                Image(systemName: "checkmark").foregroundStyle(.secondary)
+                            } else {
+                                Text(count(item), format: .number).monospacedDigit()
                             }
-                            .font(.caption)
+                        } label: {
+                            Label(item.title, systemImage: item.symbol)
                         }
-                        if mod.hiddenNullIndexBuffers > 0 {
-                            Text("\(mod.hiddenNullIndexBuffers) parts hidden with ib = null are kept hidden on D3DMetal.",
-                                comment: "Mod check detail; the argument is a count")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    } label: {
-                        Text(mod.name)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
-            } header: {
-                Text("Mods")
+            }
+        } else if checking {
+            ProgressView().frame(maxWidth: .infinity)
+        }
+    }
+
+    private func intro(_ text: String) -> some View {
+        Section {
+            Text(text)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var nothingHere: some View {
+        Section {
+            Label("Nothing here.", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var duplicatesPage: some View {
+        intro(String(localized: "3DMigoto uses only one mod for each part, so the other one may look like it isn't working. Turn off the one you don't want. Mods that are meant to be used together can share parts on purpose."))
+        if let conflicts = report?.conflicts, !conflicts.isEmpty {
+            ForEach(conflicts.prefix(50)) { conflict in
+                Section {
+                    ForEach(conflict.mods, id: \.self) { name in
+                        Label(name, systemImage: "shippingbox")
+                    }
+                } header: {
+                    Text("\(conflict.shared) shared",
+                        comment: "How many parts two or more mods both replace; the argument is a count")
+                        .monospacedDigit()
+                }
+            }
+        } else {
+            nothingHere
+        }
+    }
+
+    @ViewBuilder
+    private func filesPage(intro text: String, rows: [(String, [String])]) -> some View {
+        intro(text)
+        let affected = rows.filter { !$0.1.isEmpty }
+        if affected.isEmpty {
+            nothingHere
+        } else {
+            ForEach(Array(affected.enumerated()), id: \.offset) { _, row in
+                Section {
+                    ForEach(row.1, id: \.self) { item in
+                        Text(item)
+                            .font(.system(.caption, design: .monospaced))
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } header: {
+                    Text(row.0)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var slowPage: some View {
+        let affected = mods.filter { $0.globalTriggers > 0 }
+        if affected.isEmpty {
+            nothingHere
+        } else {
+            Section {
+                ForEach(affected, id: \.id) { mod in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(mod.name).font(.callout.weight(.semibold))
+                        Text("\(mod.globalTriggers) texture checks run for every shader the game draws, which costs FPS. The XXMI Launcher flags mods like this; turn this one off if the game feels slow.",
+                            comment: "Mod check detail; the argument is a count")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var hiddenPage: some View {
+        let affected = mods.filter { $0.hiddenNullIndexBuffers > 0 }
+        if affected.isEmpty {
+            nothingHere
+        } else {
+            Section {
+                ForEach(affected, id: \.id) { mod in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(mod.name).font(.callout.weight(.semibold))
+                        Text("\(mod.hiddenNullIndexBuffers) parts hidden with ib = null are kept hidden on D3DMetal.",
+                            comment: "Mod check detail; the argument is a count")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
             }
         }
     }
@@ -155,41 +294,14 @@ struct ModCheckSheet: View {
         return item.path + " — " + reason
     }
 
-    private func problemList(_ items: [String], title: String, note: String) -> some View {
-        Group {
-            if !items.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.callout.weight(.semibold))
-                    Text(note).font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ForEach(items, id: \.self) { item in
-                        Text(item).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-        }
-    }
-
     @ViewBuilder
-    private func engineSection(_ log: ModEngineLog?) -> some View {
+    private var warningsPage: some View {
+        let log = report?.engineLog
         Section {
+            Text("These are the orange messages shown in game, grouped by kind. Muting warnings hides them in game; they're still listed here.")
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if let log {
-                let known = log.warnings.filter { $0.kind != .other }
-                let other = log.warnings.filter { $0.kind == .other }
-                if known.isEmpty && other.isEmpty {
-                    Text("No warnings.").foregroundStyle(.secondary)
-                }
-                ForEach(known) { warning in
-                    EngineWarningRow(warning: warning)
-                }
-                if !other.isEmpty {
-                    DisclosureGroup(isExpanded: $showsOtherLines) {
-                        ForEach(other) { warning in EngineWarningRow(warning: warning) }
-                    } label: {
-                        Text("Other lines (\(other.count))", comment: "Expandable list of other log lines; the argument is a count")
-                    }
-                }
                 if log.truncated {
                     Text("Only the first lines are shown. Open the log to see all of it.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -210,12 +322,47 @@ struct ModCheckSheet: View {
             } else {
                 Text("3DMigoto Warnings from the Last Game")
             }
-        } footer: {
-            Text("These are the orange messages shown in game. Muting warnings in Advanced hides them in game; they're still listed here.")
+        }
+        if let log {
+            if log.warnings.isEmpty {
+                Section { Text("No warnings.").foregroundStyle(.secondary) }
+            }
+            warningGroup(log.warnings.filter { $0.kind == .conflict },
+                title: String(localized: "Duplicate Parts"),
+                explanation: String(localized: "Two mods replace the same part and only one is used. Turn one off, or ignore this if they're meant to go together."))
+            warningGroup(log.warnings.filter { $0.kind == .missingReference },
+                title: String(localized: "Missing References"),
+                explanation: String(localized: "The mod uses something from another mod or helper that isn't loaded, often a credits or toggle-help add-on. Usually harmless; install the helper from the mod's download page to fix it."))
+            warningGroup(log.warnings.filter { $0.kind == .resourceFailed },
+                title: String(localized: "Resources That Failed to Load"),
+                explanation: String(localized: "Usually a buffer the mod shipped empty. That part or message is missing from the mod itself; harmless."))
+            let other = log.warnings.filter { $0.kind == .other }
+            if !other.isEmpty {
+                Section {
+                    DisclosureGroup(isExpanded: $showsOtherLines) {
+                        ForEach(other) { warning in EngineWarningRow(warning: warning) }
+                    } label: {
+                        Text("Other lines (\(other.count))", comment: "Expandable list of other log lines; the argument is a count")
+                    }
+                }
+            }
         }
     }
 
-    private var macGachaSection: some View {
+    @ViewBuilder
+    private func warningGroup(_ warnings: [ModEngineWarning], title: String, explanation: String) -> some View {
+        if !warnings.isEmpty {
+            Section {
+                ForEach(warnings) { warning in EngineWarningRow(warning: warning) }
+            } header: {
+                Text(title)
+            } footer: {
+                Text(explanation)
+            }
+        }
+    }
+
+    private var macGachaPage: some View {
         Section {
             if let error = model.modSupportError(for: gameID) {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -268,24 +415,7 @@ private struct EngineWarningRow: View {
                 .font(.system(.caption, design: .monospaced))
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-            if let explanation {
-                Text(explanation).font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .padding(.vertical, 2)
-    }
-
-    private var explanation: String? {
-        switch warning.kind {
-        case .resourceFailed:
-            String(localized: "Usually a buffer the mod shipped empty. That part or message is missing from the mod itself; harmless.")
-        case .missingReference:
-            String(localized: "The mod uses something from another mod or helper that isn't loaded, often a credits or toggle-help add-on. Usually harmless; install the helper from the mod's download page to fix it.")
-        case .conflict:
-            String(localized: "Two mods replace the same part and only one is used. Turn one off, or ignore this if they're meant to go together.")
-        case .other:
-            nil
-        }
     }
 }
