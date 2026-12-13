@@ -457,7 +457,7 @@ public actor ModSupportStore {
                 guard gameID == profile.gameID else {
                     throw LauncherError.io("Mod injection supports this game only through its own profile")
                 }
-                guard runtimeBundleID == ModSupportConstants.runtimeBundleID else {
+                guard ModSupportConstants.isSupportedRuntime(runtimeBundleID) else {
                     throw LauncherError.io("Mod injection is unavailable for this runtime")
                 }
                 // ZZZ uses DirectX 12 by default; injection is only established
@@ -472,7 +472,8 @@ public actor ModSupportStore {
                     fs: fs, state: state, strict: true),
                     manifest.version == version,
                     manifest.gameID == profile.gameID, profile.accepts(packageID: manifest.id),
-                    manifest.supportedRuntimeBundleIDs.contains(runtimeBundleID) else {
+                    ModSupportConstants.package(supporting: manifest.supportedRuntimeBundleIDs,
+                        allows: runtimeBundleID) else {
                     throw LauncherError.io("The installed mod package is incompatible")
                 }
                 // An older app (for example after a downgrade) never runs a package

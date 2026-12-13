@@ -29824,6 +29824,88 @@
         }
       }
     },
+    "Mods on DXMT are experimental. If a mod looks wrong or the game doesn't start, set Graphics to D3DMetal in Game Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods unter DXMT sind experimentell. Wenn ein Mod falsch aussieht oder das Spiel nicht startet, stelle in den Spieleinstellungen „Grafik“ auf D3DMetal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mods con DXMT son experimentales. Si un mod se ve mal o el juego no se inicia, pon Gráficos en D3DMetal en los ajustes del juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mods sous DXMT sont expérimentaux. Si un mod s’affiche mal ou si le jeu ne démarre pas, réglez Graphismes sur D3DMetal dans les paramètres du jeu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod di DXMT masih eksperimental. Jika mod tampak salah atau game tidak dimulai, setel Grafis ke D3DMetal di Pengaturan Game."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DXMTでのMODは試験的です。MODの表示がおかしい場合やゲームが起動しない場合は、ゲーム設定で「グラフィックス」をD3DMetalにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DXMT에서의 모드는 실험적입니다. 모드가 이상하게 보이거나 게임이 시작되지 않으면 게임 설정에서 그래픽을 D3DMetal로 설정하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods no DXMT são experimentais. Se um mod parecer errado ou o jogo não iniciar, defina Gráficos como D3DMetal nos ajustes do jogo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моды на DXMT экспериментальные. Если мод выглядит неправильно или игра не запускается, выберите D3DMetal в пункте «Графика» в настройках игры."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดบน DXMT ยังเป็นแบบทดลอง หากม็อดแสดงผลผิดหรือเกมไม่เริ่ม ให้ตั้งค่ากราฟิกเป็น D3DMetal ในการตั้งค่าเกม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моди на DXMT експериментальні. Якщо мод виглядає неправильно або гра не запускається, виберіть D3DMetal у пункті «Графіка» в налаштуваннях гри."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod trên DXMT đang thử nghiệm. Nếu mod hiển thị sai hoặc game không khởi động, hãy đặt Đồ Họa thành D3DMetal trong Thiết Lập Game."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DXMT 上的模组为实验性功能。如果模组显示异常或游戏无法启动，请在游戏设置中将“图形”设为 D3DMetal。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DXMT 上的模組為實驗性功能。如果模組顯示異常或遊戲無法啟動，請在遊戲設定中將「圖形」設為 D3DMetal。"
+          }
+        }
+      }
+    },
     "Mods That Replace the Same Parts" : {
       "localizations" : {
         "de" : {
@@ -29988,88 +30070,6 @@
         }
       }
     },
-    "Mods work only with D3DMetal on Wine 11.20 with D3DMetal 4.0b3. Newer recommended Wine versions are not verified for mods, so the game will not start with injection on. Choose that version in Dependencies, or turn injection off." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mods funktionieren nur mit D3DMetal unter Wine 11.20 mit D3DMetal 4.0b3. Neuere empfohlene Wine-Versionen sind für Mods nicht geprüft, daher startet das Spiel nicht, solange die Injektion an ist. Wähle diese Version unter „Abhängigkeiten“ oder schalte die Injektion aus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los mods solo funcionan con D3DMetal en Wine 11.20 con D3DMetal 4.0b3. Las versiones de Wine recomendadas más recientes no están verificadas para mods, así que el juego no se iniciará con la inyección activada. Elige esa versión en Dependencias o desactiva la inyección."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les mods ne fonctionnent qu’avec D3DMetal sur Wine 11.20 avec D3DMetal 4.0b3. Les versions de Wine recommandées plus récentes ne sont pas vérifiées pour les mods : le jeu ne démarrera pas avec l’injection activée. Choisissez cette version dans Dépendances ou désactivez l’injection."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mod hanya berfungsi dengan D3DMetal di Wine 11.20 dengan D3DMetal 4.0b3. Versi Wine rekomendasi yang lebih baru belum diverifikasi untuk mod, jadi game tidak akan dimulai saat injeksi aktif. Pilih versi tersebut di Dependensi, atau matikan injeksi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MODは、Wine 11.20とD3DMetal 4.0b3のD3DMetalでのみ動作します。より新しい推奨Wineバージョンは MOD での動作が検証されていないため、インジェクションがオンの間はゲームが起動しません。「依存関係」でそのバージョンを選ぶか、インジェクションをオフにしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모드는 Wine 11.20 및 D3DMetal 4.0b3의 D3DMetal에서만 작동합니다. 더 새로운 권장 Wine 버전은 모드용으로 검증되지 않았으므로 주입이 켜져 있으면 게임이 시작되지 않습니다. 종속 항목에서 해당 버전을 선택하거나 주입을 끄십시오."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os mods só funcionam com D3DMetal no Wine 11.20 com D3DMetal 4.0b3. Versões recomendadas mais recentes do Wine não foram verificadas para mods, então o jogo não iniciará com a injeção ativada. Escolha essa versão em Dependências ou desative a injeção."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Моды работают только с D3DMetal на Wine 11.20 с D3DMetal 4.0b3. Более новые рекомендуемые версии Wine не проверены для модов, поэтому при включённом внедрении игра не запустится. Выберите эту версию в разделе «Зависимости» или выключите внедрение."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ม็อดใช้ได้เฉพาะกับ D3DMetal บน Wine 11.20 ร่วมกับ D3DMetal 4.0b3 เท่านั้น Wine เวอร์ชันแนะนำที่ใหม่กว่ายังไม่ได้รับการตรวจสอบสำหรับม็อด ดังนั้นเกมจะไม่เริ่มขณะที่เปิดการฉีด เลือกเวอร์ชันนั้นในส่วนประกอบที่จำเป็น หรือปิดการฉีด"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Моди працюють лише з D3DMetal на Wine 11.20 з D3DMetal 4.0b3. Новіші рекомендовані версії Wine не перевірені для модів, тому з увімкненим впровадженням гра не запуститься. Виберіть цю версію в розділі «Залежності» або вимкніть впровадження."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mod chỉ hoạt động với D3DMetal trên Wine 11.20 cùng D3DMetal 4.0b3. Các phiên bản Wine được đề xuất mới hơn chưa được xác minh cho mod, nên game sẽ không khởi động khi bật chèn. Hãy chọn phiên bản đó trong Thành phần phụ thuộc hoặc tắt chèn."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模组仅适用于 Wine 11.20 搭配 D3DMetal 4.0b3 的 D3DMetal。较新的推荐 Wine 版本尚未针对模组验证，因此开启注入时游戏将无法启动。请在“依赖项”中选择该版本，或关闭注入。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模組僅適用於 Wine 11.20 搭配 D3DMetal 4.0b3 的 D3DMetal。較新的推薦 Wine 版本尚未針對模組驗證，因此開啟注入時遊戲將無法啟動。請在「相依項目」中選擇該版本，或關閉注入。"
-          }
-        }
-      }
-    },
     "Miliastra Sandbox didn't update: %@" : {
       "comment" : "Quiet footer note; the argument is the reason. The game itself is fine.",
       "localizations" : {
@@ -30149,6 +30149,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "千星沙箱未能更新：%@"
+          }
+        }
+      }
+    },
+    "Mods work with D3DMetal on Wine 11.20 with D3DMetal 4.0b3, or experimentally with DXMT on MacGacha Wine 11.22 or 11.20. The selected runtime isn't one of these, so the game will not start with injection on. Choose one of them in Dependencies, or turn injection off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods funktionieren mit D3DMetal unter Wine 11.20 mit D3DMetal 4.0b3 oder experimentell mit DXMT unter MacGacha Wine 11.22 oder 11.20. Die gewählte Laufzeitumgebung gehört nicht dazu, daher startet das Spiel nicht, solange die Injektion an ist. Wähle eine davon unter „Abhängigkeiten“ oder schalte die Injektion aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mods funcionan con D3DMetal en Wine 11.20 con D3DMetal 4.0b3, o de forma experimental con DXMT en MacGacha Wine 11.22 u 11.20. El entorno seleccionado no es ninguno de ellos, así que el juego no se iniciará con la inyección activada. Elige uno de ellos en Dependencias o desactiva la inyección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mods fonctionnent avec D3DMetal sur Wine 11.20 avec D3DMetal 4.0b3, ou à titre expérimental avec DXMT sur MacGacha Wine 11.22 ou 11.20. L’environnement sélectionné n’en fait pas partie : le jeu ne démarrera pas avec l’injection activée. Choisissez-en un dans Dépendances ou désactivez l’injection."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod berfungsi dengan D3DMetal di Wine 11.20 dengan D3DMetal 4.0b3, atau secara eksperimental dengan DXMT di MacGacha Wine 11.22 atau 11.20. Runtime yang dipilih bukan salah satunya, jadi game tidak akan dimulai saat injeksi aktif. Pilih salah satunya di Dependensi, atau matikan injeksi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODは、Wine 11.20とD3DMetal 4.0b3のD3DMetal、または試験的にMacGacha Wine 11.22か11.20のDXMTで動作します。選択中のランタイムはこれらに含まれないため、インジェクションがオンの間はゲームが起動しません。「依存関係」でいずれかを選ぶか、インジェクションをオフにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드는 Wine 11.20 및 D3DMetal 4.0b3의 D3DMetal, 또는 실험적으로 MacGacha Wine 11.22나 11.20의 DXMT에서 작동합니다. 선택한 런타임은 이 중 하나가 아니므로 주입이 켜져 있으면 게임이 시작되지 않습니다. 종속 항목에서 이 중 하나를 선택하거나 주입을 끄십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os mods funcionam com D3DMetal no Wine 11.20 com D3DMetal 4.0b3 ou, de forma experimental, com DXMT no MacGacha Wine 11.22 ou 11.20. O runtime selecionado não é nenhum deles, então o jogo não iniciará com a injeção ativada. Escolha um deles em Dependências ou desative a injeção."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моды работают с D3DMetal на Wine 11.20 с D3DMetal 4.0b3 или экспериментально с DXMT на MacGacha Wine 11.22 или 11.20. Выбранная среда не относится к ним, поэтому при включённом внедрении игра не запустится. Выберите одну из них в разделе «Зависимости» или выключите внедрение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดใช้ได้กับ D3DMetal บน Wine 11.20 ร่วมกับ D3DMetal 4.0b3 หรือแบบทดลองกับ DXMT บน MacGacha Wine 11.22 หรือ 11.20 รันไทม์ที่เลือกไม่ใช่หนึ่งในนี้ ดังนั้นเกมจะไม่เริ่มขณะที่เปิดการฉีด เลือกหนึ่งในนี้ในส่วนประกอบที่จำเป็น หรือปิดการฉีด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моди працюють з D3DMetal на Wine 11.20 з D3DMetal 4.0b3 або експериментально з DXMT на MacGacha Wine 11.22 чи 11.20. Вибране середовище не належить до них, тому з увімкненим впровадженням гра не запуститься. Виберіть одне з них у розділі «Залежності» або вимкніть впровадження."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod hoạt động với D3DMetal trên Wine 11.20 cùng D3DMetal 4.0b3, hoặc thử nghiệm với DXMT trên MacGacha Wine 11.22 hay 11.20. Môi trường chạy đã chọn không thuộc số này, nên game sẽ không khởi động khi bật chèn. Hãy chọn một trong số đó trong Thành phần phụ thuộc hoặc tắt chèn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模组适用于 Wine 11.20 搭配 D3DMetal 4.0b3 的 D3DMetal，或以实验方式适用于 MacGacha Wine 11.22 或 11.20 的 DXMT。所选运行环境不在其中，因此开启注入时游戏将无法启动。请在“依赖项”中选择其中之一，或关闭注入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模組適用於 Wine 11.20 搭配 D3DMetal 4.0b3 的 D3DMetal，或以實驗方式適用於 MacGacha Wine 11.22 或 11.20 的 DXMT。所選執行環境不在其中，因此開啟注入時遊戲將無法啟動。請在「相依項目」中選擇其中之一，或關閉注入。"
           }
         }
       }

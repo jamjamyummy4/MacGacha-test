@@ -190,8 +190,15 @@ struct XXMIPanel: View {
             }
             if model.modSupportSnapshot(for: gameID)?.injectionEnabled == true,
                 model.modSupportRuntimeIneligible(for: gameID) {
-                Label("Mods work only with D3DMetal on Wine 11.20 with D3DMetal 4.0b3. Newer recommended Wine versions are not verified for mods, so the game will not start with injection on. Choose that version in Dependencies, or turn injection off.",
+                Label("Mods work with D3DMetal on Wine 11.20 with D3DMetal 4.0b3, or experimentally with DXMT on MacGacha Wine 11.22 or 11.20. The selected runtime isn't one of these, so the game will not start with injection on. Choose one of them in Dependencies, or turn injection off.",
                     systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            if model.modSupportSnapshot(for: gameID)?.injectionEnabled == true,
+                model.modSupportUsesExperimentalRuntime(for: gameID) {
+                Label("Mods on DXMT are experimental. If a mod looks wrong or the game doesn't start, set Graphics to D3DMetal in Game Settings.",
+                    systemImage: "flask")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

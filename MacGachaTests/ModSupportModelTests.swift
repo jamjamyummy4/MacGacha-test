@@ -270,10 +270,22 @@ struct ModSupportModelTests {
         model.manifest = try RuntimeManifest.load(from: verifiedURL)
         #expect(!model.modSupportRuntimeIneligible(for: "starrail"))
 
+        // MacGacha's own Wine with DXMT runs mods experimentally.
         settings.backend = .dxmt
         model.launchSettingsCache["starrail"] = settings
-        #expect(model.modSupportRuntimeIneligible(for: "starrail"))
+        #expect(model.manifest?.defaultBundle(for: .dxmt)?.id.rawValue == "dxmt-wine11.22mg1.0-dxmt0.80")
+        #expect(!model.modSupportRuntimeIneligible(for: "starrail"))
+        #expect(model.modSupportUsesExperimentalRuntime(for: "starrail"))
         #expect(!model.modSupportRuntimeIneligible(for: "genshin-cn"))
+
+        // Older DXMT bundles (other Wine builds) are not.
+        json["bundles"] = bundles.filter { ($0["backend"] as? String) != "dxmt"
+            || ($0["id"] as? String) == "dxmt-wine11.0-dxmt0.80" }
+        let oldDXMTURL = root.appendingPathComponent("old-dxmt-manifest.json")
+        try JSONSerialization.data(withJSONObject: json).write(to: oldDXMTURL)
+        model.manifest = try RuntimeManifest.load(from: oldDXMTURL)
+        #expect(model.modSupportRuntimeIneligible(for: "starrail"))
+        #expect(!model.modSupportUsesExperimentalRuntime(for: "starrail"))
     }
 }
 

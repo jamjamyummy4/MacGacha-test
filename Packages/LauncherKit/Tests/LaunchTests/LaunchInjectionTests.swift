@@ -383,6 +383,24 @@ private func resolvedLaunch(_ f: ManagerFixture, selection: LaunchRuntimeSelecti
         let other = InstalledRuntimeBundle(id: try SafeIdentifier("bundle-a"), root: selection.bundle.root,
             wineBinary: selection.bundle.wineBinary, digest: selection.bundle.digest, source: .download)
         #expect(!LaunchInjection.supports(game: starRail, bundle: other, settings: settings))
+
+        // MacGacha's DXMT bundles inject experimentally, only with the DXMT backend.
+        let genshin = try #require(GameDefinition.find("genshin"))
+        var genshinDXMT = LaunchSettings.defaults(for: "genshin"); genshinDXMT.backend = .dxmt
+        for id in ["dxmt-wine11.22mg1.1-dxmt0.80", "dxmt-wine11.22mg1.0-dxmt0.80", "dxmt-wine11.20mg1.0-dxmt0.80"] {
+            let bundle = InstalledRuntimeBundle(id: try SafeIdentifier(id), root: selection.bundle.root,
+                wineBinary: selection.bundle.wineBinary, digest: selection.bundle.digest, source: .download)
+            #expect(LaunchInjection.supports(game: genshin, bundle: bundle, settings: genshinDXMT))
+            #expect(LaunchInjection.supports(game: starRail, bundle: bundle, settings: dxmt))
+            var genshinMetal = genshinDXMT; genshinMetal.backend = .d3dmetal
+            #expect(!LaunchInjection.supports(game: genshin, bundle: bundle, settings: genshinMetal))
+            #expect(!LaunchInjection.supports(game: try #require(GameDefinition.find("genshin-cn")),
+                bundle: bundle, settings: genshinDXMT))
+        }
+        // Other DXMT bundles (older Wine 11.0 builds) stay unsupported.
+        let oldDXMT = InstalledRuntimeBundle(id: try SafeIdentifier("dxmt-wine11.0-dxmt0.80"), root: selection.bundle.root,
+            wineBinary: selection.bundle.wineBinary, digest: selection.bundle.digest, source: .download)
+        #expect(!LaunchInjection.supports(game: genshin, bundle: oldDXMT, settings: genshinDXMT))
     }
 
     @Test func providerIsNotConsultedBeforePrefixPreparationSucceeds() async throws {

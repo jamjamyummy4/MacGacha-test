@@ -25,6 +25,8 @@ public struct ModSupportProfile: Sendable, Hashable {
     /// The only runtime bundle injection is verified on. A newer recommended
     /// catalog bundle never inherits this authorization.
     public var verifiedRuntimeBundleID: String { ModSupportConstants.runtimeBundleID }
+    /// DXMT bundles mods also load on, experimentally (see ModSupportConstants).
+    public var experimentalRuntimeBundleIDs: Set<String> { ModSupportConstants.experimentalRuntimeBundleIDs }
     /// The bundled HSR package predates the stricter id check; imported HSR
     /// packages keep working exactly as before.
     let requiresExactPackageID: Bool

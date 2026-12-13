@@ -26,15 +26,27 @@ enum ModSupportViewState: Equatable {
 
     static let defaultModSupportGame = ModSupportProfile.starRail.gameID
 
-    /// True when the game's next launch could not inject: its backend is not
-    /// D3DMetal, or the selected D3DMetal bundle is not the one injection is
-    /// verified on (for example after a newer recommended Wine was selected).
-    /// Launch still fails closed; this only explains why in the XXMI panel.
+    /// True when the game's next launch could not inject: the selected bundle
+    /// is neither the D3DMetal one injection is verified on nor one of the DXMT
+    /// bundles it runs on experimentally (for example after a newer recommended
+    /// Wine was selected). Launch still fails closed; this only explains why in
+    /// the XXMI panel.
     func modSupportRuntimeIneligible(for gameID: String) -> Bool {
         guard let profile = ModSupportProfile.find(gameID: gameID) else { return false }
-        guard launchSettings(for: gameID).backend == .d3dmetal else { return true }
-        guard let bundle = effectiveRuntimeManifest?.defaultBundle(for: .d3dmetal) else { return false }
-        return bundle.id.rawValue != profile.verifiedRuntimeBundleID
+        let backend = launchSettings(for: gameID).backend
+        guard let bundle = effectiveRuntimeManifest?.defaultBundle(for: backend) else { return false }
+        switch backend {
+        case .d3dmetal: return bundle.id.rawValue != profile.verifiedRuntimeBundleID
+        case .dxmt: return !profile.experimentalRuntimeBundleIDs.contains(bundle.id.rawValue)
+        }
+    }
+
+    /// True when the game's mods will load on DXMT, which is experimental.
+    func modSupportUsesExperimentalRuntime(for gameID: String) -> Bool {
+        guard let profile = ModSupportProfile.find(gameID: gameID),
+            launchSettings(for: gameID).backend == .dxmt,
+            let bundle = effectiveRuntimeManifest?.defaultBundle(for: .dxmt) else { return false }
+        return profile.experimentalRuntimeBundleIDs.contains(bundle.id.rawValue)
     }
 
     var modSupportSnapshot: ModSupportSnapshot? { modSupportSnapshots[Self.defaultModSupportGame] }

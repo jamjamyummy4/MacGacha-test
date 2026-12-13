@@ -626,7 +626,7 @@ public actor LaunchManager {
             // An enabled configuration is all-or-nothing: never quietly launch an
             // unsupported edition, backend or runtime without the requested mods.
             guard LaunchInjection.supports(game: game, bundle: bundle, settings: settings) else {
-                throw LauncherError.io("XXMI injection supports Global Honkai: Star Rail, Zenless Zone Zero and Genshin Impact on the verified D3DMetal runtime with Direct3D 11")
+                throw LauncherError.io("XXMI injection supports Global Honkai: Star Rail, Zenless Zone Zero and Genshin Impact with Direct3D 11 on the verified D3DMetal runtime (Wine 11.20, D3DMetal 4.0b3) or, experimentally, on MacGacha Wine 11.22 or 11.20 with DXMT")
             }
             let paths = paths
             let prepared = try await BlockingIO.run {

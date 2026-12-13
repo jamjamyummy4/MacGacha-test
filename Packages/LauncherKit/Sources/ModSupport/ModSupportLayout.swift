@@ -5,6 +5,30 @@ import LauncherCore
 
 enum ModSupportConstants {
     static let runtimeBundleID = "d3dmetal-wine11.20-gptk4.0b3"
+    /// MacGacha's own Wine builds with DXMT, on which mods load experimentally:
+    /// 3DMigoto is set up exactly as on D3DMetal, with DXMT's d3d11.dll as its
+    /// `proxy_d3d11` backend. DXMT is open source and follows Windows D3D11
+    /// behaviour (other Mac launchers use it for every modded launch), so the
+    /// D3DMetal-only fixes are harmless there. Keep in step with
+    /// `LaunchInjection.experimentalRuntimeBundleIDs`.
+    static let experimentalRuntimeBundleIDs: Set<String> = [
+        "dxmt-wine11.22mg1.1-dxmt0.80",
+        "dxmt-wine11.22mg1.0-dxmt0.80",
+        "dxmt-wine11.20mg1.0-dxmt0.80",
+    ]
+
+    /// The runtimes a launch may inject on.
+    static func isSupportedRuntime(_ id: String) -> Bool {
+        id == runtimeBundleID || experimentalRuntimeBundleIDs.contains(id)
+    }
+
+    /// Packages name the runtimes they were validated on. One validated on the
+    /// verified D3DMetal bundle also runs on the experimental DXMT ones: the
+    /// package's files are the same and only the backend behind 3DMigoto changes.
+    static func package(supporting declared: [String], allows runtime: String) -> Bool {
+        if declared.contains(runtime) { return true }
+        return experimentalRuntimeBundleIDs.contains(runtime) && declared.contains(runtimeBundleID)
+    }
     /// The running app's CFBundleVersion, compared with a package's minimumAppBuild.
     static let runningAppBuild: Int? = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap { Int($0) }
     static let maximumStateBytes = 1 << 20

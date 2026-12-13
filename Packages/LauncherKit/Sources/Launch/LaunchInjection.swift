@@ -131,6 +131,14 @@ public struct LaunchInjectionConfiguration: Codable, Equatable, Sendable {
 /// The only compatibility pair established against a live HSR session.
 enum LaunchInjection {
     static let runtimeBundleID = "d3dmetal-wine11.20-gptk4.0b3"
+    /// MacGacha Wine with DXMT, on which mods load experimentally through the
+    /// same routes, with DXMT's d3d11.dll as 3DMigoto's backend. Keep in step
+    /// with `ModSupportConstants.experimentalRuntimeBundleIDs`.
+    static let experimentalRuntimeBundleIDs: Set<String> = [
+        "dxmt-wine11.22mg1.1-dxmt0.80",
+        "dxmt-wine11.22mg1.0-dxmt0.80",
+        "dxmt-wine11.20mg1.0-dxmt0.80",
+    ]
     private static let supportedFamilies: Set<GameFamily> = [.starrail, .zzz, .genshin]
     /// Global game IDs whose mods load as the prefix's native d3d11.dll, and the
     /// executable each snapshot must name.
@@ -144,8 +152,11 @@ enum LaunchInjection {
     }
 
     static func supports(game: GameDefinition, bundle: InstalledRuntimeBundle, settings: LaunchSettings) -> Bool {
-        guard game.region == .global, supportedFamilies.contains(game.family),
-            bundle.id.rawValue == runtimeBundleID, settings.backend == .d3dmetal else { return false }
+        guard game.region == .global, supportedFamilies.contains(game.family) else { return false }
+        let id = bundle.id.rawValue
+        let runtime = id == runtimeBundleID && settings.backend == .d3dmetal
+            || experimentalRuntimeBundleIDs.contains(id) && settings.backend == .dxmt
+        guard runtime else { return false }
         // ZZZ's default renderer is DirectX 12. Injection is only established
         // for D3D11, so an enabled configuration must fail closed instead of
         // changing the user's launch settings.
@@ -351,7 +362,7 @@ enum LaunchInjection {
         let components = try relativeComponents(of: url, under: paths.runtimes)
         let fs = try ContainedFileSystem(root: paths.runtimes).pinRoot()
         guard try fs.itemType(at: SafeRelativePath(components.joined(separator: "/"))) == .regularFile else {
-            throw LauncherError.io("The verified D3DMetal backend is unavailable")
+            throw LauncherError.io("The runtime's D3D11 backend is unavailable")
         }
     }
 
