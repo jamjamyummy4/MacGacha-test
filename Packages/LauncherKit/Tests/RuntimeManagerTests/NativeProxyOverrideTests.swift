@@ -43,6 +43,44 @@ private let ours = "native,builtin"
         }
     }
 
+    @Test func genshinPrefixOwnsItsOwnExecutableOverridesAndRemovesThem() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await NativeProxyFixture(root: temp.url, game: "genshin")
+            let genshinApp = "HKCU\\Software\\Wine\\AppDefaults\\GenshinImpact.exe"
+            let genshinOverrides = genshinApp + "\\DllOverrides"
+            let on = try await fixture.prep().reconcileNativeProxyOverrides(prefix: fixture.prefix, wineBinary: fixture.wine, enabled: true)
+            #expect(on == NativeProxyOverrideOutcome(action: .applied, residualKeys: []))
+            for name in ["d3d11", "d3dcompiler_47"] {
+                #expect(fixture.registry.value(genshinOverrides, name)?.data == ours)
+                #expect(fixture.registry.value(overridesKey, name) == nil)
+            }
+            let record = try #require(fixture.ownership())
+            #expect(record["target"] as? String == "GenshinImpact.exe" && record["game"] as? String == "genshin")
+
+            let off = try await fixture.prep().reconcileNativeProxyOverrides(prefix: fixture.prefix, wineBinary: fixture.wine, enabled: false)
+            #expect(off == NativeProxyOverrideOutcome(action: .removed, residualKeys: []))
+            #expect(!fixture.registry.hasKey(genshinApp))
+            #expect(fixture.ownership() == nil)
+        }
+    }
+
+    @Test func ownershipRecordForAnotherEditionIsRejected() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await NativeProxyFixture(root: temp.url, game: "genshin")
+            try await fixture.prep().reconcileNativeProxyOverrides(prefix: fixture.prefix, wineBinary: fixture.wine, enabled: true)
+            try fixture.setMarker { marker in
+                var record = marker["nativeProxyOverrides"] as! [String: Any]
+                record["game"] = "zzz"; record["target"] = "ZenlessZoneZero.exe"
+                marker["nativeProxyOverrides"] = record
+            }
+            fixture.log.reset()
+            await #expect(throws: LauncherError.self) {
+                try await fixture.prep().reconcileNativeProxyOverrides(prefix: fixture.prefix, wineBinary: fixture.wine, enabled: false)
+            }
+            #expect(!fixture.log.events.contains { $0.hasPrefix("reg add") || $0.hasPrefix("reg delete") })
+        }
+    }
+
     @Test(arguments: ["d3d11", "D3D11", "d3dcompiler_47"], [ours, "builtin", "native"])
     func unownedExistingValueFailsEvenWhenTextMatches(name: String, text: String) async throws {
         try await BlockingIO.run {
@@ -297,6 +335,7 @@ private let ours = "native,builtin"
         }
     }
 
+    /// A marker naming another edition never matches this ZZZ prefix's directory.
     @Test(arguments: ["genshin", "zzz-cn", "starrail"]) func onlyGlobalZZZMarkerIdentityIsAccepted(game: String) async throws {
         try await BlockingIO.run {
             let temp = try TempDir(), fixture = try await NativeProxyFixture(root: temp.url)
@@ -310,9 +349,9 @@ private let ours = "native,builtin"
         }
     }
 
-    @Test func directoryNameAloneNeverEstablishesZZZ() async throws {
+    @Test(arguments: ["starrail", "genshin-cn"]) func directoryNameAloneNeverEstablishesANativeEdition(game: String) async throws {
         try await BlockingIO.run {
-            let temp = try TempDir(), fixture = try await NativeProxyFixture(root: temp.url, game: "genshin")
+            let temp = try TempDir(), fixture = try await NativeProxyFixture(root: temp.url, game: game)
             await #expect(throws: LauncherError.self) {
                 try await fixture.prep().reconcileNativeProxyOverrides(prefix: fixture.prefix, wineBinary: fixture.wine, enabled: true)
             }

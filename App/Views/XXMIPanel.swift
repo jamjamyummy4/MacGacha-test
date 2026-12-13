@@ -29,7 +29,7 @@ struct XXMIPanel: View {
                 ContentUnavailableView {
                     Label("XXMI is not available for this game", systemImage: "wrench")
                 } description: {
-                    Text("XXMI mod support is available for Global Honkai: Star Rail and Zenless Zone Zero on the D3DMetal runtime. It is not available for \(game.name), and this game will never be modified.")
+                    Text("XXMI mod support is available for Global Honkai: Star Rail, Zenless Zone Zero and Genshin Impact on the D3DMetal runtime. It is not available for \(game.name), and this game will never be modified.")
                 }
             }
         }

@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "prerequisites": [
+    "Authentic GIMI v8.9.4 tagged source tree: Core/, ShaderFixes/ and d3dx.ini (56-file source tree incl. LICENSE/README/.github; no binary executable content). Core/auto_update.xcmd is an XXMI Launcher update script and is not packaged.",
+    "hook-runner.exe, 3dmloader.dll, payload/d3d11.dll and payload/d3dcompiler_47.dll: the same pinned shared XXMI core binaries as the ZZZ package (XXMI Libraries v1.2.3 build)."
+  ],
+  "package": {
+    "id": "genshin-gimi",
+    "version": "8.9.4-macgacha.1",
+    "gameID": "genshin",
+    "targetExe": "GenshinImpact.exe",
+    "supportedRuntimeBundleIDs": [
+      "d3dmetal-wine11.20-gptk4.0b3"
+    ],
+    "runnerPath": "hook-runner.exe",
+    "injectorPath": "3dmloader.dll",
+    "payloadPath": "payload/d3d11.dll",
+    "archiveName": "genshin-gimi.zip",
+    "manifestName": "genshin-gimi.manifest.json",
+    "payloadRootDirs": [
+      "Core",
+      "ShaderFixes"
+    ],
+    "shaderPath": "Core/GIMI/Shaders/TextPrinter.hlsl",
+    "license": "GPL-3.0-only",
+    "upstreamVersion": "8.9.4",
+    "upstreamVersionFile": "Core/GIMI/main.ini",
+    "normalizedD3dxIni": {
+      "path": "d3dx.ini",
+      "size": 55932,
+      "sha256": "6aedb78400808a60ee53c540f2f592fb519491c6021a36eb5d2a48b4c7e91f9d"
+    }
+  },
+  "verifiedBinaries": {
+    "runner": {
+      "sourcePath": "compat/xxmi/runner/xxmi_hook_launcher.c",
+      "sourceSHA256": "59b19974eeb8b9ce5801bc94b7cf9b2350ea8ffbfaf10180fb8380be069f71a5",
+      "kind": "source-built PE32+ x86-64 console executable",
+      "role": "Starts MacGacha's resolved ZZZ command under 3dmloader's HookLibrary with an explicit --target-exe ZenlessZoneZero.exe and keeps the hook armed until the game window is ready. The HSR default remains StarRail.exe.",
+      "requiredArguments": [
+        "--target-exe",
+        "StarRail.exe",
+        "ZenlessZoneZero.exe"
+      ],
+      "sha256": "98c202f777848bb4811aac1bd86703db89e1a78fbfcd40653f4ffbcfcc730172",
+      "size": 12800,
+      "build": {
+        "source": "compat/xxmi/runner/xxmi_hook_launcher.c",
+        "compiler": "clang --target=x86_64-w64-windows-gnu",
+        "linker": "rustup lld-link; libLLVM from the same Rust toolchain",
+        "reproducible": true
+      }
+    },
+    "injector": {
+      "sha256": "962ccd38c40ec25415f646de4458a3071b011c22d2ca9f2dbb11d43709ed31f9",
+      "size": 20480,
+      "kind": "PE32+ x86-64 DLL",
+      "role": "XXMI Libraries v1.2.3 signed 3dmloader core injection API (official release bytes; signature verified with the pinned XXMI Libraries key).",
+      "requiredExports": [
+        "DllMain",
+        "HookLibrary",
+        "Inject",
+        "StartProcess",
+        "UnhookLibrary",
+        "WaitForInjection"
+      ],
+      "expectedExports": [
+        "DllMain",
+        "HookLibrary",
+        "Inject",
+        "StartProcess",
+        "UnhookLibrary",
+        "WaitForInjection"
+      ]
+    },
+    "payload": {
+      "sha256": "fb8156f10e87c2e5d017cb9dc1497f8d11f7f82948663476d3a10720d26350f9",
+      "size": 4522496,
+      "kind": "PE32+ x86-64 DLL",
+      "role": "Shared XXMI core D3D11 proxy from the pinned XXMI Libraries build. It is game-configuration driven; ZZMI supplies its own configuration and does not ship the SRMI config.",
+      "resources": [
+        {
+          "label": "IDR_COURIERBOLD",
+          "type": 256,
+          "name": 101,
+          "language": 1033,
+          "size": 38920,
+          "sha256": "f0131ed252c19ed07af5e725e9fba6586993762d3aee7c3cfd9aeb59aa13bc17",
+          "kind": "spritefont"
+        },
+        {
+          "label": "IDR_COURIERSMALL",
+          "type": 256,
+          "name": 102,
+          "language": 1033,
+          "size": 11272,
+          "sha256": "e8da26db1ed85cdf40d0cb8ba4084ab1def7579b51dd01d8877d9e6090b3d1b6",
+          "kind": "spritefont"
+        },
+        {
+          "label": "IDR_ARIAL",
+          "type": 256,
+          "name": 103,
+          "language": 1033,
+          "size": 23048,
+          "sha256": "f1282f6ec6008029ee95455678c871c739b1e573f409a8c20692d9b445098017",
+          "kind": "spritefont"
+        },
+        {
+          "label": "VS_VERSION_INFO",
+          "type": 16,
+          "name": 1,
+          "language": 2055,
+          "size": 756,
+          "sha256": "7177a1813aec57aabb2f9bbc5f6916ec14ed46c6d30461236097c88c2fa50860",
+          "kind": "version"
+        }
+      ]
+    },
+    "d3dcompiler": {
+      "sha256": "86110ac1986ff0e4f35e1a797a3ede99233c4a5bd12edacc6dd45750e22b4171",
+      "size": 4927168,
+      "kind": "PE32+ x86-64 DLL",
+      "role": "XXMI Libraries signed shader compiler companion DLL."
+    },
+    "textPrinterShader": {
+      "sha256": "47a69014c994413b1d66faf1827a860da8b55a8830abc4bdcc324692c593d9f0",
+      "size": 13831,
+      "kind": "HLSL source",
+      "path": "Core/GIMI/Shaders/TextPrinter.hlsl",
+      "role": "Unmodified GIMI 8.9.4 TextPrinter shader."
+    },
+    "config": {
+      "d3dxIni": {
+        "path": "d3dx.ini",
+        "sha256": "a5039d855eb66fb8f9c940e08867a906e45593eff3de1cfe0dcfd5d2f877c70f",
+        "size": 55986
+      },
+      "mainIni": {
+        "path": "Core/GIMI/main.ini",
+        "sha256": "49136767e9f797a45c9f57157292c4295b8a2fd64731669a6ba92f1a478c9f3a",
+        "size": 9209
+      },
+      "helpIni": {
+        "path": "Core/GIMI/help.ini",
+        "sha256": "941af4b26777fe859e69da61f576fdfb4129184b308684353aed24984fef0c7d"
+      },
+      "patchIni": {
+        "path": "Core/GIMI/d3dx_patch.ini",
+        "sha256": "0ff77d77880149db54c448f8a1d092b33452ef6077dca69b73049e1d6d57d437"
+      }
+    }
+  },
+  "sourcePins": {
+    "gimiPackage": {
+      "repository": "https://github.com/SilentNightSound/GIMI-Package",
+      "tag": "v8.9.4",
+      "commit": "5c5328968d189726660337d1a00cbef895bd8120",
+      "license": "GPL-3.0-only",
+      "provides": [
+        "Core/GIMI runtime configuration, libraries and shaders",
+        "Core/Debugger runtime configuration",
+        "ShaderFixes stock files",
+        "d3dx.ini baseline targeting GenshinImpact.exe"
+      ],
+      "sourceArchiveURL": "https://codeload.github.com/SilentNightSound/GIMI-Package/tar.gz/refs/tags/v8.9.4",
+      "sourceTreeSHA256": "3e28e4777273abfe53090843222f74c7abef94fd6e07a8bb62641bda4e6d5820",
+      "sourceTreeFileCount": 56,
+      "sourceTreeNote": "Tree hash of `git archive v8.9.4` at the pinned commit (the codeload tarball bytes were not reachable when these pins were written, so no archive SHA-256 is pinned).",
+      "licenseSHA256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "sharedXxmiCore": {
+      "pins": "compat/xxmi/source-pins.json",
+      "buildPlan": "compat/xxmi/build/payload-build-plan.json",
+      "verifiedPayloadSHA256": "fb8156f10e87c2e5d017cb9dc1497f8d11f7f82948663476d3a10720d26350f9",
+      "role": "The shared XXMI core DLL is game-configuration driven. GIMI uses this pinned core with its own config.",
+      "license": "GPL-3.0-only",
+      "commit": "065dc746c21c71ef48bbc93cb6b90b3dcdf766e6",
+      "version": "1.2.3",
+      "verifiedCompilerSHA256": "86110ac1986ff0e4f35e1a797a3ede99233c4a5bd12edacc6dd45750e22b4171",
+      "verifiedInjectorSHA256": "962ccd38c40ec25415f646de4458a3071b011c22d2ca9f2dbb11d43709ed31f9"
+    },
+    "macgachaRunner": {
+      "path": "compat/xxmi/runner/xxmi_hook_launcher.c",
+      "sha256": "59b19974eeb8b9ce5801bc94b7cf9b2350ea8ffbfaf10180fb8380be069f71a5",
+      "license": "GPL-3.0-only",
+      "role": "MacGacha-authored target-aware runner source. It accepts only StarRail.exe (default) or ZenlessZoneZero.exe and applies the chosen identity to every preflight, process, module and window check.",
+      "compiledSHA256": "98c202f777848bb4811aac1bd86703db89e1a78fbfcd40653f4ffbcfcc730172",
+      "compiledSize": 12800
+    }
+  },
+  "build": {
+    "cleanSourceTreeSHA256": "9981b207512f4190192ab5151472fcd76a398855659b14eb74ebfb00828b73aa",
+    "cleanSourceTreeFileCount": 632,
+    "baseCandidateSHA256": "1f0166741d9e76fe8e43c59b2eef5e15e40a8e9e15259eef718cfa19e0cbfaba",
+    "basePatchedTreeSHA256": "802f54a5963e049d909aeed36a3387401ee88e185c8c43c533dd5d84b6fbe7e5",
+    "finalCandidateSHA256": "fb8156f10e87c2e5d017cb9dc1497f8d11f7f82948663476d3a10720d26350f9",
+    "plan": "compat/xxmi/build/payload-build-plan.json",
+    "finalPatchedTreeSHA256": "3a0c9e263d52c42e3c46963778ac96b14116b690647efd18e612d7e9a35269b4",
+    "finalStage": 3
+  },
+  "sources": {
+    "gimi-package": {
+      "repository": "https://github.com/SilentNightSound/GIMI-Package",
+      "tag": "v8.9.4",
+      "commit": "5c5328968d189726660337d1a00cbef895bd8120",
+      "license": "GPL-3.0-only",
+      "sourceArchiveURL": "https://codeload.github.com/SilentNightSound/GIMI-Package/tar.gz/refs/tags/v8.9.4",
+      "sourceTreeSHA256": "3e28e4777273abfe53090843222f74c7abef94fd6e07a8bb62641bda4e6d5820",
+      "sourceTreeFileCount": 56,
+      "licenseSHA256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "shared-xxmi-core": {
+      "pins": "compat/xxmi/source-pins.json",
+      "buildPlan": "compat/xxmi/build/payload-build-plan.json",
+      "verifiedPayloadSHA256": "fb8156f10e87c2e5d017cb9dc1497f8d11f7f82948663476d3a10720d26350f9",
+      "license": "GPL-3.0-only",
+      "commit": "065dc746c21c71ef48bbc93cb6b90b3dcdf766e6",
+      "version": "1.2.3",
+      "verifiedCompilerSHA256": "86110ac1986ff0e4f35e1a797a3ede99233c4a5bd12edacc6dd45750e22b4171",
+      "verifiedInjectorSHA256": "962ccd38c40ec25415f646de4458a3071b011c22d2ca9f2dbb11d43709ed31f9"
+    },
+    "macgacha-xxmi-runner": {
+      "path": "compat/xxmi/runner/xxmi_hook_launcher.c",
+      "sha256": "59b19974eeb8b9ce5801bc94b7cf9b2350ea8ffbfaf10180fb8380be069f71a5",
+      "license": "GPL-3.0-only",
+      "compiledSHA256": "98c202f777848bb4811aac1bd86703db89e1a78fbfcd40653f4ffbcfcc730172",
+      "compiledSize": 12800
+    }
+  },
+  "coreCompatibility": {
+    "minimumVersion": "1.2.0",
+    "pinnedVersion": "1.2.3",
+    "basis": "GIMI 8.9.4 (tagged 2026-11-09) was released for the XXMI Libraries 1.2.x line; XXMI Libraries 1.3.0 followed on 2026-11-13. No GIMI 8.9.4 configuration file is known to need a core feature newer than 1.2.0. The feature check pins the GIMI release that was paired with this core line; it is a release marker, not an INI language feature.",
+    "upstreamRelease": "https://github.com/SpectrumQT/XXMI-Libs-Package/releases/tag/v1.2.0",
+    "featureChecks": [
+      {
+        "path": "Core/GIMI/main.ini",
+        "contains": "GIMI 8.9.4",
+        "introducedIn": "1.2.0",
+        "source": "GIMI-Package v8.9.4 main.ini version banner; this GIMI release predates XXMI Libraries 1.3.0."
+      }
+    ]
+  },
+  "runtimeSource": {
+    "sourceTreeSHA256": "3e28e4777273abfe53090843222f74c7abef94fd6e07a8bb62641bda4e6d5820",
+    "sourceTreeFileCount": 56,
+    "runtimeRoot": "GIMI",
+    "runtimeFileCount": 51,
+    "runtimeTreeSHA256": "b27e122d35b21bb0b7e9c3e047e02ea6f0153691b4dfcb92406c151717632183"
+  },
+  "runtimeFiles": {
+    "Core/Debugger/Debugger.ini": {
+      "size": 4709,
+      "sha256": "209d44c288cad32ae3af97fdb1dccefd2a8af1e28c9029358842ce3287a3c3f4"
+    },
+    "Core/Debugger/Fonts/LiberationSans-Bold.dds": {
+      "size": 98432,
+      "sha256": "c84ba851f4d8ca5741f09364fc02e474c4db1acc3fcf58a77d7f43aac9f8b8ea"
+    },
+    "Core/Debugger/Fonts/LiberationSans-Bold.png": {
+      "size": 4697,
+      "sha256": "ff2945c739dde8c3d4e0873b7c51123548356a11ebdd4d68aee49901afea4947"
+    },
+    "Core/Debugger/Notifications/CompatibilityMode.md": {
+      "size": 337,
+      "sha256": "592a00b5500e3cf0e098f2b71006c51c03d1624e3587fa0096452549e9b32a93"
+    },
+    "Core/Debugger/Notifications/ErrorCompatibilityModeDisabled.md": {
+      "size": 157,
+      "sha256": "ba39284227cc7bf644aa320ef46770283cb443dd29ecec0c08334c2d5de11817"
+    },
+    "Core/Debugger/Notifications/ErrorOldVersionMod.md": {
+      "size": 149,
+      "sha256": "39e4790ddad5b4a58dc682abdc9fdd604e11d1909be74b9d3a1109f92922c401"
+    },
+    "Core/Debugger/Notifications/ErrorOldVersionWWMI.md": {
+      "size": 164,
+      "sha256": "6aad25fa79075a018da45c51e17322fb66f862f1d1bb64f0e809534efd9b466b"
+    },
+    "Core/Debugger/Notifications/HuntingModeGuide.md": {
+      "size": 888,
+      "sha256": "fde3cf4d9cc6aa951de85a6a0f82338b1b7e7ce86ae04592a21ef7d1be2aa682"
+    },
+    "Core/Debugger/Notifications/UserGuide.md": {
+      "size": 669,
+      "sha256": "e878265fe22169677dbae637d692b9c32d69246805647222663f4e5374b77229"
+    },
+    "Core/Debugger/Shaders/Debugger.hlsl": {
+      "size": 311,
+      "sha256": "7e0260a153f90591d8297a919b834f4554247e002e8583afa629fe8ae88035f1"
+    },
+    "Core/Debugger/Shaders/debug_cb.hlsl": {
+      "size": 10701,
+      "sha256": "f733d0e9d62aa8eb46bc6fbe4f10d57dc22d8f0ceb3d9ea464bc2dcf95766512"
+    },
+    "Core/Debugger/debug_cb.ini": {
+      "size": 3318,
+      "sha256": "56af2e5ba1c98a506c78120d56d58d76df2fa3e31cf51be4bbf4ae8e5565892c"
+    },
+    "Core/GIMI/API.ini": {
+      "size": 1395,
+      "sha256": "cf55ee3dfa9f03e9ae06522c56de57aa2d67a472fe2142cc0b57cca84b3fc583"
+    },
+    "Core/GIMI/Fonts/LiberationSans-Bold.dds": {
+      "size": 98432,
+      "sha256": "c84ba851f4d8ca5741f09364fc02e474c4db1acc3fcf58a77d7f43aac9f8b8ea"
+    },
+    "Core/GIMI/Fonts/LiberationSans-Bold.png": {
+      "size": 4697,
+      "sha256": "ff2945c739dde8c3d4e0873b7c51123548356a11ebdd4d68aee49901afea4947"
+    },
+    "Core/GIMI/KeyBindings.ini": {
+      "size": 414,
+      "sha256": "f7e25a00a8c7dea7916cd5061fecb331d6e3ccc5bf9089fefd9d6cce2bac2c16"
+    },
+    "Core/GIMI/Libraries/FixDash.ini": {
+      "size": 1472,
+      "sha256": "6cc8a3b82e285c5903c9988b0c27b6e3675768d183f8eccba220cfa89b4e1ee2"
+    },
+    "Core/GIMI/Libraries/HealthBar.ini": {
+      "size": 2347,
+      "sha256": "f57b882895b52f5c27aff7f82fe0c285787c0146ed8ce133d16b98bb2902f317"
+    },
+    "Core/GIMI/Libraries/Help.ini": {
+      "size": 2872,
+      "sha256": "c380332d4d70911396d90180aac1d88a09405a48cd9729c3b9cc1e4596a859cd"
+    },
+    "Core/GIMI/Libraries/Includes.ini": {
+      "size": 541,
+      "sha256": "e672b8aefab517b241a9324ada78a9cfe4a9561d8620000124b6c3013a6b2b8a"
+    },
+    "Core/GIMI/Libraries/Mouse.ini": {
+      "size": 4116,
+      "sha256": "6d2bbe29885022cf3f73028c249041b431ac4b5ddbbcd02d84bdaab7ada8e8fe"
+    },
+    "Core/GIMI/Libraries/ORFix.ini": {
+      "size": 73754,
+      "sha256": "b0944df0e572ef597a70d9bd6ec77865c58ebc8623554e50cfb99f2d2c44868d"
+    },
+    "Core/GIMI/Libraries/ORFixAPI.ini": {
+      "size": 475,
+      "sha256": "2444b2b1dd71babac39999e32ee254e04dda553c1a4c8c73147e3fd0d2b14661"
+    },
+    "Core/GIMI/Libraries/Offset.ini": {
+      "size": 15079,
+      "sha256": "a8ee7556a0d94b537f6cf1e3e50bf6d279c2395afb15e656bf0534cb9f1bb56a"
+    },
+    "Core/GIMI/Libraries/Region.ini": {
+      "size": 17710,
+      "sha256": "9628f085518d5b7566ce128c435b53b9c02932199b026de148f39f29acc2cd69"
+    },
+    "Core/GIMI/Libraries/Shaders/Mouse.hlsl": {
+      "size": 6980,
+      "sha256": "351d25a2af804b92788e9b79a06a782ffb568b82d8e1974a76cb077071467301"
+    },
+    "Core/GIMI/Libraries/TexFx/ChangeLog.md": {
+      "size": 7555,
+      "sha256": "d28672ec910537cc1866857e06b5f76b5e2f2b6fa5fb5abb01aa90f505c0c3ac"
+    },
+    "Core/GIMI/Libraries/TexFx/Config.ini": {
+      "size": 826,
+      "sha256": "af6dcd18985d33e7d5ecc3b9cb53cc4ae1c8200010adb552d68f1e9f2fabe962"
+    },
+    "Core/GIMI/Libraries/TexFx/DISABLED_Includes.ini": {
+      "size": 656,
+      "sha256": "10bbd9ab7e3cd38da97f9f5cabe428b6f52b1d941f0430115dd0b139cdf46210"
+    },
+    "Core/GIMI/Libraries/TexFx/DISABLED_Keybindings.ini": {
+      "size": 1095,
+      "sha256": "ceb7bade0d33b985676b38db6af8bd5e5d0075ed4cc489ad38b1f740b8a82a1a"
+    },
+    "Core/GIMI/Libraries/TexFx/LICENSE": {
+      "size": 20186,
+      "sha256": "13c099a09db98d50282d7a154a5eec9c27c260f0b31360ce0c766c6b35c3c1bf"
+    },
+    "Core/GIMI/Libraries/TexFx/Main.ini": {
+      "size": 3051,
+      "sha256": "6b8dba7b83e91ec7d2839525e04d206583c6518a4047bdf4faf2e2f49893f0b0"
+    },
+    "Core/GIMI/Libraries/TexFx/README.md": {
+      "size": 10042,
+      "sha256": "93173298ff26085aa64912ddf56e265207c5d4790cca7235d013ae7d2e977e52"
+    },
+    "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DebugShaderOutput.hlsl": {
+      "size": 1915,
+      "sha256": "88920e423ddef66372fdbf4deee03c310f9f348b80650cb51c41f871f6e97c99"
+    },
+    "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini": {
+      "size": 8868,
+      "sha256": "2a1adc2083b4e1524ead31caa9e78984ac0ea960197a63e1dd9096bfb2093317"
+    },
+    "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/LegacyCommands.ini": {
+      "size": 2914,
+      "sha256": "b139df02b1193bc074747ad6616a6b3533d99606d55a30c3b79afe8956af4ee5"
+    },
+    "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/OutlinePixelShaderRegex.ini": {
+      "size": 4562,
+      "sha256": "012ec49b914e4a1f69591a5cc14609e6d7e1d8a74eaea9843ddd192c9f81b176"
+    },
+    "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/TransparencyAnchors.ini": {
+      "size": 2269,
+      "sha256": "47b52fd4d1271246c6fc13fab7a46c369d0925d05c93d9ff85816182efd93db1"
+    },
+    "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/TransparencyDriver.ini": {
+      "size": 6909,
+      "sha256": "fab3edee122a2fb2994c78ae9e4f61c8efe9b9b75881a32316bbb2921dad193d"
+    },
+    "Core/GIMI/Libraries/Tracking.ini": {
+      "size": 3620,
+      "sha256": "7ccc10688d6e9d6b7a70912cdd38963717f40c3051814bad7a2f2d19ea2cd7cb"
+    },
+    "Core/GIMI/Notifications/HuntingModeGuide.md": {
+      "size": 846,
+      "sha256": "403442c3a7c44a01886b1e3c38b0c5a8ad0f2802e6743ffee916d854dcb93bc7"
+    },
+    "Core/GIMI/Notifications/UserGuide.md": {
+      "size": 679,
+      "sha256": "ca298020d1fbdfcf21a5bdb5a7b75d5f17c6fb100515feed8648712c5560c997"
+    },
+    "Core/GIMI/Shaders/TextPrinter.hlsl": {
+      "size": 13831,
+      "sha256": "47a69014c994413b1d66faf1827a860da8b55a8830abc4bdcc324692c593d9f0"
+    },
+    "Core/GIMI/d3dx_patch.ini": {
+      "size": 111,
+      "sha256": "0ff77d77880149db54c448f8a1d092b33452ef6077dca69b73049e1d6d57d437"
+    },
+    "Core/GIMI/help.ini": {
+      "size": 2879,
+      "sha256": "941af4b26777fe859e69da61f576fdfb4129184b308684353aed24984fef0c7d"
+    },
+    "Core/GIMI/main.ini": {
+      "size": 9209,
+      "sha256": "49136767e9f797a45c9f57157292c4295b8a2fd64731669a6ba92f1a478c9f3a"
+    },
+    "Core/Sucrose.png": {
+      "size": 465369,
+      "sha256": "684cd54aeeadfde40d3739a806999365f09e31a9d22398781443192c0fbee31b"
+    },
+    "ShaderFixes/3c0e13676d04987e-vs_replace.txt": {
+      "size": 4487,
+      "sha256": "d9b5becbbaa5181fea2600e5e158951de1bcf167c8ab11f321be4189748fddaa"
+    },
+    "ShaderFixes/Sucrose.png": {
+      "size": 465369,
+      "sha256": "684cd54aeeadfde40d3739a806999365f09e31a9d22398781443192c0fbee31b"
+    },
+    "ShaderFixes/mouse.hlsl": {
+      "size": 6980,
+      "sha256": "351d25a2af804b92788e9b79a06a782ffb568b82d8e1974a76cb077071467301"
+    },
+    "d3dx.ini": {
+      "size": 55986,
+      "sha256": "a5039d855eb66fb8f9c940e08867a906e45593eff3de1cfe0dcfd5d2f877c70f"
+    }
+  }
+}

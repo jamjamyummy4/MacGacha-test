@@ -132,10 +132,10 @@ public struct LaunchSession: Codable, Equatable, Sendable {
         }
         if let nativeProxy {
             // The record is trusted only as this session's own native snapshot
-            // placement: same prefix, same session, same Global ZZZ target.
+            // placement: same prefix, same session, same Global native-proxy target.
             try nativeProxy.validate(prefix: prefix, sessionID: sessionID)
-            guard game == "zzz", let injection, injection.resolvedLoading == .nativeProxy,
-                injection.gameID == "zzz", injection.resolvedTargetExecutable == "ZenlessZoneZero.exe",
+            guard let target = LaunchInjection.nativeTargets[game], let injection, injection.resolvedLoading == .nativeProxy,
+                injection.gameID == game, injection.resolvedTargetExecutable == target,
                 injection.sessionDirectory.standardizedFileURL.path == nativeProxy.sessionDirectory.path else {
                 throw LauncherError.journalCorrupt("Invalid native proxy session identity")
             }

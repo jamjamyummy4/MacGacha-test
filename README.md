@@ -8,7 +8,7 @@ MacGacha is a native macOS launcher for HoYoverse games on Apple Silicon. It ins
 |---|---|---|
 | **Honkai: Star Rail** (Global) | SRMI | ✅ Supported |
 | **Zenless Zone Zero** (Global) | ZZMI | 🧪 Experimental, working |
-| Genshin Impact | — | ⛔ Not planned. The game itself still launches from MacGacha, but this fork won't add GIMI. |
+| **Genshin Impact** (Global) | GIMI | 🧪 Untested community addition (branch `gimi-native-proxy`). Loads the same way as ZZZ. |
 
 - Requirements: an Apple Silicon Mac running macOS 27 or later, with Rosetta 2 (MacGacha offers to install it). Fork releases publish only the macOS 27 build. Upstream's experimental macOS 15.4–26 legacy build is not published or tested by this fork.
 - Mods need the **D3DMetal · Wine 11.20 / GPTK 4.0b3** runtime. Other runtimes can still play the game, but without mods.
@@ -40,6 +40,13 @@ Mod injection is off by default. Read [Is it safe?](#is-it-safe) before you enab
 - Mods built for Windows SRMI work unchanged.
 - SRMI's saved settings (`d3dx_user.ini`) carry over between launches once the game closes normally.
 
+### Genshin Impact (untested)
+
+- Global edition only, on Direct3D 11 with the D3DMetal runtime above. The Chinese edition (YuanShen.exe) isn't supported.
+- GIMI loads the same way as ZZMI does for ZZZ. For one session, MacGacha places the shared XXMI core as the prefix's `d3d11.dll`, with a DLL override that applies only to `GenshinImpact.exe`. It records every file it changes and puts the originals back afterwards.
+- Genshin has no built-in package. Build `XXMI-GI-<version>.zip` from `compat/xxmi/gimi-source-pins.json` (see [the XXMI build guide](compat/xxmi/README.md)), then use **XXMI → Import Package…** on Genshin.
+- Genshin has its own mod library (`MacGacha-GI-Mods`) and its own settings.
+
 ### Zenless Zone Zero (experimental)
 
 - **Turn DirectX 12 off** in ZZZ's game settings in MacGacha. Mods need Direct3D 11, and MacGacha refuses to inject into DX12 rather than changing your settings.
@@ -65,6 +72,7 @@ Mod injection is off by default. Read [Is it safe?](#is-it-safe) before you enab
 | XXMI Libraries (3DMigoto core) | 1.2.3 |
 | SRMI package for Star Rail | 2.4.3 (`2.4.3-macgacha.4`) |
 | ZZMI package for ZZZ | 1.5.2 (`1.5.2-macgacha.2`) |
+| GIMI package for Genshin | 8.9.4 (`8.9.4-macgacha.1`, import only) |
 
 **Updating the XXMI package.** After installing a new MacGacha, open **XXMI → Update** in each game to install its built-in package. Your mods and settings are kept. A package fix can also ship on its own as a standalone `XXMI-HSR-…zip` or `XXMI-ZZZ-…zip` on the [releases page](https://github.com/notsonata/MacGacha-xxmi/releases). Extract it and choose its folder in **XXMI → Import Package…**. MacGacha never replaces a newer imported package with an older built-in one without asking. A package that needs a newer MacGacha says so instead of installing. For maintainers, see [the XXMI build guide](compat/xxmi/README.md).
 

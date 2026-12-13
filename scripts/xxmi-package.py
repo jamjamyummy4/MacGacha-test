@@ -6,8 +6,8 @@
 The package is a deterministic ZIP plus an external schema-version-1 manifest.
 It contains only the verified runner, injector, game payload, runtime
 configuration and shader files. The default pins build the HSR SRMI package;
-the separate ZZMI pins build a ZZZ package from the shared XXMI core and the
-pinned ZZMI configuration. User mods, logs, caches, profile state and PoC
+the separate ZZMI and GIMI pins build ZZZ and Genshin packages from the shared
+XXMI core and each game's pinned configuration. User mods, logs, caches, profile state and PoC
 diagnostics are rejected rather than silently packaged.
 """
 
@@ -34,7 +34,14 @@ ZIP_FILE_MODE = stat.S_IFREG | 0o644
 ZIP_CREATE_SYSTEM = 3
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_TARGET_EXE = "StarRail.exe"
-GAME_TARGETS = {"starrail": "StarRail.exe", "zzz": "ZenlessZoneZero.exe"}
+GAME_TARGETS = {
+    "starrail": "StarRail.exe",
+    "zzz": "ZenlessZoneZero.exe",
+    "genshin": "GenshinImpact.exe",
+}
+# Games loaded through the native d3d11 proxy, with the authenticated XXMI core
+# configuration each one ships (its Core/<name>/main.ini declares "<name> <version>").
+NATIVE_CORES = {"zzz": "ZZMI", "genshin": "GIMI"}
 DEFAULT_REQUIRED_PAYLOAD_ROOT_FILES = {"d3d11.dll", "d3dcompiler_47.dll", "d3dx.ini"}
 DEFAULT_ALLOWED_PAYLOAD_ROOT_DIRS = {"Core"}
 DEFAULT_SHADER_PATH = "Core/SRMI/Shaders/TextPrinter.hlsl"
@@ -50,6 +57,11 @@ IGNORED_PAYLOAD_FILE_NAMES = {".DS_Store"}
 D3DX_INI_PATH = "payload/d3dx.ini"
 D3DX_INI_RELATIVE = "d3dx.ini"
 ZZZ_RUNTIME_BINARY_FILES = {"d3d11.dll", "d3dcompiler_47.dll"}
+
+
+def _native_core(pins: dict[str, Any]) -> str | None:
+    """The core name of a native-proxy package, or None for a hook-runner one."""
+    return NATIVE_CORES.get(pins["package"].get("gameID"))
 FORBIDDEN_SOURCE_PATHS = ("/Users/", "Z:\\Users\\", "C:\\Users\\", "\\\\Users\\\\")
 
 
@@ -181,7 +193,7 @@ def _runtime_file_pins(pins: dict[str, Any]) -> dict[str, tuple[int, str]]:
     runtime = pins.get("runtimeFiles")
     if not isinstance(runtime, dict) or not runtime:
         raise PackageError(
-            "ZZZ source pins need a non-empty runtimeFiles file hash mapping"
+            "native source pins need a non-empty runtimeFiles file hash mapping"
         )
     mapping: dict[str, tuple[int, str]] = {}
     for relative, entry in runtime.items():
@@ -212,7 +224,7 @@ def _normalized_d3dx_pin(pins: dict[str, Any]) -> tuple[str, int, str]:
     entry = pins["package"].get("normalizedD3dxIni")
     if not isinstance(entry, dict):
         raise PackageError(
-            "ZZZ source pins package needs the exact normalized d3dxIni hash"
+            "native source pins package needs the exact normalized d3dxIni hash"
         )
     relative = _safe_package_relative(entry.get("path", D3DX_INI_RELATIVE), "normalizedD3dxIni path")
     if relative != D3DX_INI_RELATIVE:
@@ -229,7 +241,7 @@ def _normalized_d3dx_pin(pins: dict[str, Any]) -> tuple[str, int, str]:
 
 
 def _verify_runtime_files(pins: dict[str, Any], payload_files: dict[str, Path]) -> None:
-    if pins["package"].get("gameID") != "zzz":
+    if _native_core(pins) is None:
         return
     mapping = _runtime_file_pins(pins)
     expected = set(mapping) | ZZZ_RUNTIME_BINARY_FILES
@@ -243,18 +255,18 @@ def _verify_runtime_files(pins: dict[str, Any], payload_files: dict[str, Path]) 
         if unexpected:
             details.append("unexpected " + ", ".join(sorted(unexpected)))
         raise PackageError(
-            "payload does not match the authenticated ZZMI runtime file set: "
+            "payload does not match the authenticated native runtime file set: "
             + "; ".join(details)
         )
     for relative, (size, digest) in mapping.items():
         path = payload_files[relative]
         if path.stat().st_size != size:
             raise PackageError(
-                f"authenticated ZZMI runtime file size does not match: {relative}"
+                f"authenticated native runtime file size does not match: {relative}"
             )
         if sha256_file(path) != digest:
             raise PackageError(
-                f"authenticated ZZMI runtime file SHA-256 does not match: {relative}"
+                f"authenticated native runtime file SHA-256 does not match: {relative}"
             )
 
 
@@ -600,7 +612,7 @@ def _load_pins(path: Path) -> dict[str, Any]:
         isinstance(item, str) and item for item in runtime_ids
     ):
         raise PackageError("source pins package needs supportedRuntimeBundleIDs")
-    if package["gameID"] == "zzz":
+    if package["gameID"] in NATIVE_CORES:
         _runtime_file_pins(pins)
         _normalized_d3dx_pin(pins)
     return pins
@@ -687,7 +699,7 @@ def _verify_core_compatibility(pins: dict[str, Any], pins_path: Path) -> None:
         return
     if not isinstance(shared, dict) or not isinstance(compatibility, dict):
         raise PackageError(
-            "ZZZ source pins need both sharedXxmiCore and coreCompatibility"
+            "native source pins need both sharedXxmiCore and coreCompatibility"
         )
     minimum = compatibility.get("minimumVersion")
     pinned = compatibility.get("pinnedVersion")
@@ -767,20 +779,21 @@ def _verify_core_compatibility(pins: dict[str, Any], pins_path: Path) -> None:
         )
 
 
-def _verify_zzmi_version(pins: dict[str, Any], files: dict[str, Path]) -> None:
-    if pins["package"].get("gameID") != "zzz":
+def _verify_native_core_version(pins: dict[str, Any], files: dict[str, Path]) -> None:
+    core = _native_core(pins)
+    if core is None:
         return
     upstream = pins["package"].get("upstreamVersion")
     if not isinstance(upstream, str):
-        raise PackageError("ZZMI source pins package needs upstreamVersion")
+        raise PackageError(f"{core} source pins package needs upstreamVersion")
     _version_tuple(upstream, "package.upstreamVersion")
-    main = files.get("Core/ZZMI/main.ini")
+    main = files.get(f"Core/{core}/main.ini")
     if main is None:
-        raise PackageError("ZZMI payload is missing Core/ZZMI/main.ini")
+        raise PackageError(f"{core} payload is missing Core/{core}/main.ini")
     text = main.read_text(encoding="utf-8-sig", errors="replace")
-    if f"ZZMI {upstream}" not in text:
+    if f"{core} {upstream}" not in text:
         raise PackageError(
-            f"ZZMI main.ini does not declare version {upstream}"
+            f"{core} main.ini does not declare version {upstream}"
         )
     compatibility = pins.get("coreCompatibility")
     if not isinstance(compatibility, dict):
@@ -789,29 +802,30 @@ def _verify_zzmi_version(pins: dict[str, Any], files: dict[str, Path]) -> None:
         path = files.get(entry["path"])
         if path is None:
             raise PackageError(
-                f"ZZMI payload is missing core-compatibility feature file: {entry['path']}"
+                f"{core} payload is missing core-compatibility feature file: {entry['path']}"
             )
         data = path.read_text(encoding="utf-8-sig", errors="replace")
         if entry["contains"] not in data:
             raise PackageError(
-                "ZZMI payload does not use the declared XXMI core feature: "
+                f"{core} payload does not use the declared XXMI core feature: "
                 + entry["contains"]
             )
 
 
-def _verify_zzmi_archive(pins: dict[str, Any], archive: zipfile.ZipFile, names: list[str]) -> None:
-    if pins["package"].get("gameID") != "zzz":
+def _verify_native_core_archive(pins: dict[str, Any], archive: zipfile.ZipFile, names: list[str]) -> None:
+    core = _native_core(pins)
+    if core is None:
         return
     upstream = pins["package"].get("upstreamVersion")
     if not isinstance(upstream, str):
-        raise PackageError("ZZMI source pins package needs upstreamVersion")
-    main_name = "payload/Core/ZZMI/main.ini"
+        raise PackageError(f"{core} source pins package needs upstreamVersion")
+    main_name = f"payload/Core/{core}/main.ini"
     if main_name not in names:
-        raise PackageError("ZZMI archive is missing Core/ZZMI/main.ini")
+        raise PackageError(f"{core} archive is missing Core/{core}/main.ini")
     text = archive.read(main_name).decode("utf-8", "replace")
-    if f"ZZMI {upstream}" not in text:
+    if f"{core} {upstream}" not in text:
         raise PackageError(
-            f"packaged ZZMI main.ini does not declare version {upstream}"
+            f"packaged {core} main.ini does not declare version {upstream}"
         )
     compatibility = pins.get("coreCompatibility")
     if not isinstance(compatibility, dict):
@@ -824,7 +838,7 @@ def _verify_zzmi_archive(pins: dict[str, Any], archive: zipfile.ZipFile, names: 
             )
         if entry["contains"] not in archive.read(name).decode("utf-8", "replace"):
             raise PackageError(
-                "packaged ZZMI payload does not use the declared XXMI core feature: "
+                f"packaged {core} payload does not use the declared XXMI core feature: "
                 + entry["contains"]
             )
 
@@ -840,7 +854,7 @@ def _verify_verified_inputs(
     _verify_runner(pins)
     _verify_core_compatibility(pins, Path(pins["_pins_path"]))
     _verify_config_pins(pins, payload_files)
-    _verify_zzmi_version(pins, payload_files)
+    _verify_native_core_version(pins, payload_files)
     _verify_runtime_files(pins, payload_files)
     injector = verified["injector"]
     injector_data = verify_pe(Path(pins["_injector"]), dll=True, label="injector")
@@ -1029,7 +1043,7 @@ def _validate_archive(
         if calls is None and log_level is None:
             raise PackageError("packaged d3dx.ini has no disabled logging switch")
         if pins is not None:
-            _verify_zzmi_archive(pins, archive, names)
+            _verify_native_core_archive(pins, archive, names)
             verified = pins["verifiedBinaries"]
             for label, archive_name, entry, is_dll in (
                 ("runner", manifest["runnerPath"], verified["runner"], False),
@@ -1075,7 +1089,7 @@ def _validate_archive(
                         raise PackageError(
                             f"packaged config file does not match the pin: {relative}"
                         )
-            if pins["package"].get("gameID") == "zzz":
+            if _native_core(pins) is not None:
                 mapping = _runtime_file_pins(pins)
                 expected_payload = set(mapping) | ZZZ_RUNTIME_BINARY_FILES
                 expected_names = {
@@ -1092,7 +1106,7 @@ def _validate_archive(
                     if unexpected:
                         details.append("unexpected " + ", ".join(sorted(unexpected)))
                     raise PackageError(
-                        "archive does not match the authenticated ZZMI runtime file set: "
+                        "archive does not match the authenticated native runtime file set: "
                         + "; ".join(details)
                     )
                 _, normalized_size, normalized_digest = _normalized_d3dx_pin(pins)

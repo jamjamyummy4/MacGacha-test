@@ -77,6 +77,9 @@ private func prepareZZZ(_ store: ModSupportStore, root: URL, directX12: Bool = f
 @Suite(.timeLimit(.minutes(1))) struct NativeProxySnapshotTests {
     @Test func profilesChooseTheirLoadingModes() {
         #expect(ModSupportProfile.zzz.loadingMode == .nativeProxy)
+        #expect(ModSupportProfile.genshin.loadingMode == .nativeProxy)
+        #expect(ModSupportProfile.genshin.coreName == "GIMI")
+        #expect(ModSupportProfile.genshin.runnerTarget == "GenshinImpact.exe")
         #expect(ModSupportProfile.starRail.loadingMode == .hookRunner)
     }
 
@@ -246,5 +249,35 @@ private func prepareZZZ(_ store: ModSupportStore, root: URL, directX12: Bool = f
         #expect(try await store.applyLiveMods(sessionDirectory: second.sessionDirectory).enabledMods == 1)
         #expect(try FileManager.default.contentsOfDirectory(
             atPath: second.sessionDirectory.appendingPathComponent("payload/Mods").path).count == 1)
+    }
+
+    @Test func genshinSnapshotUsesItsOwnGIMICoreTargetAndStorage() async throws {
+        let root = try makeTestRoot(); defer { removeTestRoot(root) }
+        let gimiINI = nativeINI.replacingOccurrences(of: "ZZMI", with: "GIMI")
+            .replacingOccurrences(of: "ZenlessZoneZero.exe", with: "GenshinImpact.exe")
+        var files = nativeFiles(ini: gimiINI, without: ["payload/Core/ZZMI/main.ini"])
+        files["payload/Core/GIMI/main.ini"] = Data("[Constants]\nglobal $gimi = 1\n".utf8)
+        let store = ModSupportStore(paths: appPaths(root), profile: .genshin)
+        let package = try PackageFixture(root: root, gameID: "genshin", packageID: "genshin-gimi",
+            overrides: files)
+        try await store.install(manifest: package.manifest(), archive: package.archive)
+        try await store.setInjectionEnabled(true, acknowledgingRisk: true)
+        try await store.importMod(from: makeModFolder(root: root, name: "Traveler"))
+        let prepared = try #require(try await store.prepareLaunch(gameID: "genshin",
+            runtimeBundleID: fixtureRuntime, backendD3D11: try makeBackend(root: root), sessionDriveLetter: "M"))
+        #expect(prepared.loadingMode == .nativeProxy)
+        #expect(prepared.sessionDirectory.path.contains("/XXMI/Sessions/genshin/"))
+        let ini = try String(contentsOf: prepared.sessionDirectory.appendingPathComponent("payload/d3dx.ini"),
+            encoding: .utf8)
+        #expect(value(ini, "Loader", "target") == ["GenshinImpact.exe"])
+        #expect(value(ini, "Include", "include") == ["Core\\GIMI\\main.ini"])
+        #expect(value(ini, "System", "skip_early_includes_load") == ["0"])
+        // The other game's store is never touched.
+        #expect(sessions(root).isEmpty)
+        // The Genshin store never prepares another game's launch.
+        await #expect(throws: LauncherError.self) {
+            _ = try await store.prepareLaunch(gameID: "zzz", runtimeBundleID: fixtureRuntime,
+                backendD3D11: try makeBackend(root: root), sessionDriveLetter: "M")
+        }
     }
 }

@@ -15,7 +15,7 @@ public struct LaunchStartupResult: Sendable {
     }
 }
 
-/// Registry half of ZZZ native loading. `LaunchPreparation` provides it; a
+/// Registry half of ZZZ and Genshin Impact native loading. `LaunchPreparation` provides it; a
 /// preparation without it cannot own overrides, so Mods OFF has nothing to
 /// reconcile and native Mods ON fails closed.
 public protocol LaunchNativeProxyOverridePreparing: Sendable {
@@ -626,7 +626,7 @@ public actor LaunchManager {
             // An enabled configuration is all-or-nothing: never quietly launch an
             // unsupported edition, backend or runtime without the requested mods.
             guard LaunchInjection.supports(game: game, bundle: bundle, settings: settings) else {
-                throw LauncherError.io("XXMI injection supports Global Honkai: Star Rail and Zenless Zone Zero on the verified D3DMetal runtime with Direct3D 11")
+                throw LauncherError.io("XXMI injection supports Global Honkai: Star Rail, Zenless Zone Zero and Genshin Impact on the verified D3DMetal runtime with Direct3D 11")
             }
             let paths = paths
             let prepared = try await BlockingIO.run {
@@ -642,8 +642,13 @@ public actor LaunchManager {
                 guard !settings.directX12 else {
                     throw LauncherError.io("Zenless Zone Zero mods require DirectX 12 to be turned off")
                 }
+            } else if game.family == .genshin {
+                // Genshin Impact has no hook-runner route: its mods only load natively.
+                guard prepared.loading == .nativeProxy else {
+                    throw LauncherError.io("Genshin Impact mods require a native loading snapshot")
+                }
             } else if prepared.loading == .nativeProxy {
-                throw LauncherError.io("Native mod loading is established only for Zenless Zone Zero")
+                throw LauncherError.io("Native mod loading is established only for Zenless Zone Zero and Genshin Impact")
             }
             // The snapshot must be durable before any Wine helper can start.
             context.session.injection = prepared.configuration
@@ -662,7 +667,7 @@ public actor LaunchManager {
 
     private func reconcileNativeProxyOverrides(game: GameDefinition, bundle: InstalledRuntimeBundle, prefix: URL,
         native: Bool, context: Context) async throws {
-        guard game.family == .zzz, game.region == .global else { return }
+        guard game.family == .zzz || game.family == .genshin, game.region == .global else { return }
         guard let reconciler = preparation as? any LaunchNativeProxyOverridePreparing else {
             if native { throw LauncherError.io("Native mod loading is unavailable") }
             return

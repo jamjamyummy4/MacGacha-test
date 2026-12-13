@@ -484,6 +484,7 @@ final class AppModel {
         self.modSupportStores = modSupportStores ?? [
             ModSupportProfile.starRail.gameID: starRailStore,
             ModSupportProfile.zzz.gameID: ModSupportStore(paths: paths, profile: .zzz),
+            ModSupportProfile.genshin.gameID: ModSupportStore(paths: paths, profile: .genshin),
         ]
         self.services = services ?? LiveRuntimeServices(paths: paths)
         self.defaults = defaults; self.now = now
@@ -600,8 +601,10 @@ final class AppModel {
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches")
         let modSupport = ModSupportStore(paths: paths, profile: .starRail)
         let modSupportZZZ = ModSupportStore(paths: paths, profile: .zzz)
+        let modSupportGenshin = ModSupportStore(paths: paths, profile: .genshin)
         let modSupportStores = [ModSupportProfile.starRail.gameID: modSupport,
-            ModSupportProfile.zzz.gameID: modSupportZZZ]
+            ModSupportProfile.zzz.gameID: modSupportZZZ,
+            ModSupportProfile.genshin.gameID: modSupportGenshin]
         let runtimeServices = LiveRuntimeServices(paths: paths, log: log)
         let catalog = LiveRuntimeCatalogAccess(paths: paths, services: runtimeServices)
         let launch = LiveLaunchServices(paths: paths, log: log, modSupportStores: modSupportStores, icons: CachedGameModeIcons(

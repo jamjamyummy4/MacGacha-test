@@ -255,7 +255,7 @@ struct PrefixMarker: Codable {
     let bundleID: String?
     let runtimeDigest: Digest?
     var provisioningRevision: Int? = nil
-    /// Present only while this app owns the ZZZ native-proxy per-app overrides. Wine upgrades
+    /// Present only while this app owns a native-proxy edition's per-app overrides. Wine upgrades
     /// carry it forward so a later cleanup still knows which registry values are ours.
     var nativeProxyOverrides: NativeProxyOverrideOwnership? = nil
 
@@ -264,13 +264,14 @@ struct PrefixMarker: Codable {
     }
 }
 
-/// Durable claim on exactly two Wine per-app DLL override values for Global Zenless Zone Zero.
-/// The record is fixed-content: any other target, value name, or text is rejected before use,
-/// so the marker can never widen what cleanup is allowed to delete.
+/// Durable claim on exactly two Wine per-app DLL override values for one Global native-proxy
+/// edition (Zenless Zone Zero or Genshin Impact). The record is fixed-content: any other game,
+/// target, value name, or text is rejected before use, so the marker can never widen what
+/// cleanup is allowed to delete.
 struct NativeProxyOverrideOwnership: Codable, Equatable, Sendable {
     static let schema = 1
-    static let game = "zzz"
-    static let target = "ZenlessZoneZero.exe"
+    /// Global editions whose mods load through the native proxy, and the only executable each may name.
+    static let targets: [String: String] = ["zzz": "ZenlessZoneZero.exe", "genshin": "GenshinImpact.exe"]
     static let overrideText = "native,builtin"
     static let valueNames = ["d3d11", "d3dcompiler_47"]
 
@@ -283,16 +284,24 @@ struct NativeProxyOverrideOwnership: Codable, Equatable, Sendable {
     let createdAppKey: Bool
     let createdOverridesKey: Bool
 
-    static func record(createdAppKey: Bool, createdOverridesKey: Bool) -> Self {
-        Self(schemaVersion: schema, game: game, target: target,
-            values: Dictionary(uniqueKeysWithValues: valueNames.map { ($0, overrideText) }),
+    static func target(for game: String) -> String? { targets[game] }
+
+    static var ownedValues: [String: String] {
+        Dictionary(uniqueKeysWithValues: valueNames.map { ($0, overrideText) })
+    }
+
+    static func record(game: String, createdAppKey: Bool, createdOverridesKey: Bool) throws -> Self {
+        guard let target = Self.target(for: game) else {
+            throw LauncherError.io("Native proxy overrides are unavailable for this game")
+        }
+        return Self(schemaVersion: schema, game: game, target: target, values: ownedValues,
             createdAppKey: createdAppKey, createdOverridesKey: createdOverridesKey)
     }
 
     func validate() throws {
         // The app key can only have been created together with its DllOverrides child.
-        guard schemaVersion == Self.schema, game == Self.game, target == Self.target,
-              values == Self.record(createdAppKey: false, createdOverridesKey: false).values,
+        guard schemaVersion == Self.schema, let expected = Self.target(for: game), target == expected,
+              values == Self.ownedValues,
               !createdAppKey || createdOverridesKey else {
             throw LauncherError.io("Native proxy override ownership record is invalid")
         }

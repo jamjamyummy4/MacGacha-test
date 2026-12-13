@@ -28,7 +28,11 @@ xxmi_package = importlib.util.module_from_spec(_spec)
 assert _spec.loader is not None
 _spec.loader.exec_module(xxmi_package)
 
-GAME_LABELS = {"starrail": ("HSR", "Honkai: Star Rail"), "zzz": ("ZZZ", "Zenless Zone Zero")}
+GAME_LABELS = {
+    "starrail": ("HSR", "Honkai: Star Rail"),
+    "zzz": ("ZZZ", "Zenless Zone Zero"),
+    "genshin": ("GI", "Genshin Impact"),
+}
 
 
 class StandaloneError(Exception):
@@ -114,7 +118,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--directory", type=Path, default=ROOT / "App" / "Resources" / "XXMI",
                         help="folder holding the verified manifest and archive")
     parser.add_argument("--pins", type=Path, required=True,
-                        help="compat/xxmi/source-pins.json (HSR) or compat/xxmi/zzz-source-pins.json (ZZZ)")
+                        help="compat/xxmi/source-pins.json (HSR), compat/xxmi/zzz-source-pins.json (ZZZ) "
+                        "or compat/xxmi/gimi-source-pins.json (GI)")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--notice", type=Path, default=ROOT / "compat" / "xxmi" / "NOTICE.md")
     parser.add_argument("--licenses", type=Path, default=ROOT / "compat" / "xxmi" / "licenses")

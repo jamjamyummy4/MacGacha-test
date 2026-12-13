@@ -92,13 +92,21 @@ public struct LaunchInjectionConfiguration: Codable, Equatable, Sendable {
             }
         }
         if let gameID { _ = try SafeIdentifier(gameID) }
-        guard ["StarRail.exe", "ZenlessZoneZero.exe"].contains(resolvedTargetExecutable) else {
+        guard ["StarRail.exe", "ZenlessZoneZero.exe", "GenshinImpact.exe"].contains(resolvedTargetExecutable) else {
             throw LauncherError.journalCorrupt("Invalid injection target executable")
         }
-        // Native loading is established only for Global ZZZ. Legacy hook-runner
-        // records (including older ZZZ ones) keep their existing validation.
+        // Genshin Impact has no hook-runner route; its snapshots are always native.
+        if resolvedTargetExecutable == "GenshinImpact.exe" || gameID == "genshin" {
+            guard resolvedLoading == .nativeProxy else {
+                throw LauncherError.journalCorrupt("Invalid native injection identity")
+            }
+        }
+        // Native loading is established only for Global ZZZ and Global Genshin
+        // Impact. Legacy hook-runner records (including older ZZZ ones) keep
+        // their existing validation.
         if resolvedLoading == .nativeProxy {
-            guard gameID == "zzz", targetExecutable == "ZenlessZoneZero.exe" else {
+            guard let gameID, let expected = LaunchInjection.nativeTargets[gameID],
+                targetExecutable == expected else {
                 throw LauncherError.journalCorrupt("Invalid native injection identity")
             }
         }
@@ -123,7 +131,12 @@ public struct LaunchInjectionConfiguration: Codable, Equatable, Sendable {
 /// The only compatibility pair established against a live HSR session.
 enum LaunchInjection {
     static let runtimeBundleID = "d3dmetal-wine11.20-gptk4.0b3"
-    private static let supportedFamilies: Set<GameFamily> = [.starrail, .zzz]
+    private static let supportedFamilies: Set<GameFamily> = [.starrail, .zzz, .genshin]
+    /// Global game IDs whose mods load as the prefix's native d3d11.dll, and the
+    /// executable each snapshot must name.
+    static let nativeTargets: [String: String] = ["zzz": "ZenlessZoneZero.exe", "genshin": "GenshinImpact.exe"]
+    /// The model importer core folder each native package ships under `Core/`.
+    static let nativeCoreNames: [String: String] = ["zzz": "ZZMI", "genshin": "GIMI"]
     private static let backendD3D11Path = "lib/wine/x86_64-windows/d3d11.dll"
 
     static func backendD3D11URL(for bundle: InstalledRuntimeBundle) -> URL {
@@ -145,7 +158,11 @@ enum LaunchInjection {
     }
 
     static func targetExecutable(for family: GameFamily) -> String {
-        family == .zzz ? "ZenlessZoneZero.exe" : "StarRail.exe"
+        switch family {
+        case .zzz: "ZenlessZoneZero.exe"
+        case .genshin: "GenshinImpact.exe"
+        default: "StarRail.exe"
+        }
     }
 
     struct Prepared: Sendable {
@@ -288,8 +305,10 @@ enum LaunchInjection {
     /// Files the game loads natively from the session payload. Everything must
     /// be a real file or directory inside this game's own canonical session;
     /// symlinks and foreign snapshots fail closed.
-    static let nativePayloadFiles = ["d3d11.dll", "d3dcompiler_47.dll", "d3dx.ini", "Core/ZZMI/main.ini"]
-    static let nativePayloadDirectories = ["Core", "Core/ZZMI", "Mods"]
+    static func nativePayloadFiles(coreName: String) -> [String] {
+        ["d3d11.dll", "d3dcompiler_47.dll", "d3dx.ini", "Core/\(coreName)/main.ini"]
+    }
+    static func nativePayloadDirectories(coreName: String) -> [String] { ["Core", "Core/\(coreName)", "Mods"] }
 
     private static func verifyNativePayload(_ configuration: LaunchInjectionConfiguration, payload: URL,
         sessionDirectory: URL, sessionComponents: [String], fs: ContainedFileSystem) throws {
@@ -300,10 +319,13 @@ enum LaunchInjection {
         guard payload.lastPathComponent == "d3d11.dll" else {
             throw LauncherError.io("The native mod payload must be d3d11.dll")
         }
+        guard let coreName = nativeCoreNames[configuration.resolvedGameID] else {
+            throw LauncherError.io("Native mod loading is unavailable for this game")
+        }
         let payloadComponents = try relativeComponents(of: payload.deletingLastPathComponent().standardizedFileURL,
             under: sessionDirectory)
-        let expected: [(String, ContainedFileSystem.ItemType)] = nativePayloadDirectories.map { ($0, .directory) }
-            + nativePayloadFiles.map { ($0, .regularFile) }
+        let expected: [(String, ContainedFileSystem.ItemType)] = nativePayloadDirectories(coreName: coreName).map { ($0, .directory) }
+            + nativePayloadFiles(coreName: coreName).map { ($0, .regularFile) }
         for (relative, type) in expected {
             let path = try SafeRelativePath((sessionComponents + payloadComponents
                 + relative.split(separator: "/").map(String.init)).joined(separator: "/"))

@@ -236,12 +236,13 @@ struct ModSupportModelTests {
         #expect(model.modSupportSnapshot?.mods.count == 1)
     }
 
-    @Test func onlyGlobalStarRailAndZZZAreSupported() {
+    @Test func onlyGlobalStarRailZZZAndGenshinAreSupported() {
         #expect(AppModel.supportsModSupport(gameID: "starrail"))
         #expect(AppModel.supportsModSupport(gameID: "zzz"))
+        #expect(AppModel.supportsModSupport(gameID: "genshin"))
         #expect(!AppModel.supportsModSupport(gameID: "starrail-cn"))
         #expect(!AppModel.supportsModSupport(gameID: "zzz-cn"))
-        #expect(!AppModel.supportsModSupport(gameID: "genshin"))
+        #expect(!AppModel.supportsModSupport(gameID: "genshin-cn"))
     }
 
     /// The upstream catalog recommends newer Wine for D3DMetal. That bundle
@@ -272,7 +273,7 @@ struct ModSupportModelTests {
         settings.backend = .dxmt
         model.launchSettingsCache["starrail"] = settings
         #expect(model.modSupportRuntimeIneligible(for: "starrail"))
-        #expect(!model.modSupportRuntimeIneligible(for: "genshin"))
+        #expect(!model.modSupportRuntimeIneligible(for: "genshin-cn"))
     }
 }
 

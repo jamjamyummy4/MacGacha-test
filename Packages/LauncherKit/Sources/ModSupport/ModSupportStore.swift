@@ -451,11 +451,12 @@ public actor ModSupportStore {
                             target: profile.runnerTarget)
                     case .nativeProxy:
                         try Self.verifyNativeSnapshot(manifest: manifest, fs: fs, sessionPath: sessionPath,
-                            payloadDirectory: payloadDirectory)
+                            payloadDirectory: payloadDirectory, coreName: profile.coreName)
                         try Self.configureNativeD3DX(fs: fs, sessionPath: sessionPath,
                             payloadDirectory: payloadDirectory, backend: backend, target: profile.runnerTarget,
                             windowsPayloadDirectory: Self.sessionDrivePayloadPath(letter: sessionDriveLetter,
-                                sessionName: sessionName, payloadDirectory: payloadDirectory))
+                                sessionName: sessionName, payloadDirectory: payloadDirectory),
+                            coreName: profile.coreName)
                     }
                     try Self.seedUserConfig(fs: fs, layout: layout, sessionName: sessionName,
                         payloadDirectory: payloadDirectory)

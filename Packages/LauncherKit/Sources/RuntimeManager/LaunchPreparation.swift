@@ -350,17 +350,18 @@ public struct NativeProxyOverrideOutcome: Sendable, Equatable {
     public let residualKeys: [String]
 }
 
-// MARK: - ZZZ native-proxy per-app DLL overrides
+// MARK: - Native-proxy per-app DLL overrides (Global ZZZ and Genshin Impact)
 
-/// Owns exactly `HKCU\Software\Wine\AppDefaults\ZenlessZoneZero.exe\DllOverrides` values
-/// `d3d11` and `d3dcompiler_47` = `native,builtin` for the Global ZZZ prefix named by its marker.
+/// Owns exactly `HKCU\Software\Wine\AppDefaults\<target>\DllOverrides` values
+/// `d3d11` and `d3dcompiler_47` = `native,builtin` for the Global native-proxy prefix named by its
+/// marker, where `<target>` is `ZenlessZoneZero.exe` or `GenshinImpact.exe`.
 ///
 /// Allowed residue after OFF: `AppDefaults` itself (never deleted, even if reg created it), and
 /// the app/DllOverrides keys when another actor added values or subkeys to them. The app and
 /// DllOverrides keys are removed only when recorded as absent before ON and queried empty now.
 extension LaunchPreparation {
-    private static let appKey = "HKCU\\Software\\Wine\\AppDefaults\\" + NativeProxyOverrideOwnership.target
-    private static let overridesKey = appKey + "\\DllOverrides"
+    private static func appKey(target: String) -> String { "HKCU\\Software\\Wine\\AppDefaults\\" + target }
+    private static func overridesKey(target: String) -> String { appKey(target: target) + "\\DllOverrides" }
 
     @discardableResult public func reconcileNativeProxyOverrides(prefix: URL, wineBinary: URL, enabled: Bool) async throws -> NativeProxyOverrideOutcome {
         do {
@@ -385,11 +386,18 @@ extension LaunchPreparation {
         var marker = try decoder.decode(PrefixMarker.self, from: fs.readFile(at: markerPath, maxBytes: PrefixManager.markerLimit))
         // Without ownership there is nothing of ours to remove and OFF must stay inert.
         if !enabled && marker.nativeProxyOverrides == nil { return NativeProxyOverrideOutcome(action: .unchanged, residualKeys: []) }
-        // The marker, not the directory name, establishes Global ZZZ. Legacy markers carry no game.
-        guard marker.game == NativeProxyOverrideOwnership.game, path.components[1] == "\(NativeProxyOverrideOwnership.game)-\(marker.backend)" else {
-            throw LauncherError.io("Native proxy overrides require the Global Zenless Zone Zero prefix")
+        // The marker, not the directory name, establishes the Global native-proxy edition.
+        // Legacy markers carry no game.
+        guard let game = marker.game, let target = NativeProxyOverrideOwnership.target(for: game),
+              path.components[1] == "\(game)-\(marker.backend)" else {
+            throw LauncherError.io("Native proxy overrides require the Global Zenless Zone Zero or Genshin Impact prefix")
         }
         try marker.nativeProxyOverrides?.validate()
+        // An ownership record always names this prefix's own edition.
+        if let owned = marker.nativeProxyOverrides, owned.game != game || owned.target != target {
+            throw LauncherError.io("Native proxy override ownership record is invalid")
+        }
+        let appKey = Self.appKey(target: target), overridesKey = Self.overridesKey(target: target)
         let binary = wineBinary.standardizedFileURL
         let sourceRoot = binary.deletingLastPathComponent()
         let sourceFS = try ContainedFileSystem(root: sourceRoot)
@@ -408,14 +416,14 @@ extension LaunchPreparation {
         var outcome = NativeProxyOverrideOutcome(action: .unchanged, residualKeys: [])
         if enabled {
             // Fresh ON: every value must be unowned-absent before ownership is claimed.
-            let before = try await queryRegistryKey(Self.overridesKey, binary: binary, environment: environment)
+            let before = try await queryRegistryKey(overridesKey, binary: binary, environment: environment)
             if marker.nativeProxyOverrides == nil {
                 if let listing = before.listing, !Self.overrideValues(in: listing).isEmpty {
                     throw LauncherError.io("Native proxy override conflict: a DLL override already exists and is not owned by this app")
                 }
                 let appKeyMissing = before.listing == nil
-                    ? try await queryRegistryKey(Self.appKey, binary: binary, environment: environment).listing == nil : false
-                let record = NativeProxyOverrideOwnership.record(createdAppKey: appKeyMissing, createdOverridesKey: before.listing == nil)
+                    ? try await queryRegistryKey(appKey, binary: binary, environment: environment).listing == nil : false
+                let record = try NativeProxyOverrideOwnership.record(game: game, createdAppKey: appKeyMissing, createdOverridesKey: before.listing == nil)
                 // Ownership is durable before any reg add, so an interruption stays cleanable.
                 marker.nativeProxyOverrides = record
                 try PrefixManager.writeMarker(marker, fs: fs, to: markerPath, pending: pendingPath)
@@ -430,10 +438,10 @@ extension LaunchPreparation {
                 }
             }
             for name in pending {
-                try await runRegistry(binary, ["reg", "add", Self.overridesKey, "/v", name, "/t", "REG_SZ", "/d", NativeProxyOverrideOwnership.overrideText, "/f"], environment)
+                try await runRegistry(binary, ["reg", "add", overridesKey, "/v", name, "/t", "REG_SZ", "/d", NativeProxyOverrideOwnership.overrideText, "/f"], environment)
             }
             if !pending.isEmpty {
-                let after = try await queryRegistryKey(Self.overridesKey, binary: binary, environment: environment)
+                let after = try await queryRegistryKey(overridesKey, binary: binary, environment: environment)
                 let values = after.listing.map(Self.overrideValues) ?? [:]
                 for name in NativeProxyOverrideOwnership.valueNames {
                     guard let value = values[name], value.type == "REG_SZ", value.data == NativeProxyOverrideOwnership.overrideText else {
@@ -447,7 +455,7 @@ extension LaunchPreparation {
         }
 
         guard let owned = marker.nativeProxyOverrides else { return outcome }
-        let before = try await queryRegistryKey(Self.overridesKey, binary: binary, environment: environment)
+        let before = try await queryRegistryKey(overridesKey, binary: binary, environment: environment)
         let current = before.listing.map(Self.overrideValues) ?? [:]
         var deletions: [String] = []
         for name in NativeProxyOverrideOwnership.valueNames {
@@ -459,19 +467,19 @@ extension LaunchPreparation {
             deletions.append(name)
         }
         for name in deletions {
-            try await runRegistry(binary, ["reg", "delete", Self.overridesKey, "/v", name, "/f"], environment, allowMissingValue: true)
+            try await runRegistry(binary, ["reg", "delete", overridesKey, "/v", name, "/f"], environment, allowMissingValue: true)
         }
         var residue: [String] = []
         // Keys are removed only when recorded as ours and queried empty (no values, no subkeys).
         // The prefix is idle under our lock, so nothing can populate them between query and delete.
         var overridesGone = false
         if owned.createdOverridesKey {
-            overridesGone = try await removeKeyIfEmpty(Self.overridesKey, binary: binary, environment: environment)
-            if !overridesGone { residue.append(Self.overridesKey) }
+            overridesGone = try await removeKeyIfEmpty(overridesKey, binary: binary, environment: environment)
+            if !overridesGone { residue.append(overridesKey) }
         }
         if owned.createdAppKey {
-            let appGone = overridesGone ? try await removeKeyIfEmpty(Self.appKey, binary: binary, environment: environment) : false
-            if !appGone { residue.append(Self.appKey) }
+            let appGone = overridesGone ? try await removeKeyIfEmpty(appKey, binary: binary, environment: environment) : false
+            if !appGone { residue.append(appKey) }
         }
         try await persistRegistry(binary: binary, environment: environment, fs: fs, path: path, prefix: prefix, prefixFS: prefixFS, markerPath: markerPath)
         marker.nativeProxyOverrides = nil

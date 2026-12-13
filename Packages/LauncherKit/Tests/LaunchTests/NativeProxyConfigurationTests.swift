@@ -31,10 +31,10 @@ private func nativeBundle(_ f: ManagerFixture) throws -> InstalledRuntimeBundle 
 /// A complete synthetic native session at `XXMI/Sessions/<game>/<UUID>`.
 private func nativeSession(_ f: ManagerFixture, game: String = "zzz", name: String = UUID().uuidString,
     omit: Set<String> = [], loading: ModLoadingMode? = .nativeProxy, gameID: String? = "zzz",
-    target: String? = "ZenlessZoneZero.exe") throws -> LaunchInjectionConfiguration {
+    target: String? = "ZenlessZoneZero.exe", core: String = "ZZMI") throws -> LaunchInjectionConfiguration {
     let session = f.paths.root.appendingPathComponent("XXMI/Sessions/\(game)/\(name)", isDirectory: true)
     let payload = session.appendingPathComponent("payload", isDirectory: true)
-    for directory in ["Core/ZZMI", "Mods", "ShaderFixes"] where !omit.contains(directory) {
+    for directory in ["Core/\(core)", "Mods", "ShaderFixes"] where !omit.contains(directory) {
         try FileManager.default.createDirectory(at: payload.appendingPathComponent(directory),
             withIntermediateDirectories: true)
     }
@@ -42,7 +42,7 @@ private func nativeSession(_ f: ManagerFixture, game: String = "zzz", name: Stri
     for file in ["hook-runner.exe", "3dmloader.dll"] {
         try Data(file.utf8).write(to: session.appendingPathComponent(file))
     }
-    for file in ["d3d11.dll", "d3dcompiler_47.dll", "d3dx.ini", "Core/ZZMI/main.ini"] where !omit.contains(file) {
+    for file in ["d3d11.dll", "d3dcompiler_47.dll", "d3dx.ini", "Core/\(core)/main.ini"] where !omit.contains(file) {
         try Data(file.utf8).write(to: payload.appendingPathComponent(file))
     }
     return LaunchInjectionConfiguration(runnerURL: session.appendingPathComponent("hook-runner.exe"),
@@ -142,6 +142,43 @@ private func decode(_ json: String) throws -> LaunchInjectionConfiguration {
         // The expected-target guard still applies to the native path.
         #expect(throws: LauncherError.self) {
             try prepared.nativeLaunch(launch, expectedGamePath: "Z:\\other\\Game.exe")
+        }
+    }
+
+    @Test func genshinNativeSnapshotValidatesWithItsGIMICoreAndSpawnsTheUnchangedCommand() async throws {
+        let f = try await ManagerFixture.make()
+        try nativeRootDrive(f)
+        let bundle = try nativeBundle(f)
+        let configuration = try nativeSession(f, game: "genshin", gameID: "genshin",
+            target: "GenshinImpact.exe", core: "GIMI")
+        let game = try #require(GameDefinition.find("genshin"))
+        let prepared = try LaunchInjection.validate(configuration, paths: f.paths, prefix: f.prefix,
+            bundle: bundle, game: game)
+        #expect(prepared.loading == .nativeProxy)
+        let (launch, gamePath) = try resolved(f, game: "genshin", bundle: bundle)
+        #expect(try prepared.nativeLaunch(launch, expectedGamePath: gamePath) == launch)
+        #expect(throws: LauncherError.self) { try prepared.wrap(launch, expectedGamePath: gamePath) }
+
+        // A ZZMI-shaped snapshot is never accepted for Genshin Impact.
+        let zzmi = try nativeSession(f, game: "genshin", gameID: "genshin", target: "GenshinImpact.exe")
+        #expect(throws: LauncherError.self) {
+            try LaunchInjection.validate(zzmi, paths: f.paths, prefix: f.prefix, bundle: bundle, game: game)
+        }
+    }
+
+    @Test func genshinRecordsRequireNativeLoadingAndTheirOwnTarget() throws {
+        func record(_ game: String?, _ target: String?, _ loading: ModLoadingMode?) -> LaunchInjectionConfiguration {
+            LaunchInjectionConfiguration(runnerURL: URL(fileURLWithPath: "/s/hook-runner.exe"),
+                injectorURL: URL(fileURLWithPath: "/s/3dmloader.dll"),
+                payloadURL: URL(fileURLWithPath: "/s/payload/d3d11.dll"),
+                sessionDirectory: URL(fileURLWithPath: "/s", isDirectory: true), gameID: game,
+                targetExecutable: target, loading: loading)
+        }
+        try record("genshin", "GenshinImpact.exe", .nativeProxy).validateForJournal()
+        for (game, target, loading) in [("genshin", "GenshinImpact.exe", nil), ("genshin", "ZenlessZoneZero.exe", .nativeProxy),
+            ("zzz", "GenshinImpact.exe", .nativeProxy), ("starrail", "GenshinImpact.exe", nil),
+            ("genshin", nil, .nativeProxy)] as [(String?, String?, ModLoadingMode?)] {
+            #expect(throws: LauncherError.self) { try record(game, target, loading).validateForJournal() }
         }
     }
 

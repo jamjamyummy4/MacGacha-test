@@ -343,6 +343,37 @@ compare manifest provenance to the pins. It rewrites `[Loader] loader` to
 `proxy_d3d11 =` when the upstream configuration omits it, and disables logging
 through either `calls`/`debug` or `log_level`.
 
+### Genshin Impact (GIMI) package
+
+The Genshin package uses the same shared core binaries as the ZZZ package and
+GIMI's own configuration. Stage the tagged GIMI v8.9.4 `GIMI/` tree (`Core/`,
+`ShaderFixes/` and `d3dx.ini`) without `Core/auto_update.xcmd`, add the shared
+core `d3d11.dll` and `d3dcompiler_47.dll`, then:
+
+```sh
+git clone --branch v8.9.4 https://github.com/SilentNightSound/GIMI-Package "$GIMI_SRC"
+mkdir -p "$GIMI_PAYLOAD_DIR"
+cp -R "$GIMI_SRC/GIMI/Core" "$GIMI_SRC/GIMI/ShaderFixes" "$GIMI_SRC/GIMI/d3dx.ini" "$GIMI_PAYLOAD_DIR/"
+rm "$GIMI_PAYLOAD_DIR/Core/auto_update.xcmd"
+cp "$ZZZ_PAYLOAD/d3d11.dll" "$ZZZ_PAYLOAD/d3dcompiler_47.dll" "$GIMI_PAYLOAD_DIR/"
+
+python3 -I scripts/xxmi-package.py build \
+  --runner "$OUTPUT_DIR/hook-runner.exe" \
+  --injector "$XXMI_LIBS_EXTRACT/3dmloader.dll" \
+  --payload-dir "$GIMI_PAYLOAD_DIR" \
+  --output-dir "$GIMI_OUT" \
+  --pins compat/xxmi/gimi-source-pins.json
+
+python3 -I scripts/xxmi-standalone.py --directory "$GIMI_OUT" \
+  --pins compat/xxmi/gimi-source-pins.json --output-dir "$STANDALONE_OUT"
+```
+
+`gimi-source-pins.json` pins all 51 runtime files and the normalized
+`d3dx.ini`. Genshin loads natively, the same way as ZZZ: `hook-runner.exe` is
+packaged but never started for Genshin. Its core-compatibility check pins the
+GIMI 8.9.4 release banner, not an INI language feature, because GIMI 8.9.4
+predates XXMI Libraries 1.3.0. A newer GIMI release may need a newer shared core.
+
 The runner pin is an exact locally compiled artifact:
 `SHA-256 98c202f777848bb4811aac1bd86703db89e1a78fbfcd40653f4ffbcfcc730172`,
 size 12800, built from source SHA-256

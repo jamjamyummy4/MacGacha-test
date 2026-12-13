@@ -56,6 +56,7 @@ actor LiveLaunchServices: LaunchServices, GameOperationGuard {
         self.modSupportStores = modSupportStores ?? [
             ModSupportProfile.starRail.gameID: modSupportStore ?? ModSupportStore(paths: paths, profile: .starRail),
             ModSupportProfile.zzz.gameID: ModSupportStore(paths: paths, profile: .zzz),
+            ModSupportProfile.genshin.gameID: ModSupportStore(paths: paths, profile: .genshin),
         ]
     }
     private func manager() async throws -> LaunchManager {

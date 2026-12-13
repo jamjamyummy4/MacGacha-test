@@ -51947,84 +51947,84 @@
         }
       }
     },
-    "XXMI mod support is available for Global Honkai: Star Rail and Zenless Zone Zero on the D3DMetal runtime. It is not available for %@, and this game will never be modified." : {
+    "XXMI mod support is available for Global Honkai: Star Rail, Zenless Zone Zero and Genshin Impact on the D3DMetal runtime. It is not available for %@, and this game will never be modified." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mod-Unterstützung ist für Honkai Star Rail (Global) und Zenless Zone Zero (Global) in der D3DMetal-Laufzeitumgebung verfügbar. Für %@ ist sie nicht verfügbar, und dieses Spiel wird niemals verändert."
+            "value" : "Mod-Unterstützung ist für Honkai Star Rail (Global), Zenless Zone Zero (Global) und Genshin Impact (Global) in der D3DMetal-Laufzeitumgebung verfügbar. Für %@ ist sie nicht verfügbar, und dieses Spiel wird niemals verändert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La compatibilidad con mods está disponible para Honkai Star Rail (Global) y Zenless Zone Zero (Global) en el entorno de ejecución D3DMetal. No está disponible para %@, y este juego nunca se modificará."
+            "value" : "La compatibilidad con mods está disponible para Honkai Star Rail (Global), Zenless Zone Zero (Global) y Genshin Impact (Global) en el entorno de ejecución D3DMetal. No está disponible para %@, y este juego nunca se modificará."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La prise en charge des mods est disponible pour Honkai Star Rail (Global) et Zenless Zone Zero (Global) dans l’environnement d’exécution D3DMetal. Elle n’est pas disponible pour %@, et ce jeu ne sera jamais modifié."
+            "value" : "La prise en charge des mods est disponible pour Honkai Star Rail (Global), Zenless Zone Zero (Global) et Genshin Impact (Global) dans l’environnement d’exécution D3DMetal. Elle n’est pas disponible pour %@, et ce jeu ne sera jamais modifié."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dukungan mod tersedia untuk Honkai Star Rail (Global) dan Zenless Zone Zero (Global) pada runtime D3DMetal. Dukungan ini tidak tersedia untuk %@, dan game ini tidak akan pernah dimodifikasi."
+            "value" : "Dukungan mod tersedia untuk Honkai Star Rail (Global), Zenless Zone Zero (Global), dan Genshin Impact (Global) pada runtime D3DMetal. Dukungan ini tidak tersedia untuk %@, dan game ini tidak akan pernah dimodifikasi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MODサポートはD3DMetalランタイム上の『崩壊：スターレイル』（グローバル）と『ゼンレスゾーンゼロ』（グローバル）で利用できます。%@では利用できず、このゲームが変更されることはありません。"
+            "value" : "MODサポートはD3DMetalランタイム上の『崩壊：スターレイル』（グローバル）、『ゼンレスゾーンゼロ』（グローバル）、『原神』（グローバル）で利用できます。%@では利用できず、このゲームが変更されることはありません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모드 지원은 D3DMetal 런타임의 『붕괴 스타레일』(글로벌)과 『젠레스 존 제로』(글로벌)에서 사용할 수 있습니다. %@에서는 사용할 수 없으며, 이 게임은 절대 수정되지 않습니다."
+            "value" : "모드 지원은 D3DMetal 런타임의 『붕괴 스타레일』(글로벌), 『젠레스 존 제로』(글로벌), 『원신』(글로벌)에서 사용할 수 있습니다. %@에서는 사용할 수 없으며, 이 게임은 절대 수정되지 않습니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O suporte a mods está disponível para Honkai Star Rail (Global) e Zenless Zone Zero (Global) no runtime D3DMetal. Não está disponível para %@, e este jogo nunca será modificado."
+            "value" : "O suporte a mods está disponível para Honkai Star Rail (Global), Zenless Zone Zero (Global) e Genshin Impact (Global) no runtime D3DMetal. Não está disponível para %@, e este jogo nunca será modificado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поддержка модов доступна для Honkai Star Rail (глобальная версия) и Zenless Zone Zero (глобальная версия) в среде выполнения D3DMetal. Для %@ она недоступна, и эта игра никогда не будет изменена."
+            "value" : "Поддержка модов доступна для Honkai Star Rail (глобальная версия), Zenless Zone Zero (глобальная версия) и Genshin Impact (глобальная версия) в среде выполнения D3DMetal. Для %@ она недоступна, и эта игра никогда не будет изменена."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การรองรับม็อดพร้อมใช้งานสำหรับ Honkai Star Rail (Global) และ Zenless Zone Zero (Global) บนรันไทม์ D3DMetal แต่ไม่พร้อมใช้งานสำหรับ %@ และเกมนี้จะไม่ถูกแก้ไขเลย"
+            "value" : "การรองรับม็อดพร้อมใช้งานสำหรับ Honkai Star Rail (Global), Zenless Zone Zero (Global) และ Genshin Impact (Global) บนรันไทม์ D3DMetal แต่ไม่พร้อมใช้งานสำหรับ %@ และเกมนี้จะไม่ถูกแก้ไขเลย"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Підтримка модів доступна для Honkai Star Rail (глобальна версія) і Zenless Zone Zero (глобальна версія) у середовищі виконання D3DMetal. Для %@ вона недоступна, і ця гра ніколи не буде змінена."
+            "value" : "Підтримка модів доступна для Honkai Star Rail (глобальна версія), Zenless Zone Zero (глобальна версія) і Genshin Impact (глобальна версія) у середовищі виконання D3DMetal. Для %@ вона недоступна, і ця гра ніколи не буде змінена."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hỗ trợ mod có sẵn cho Honkai Star Rail (Toàn cầu) và Zenless Zone Zero (Toàn cầu) trên môi trường chạy D3DMetal. Tính năng này không có sẵn cho %@ và trò chơi này sẽ không bao giờ bị sửa đổi."
+            "value" : "Hỗ trợ mod có sẵn cho Honkai Star Rail (Toàn cầu), Zenless Zone Zero (Toàn cầu) và Genshin Impact (Toàn cầu) trên môi trường chạy D3DMetal. Tính năng này không có sẵn cho %@ và trò chơi này sẽ không bao giờ bị sửa đổi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "XXMI 模组支持适用于 D3DMetal 运行环境中的《崩坏：星穹铁道》（国际服）和《绝区零》（国际服）。%@ 不支持该功能，且此游戏永远不会被修改。"
+            "value" : "XXMI 模组支持适用于 D3DMetal 运行环境中的《崩坏：星穹铁道》（国际服）、《绝区零》（国际服）和《原神》（国际服）。%@ 不支持该功能，且此游戏永远不会被修改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "XXMI 模組支援適用於 D3DMetal 執行環境中的《崩壞：星穹鐵道》（國際服）和《絕區零》（國際服）。%@ 不支援此功能，且此遊戲永遠不會被修改。"
+            "value" : "XXMI 模組支援適用於 D3DMetal 執行環境中的《崩壞：星穹鐵道》（國際服）、《絕區零》（國際服）和《原神》（國際服）。%@ 不支援此功能，且此遊戲永遠不會被修改。"
           }
         }
       }

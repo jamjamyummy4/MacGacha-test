@@ -5,8 +5,8 @@ import LauncherCore
 import Launch
 import ModSupport
 
-/// Only Global Star Rail and Global Zenless Zone Zero are opted into the
-/// compatibility module. Each game keeps its own store, so one game's persisted
+/// Only Global Star Rail, Global Zenless Zone Zero and Global Genshin Impact
+/// are opted into the compatibility module. Each game keeps its own store, so one game's persisted
 /// injection preference, package and mods never affect another.
 struct ModSupportLaunchAdapter: LaunchInjectionPreparing {
     let stores: [String: ModSupportStore]

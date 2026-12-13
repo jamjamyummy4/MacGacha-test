@@ -628,7 +628,7 @@ class ZzziAuthenticatedRuntimeTests(unittest.TestCase):
             self.fixture.slotfix.read_bytes() + b"; unauthenticated change\n"
         )
         with self.assertRaisesRegex(
-            xxmi_package.PackageError, "authenticated ZZMI runtime file"
+            xxmi_package.PackageError, "authenticated native runtime file"
         ):
             self.fixture.build(self.root / "rebuilt")
 

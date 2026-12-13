@@ -16,8 +16,12 @@ public struct ModSupportProfile: Sendable, Hashable {
     public let bundledSubdirectory: String
     public let suggestedLibraryFolderName: String
     /// How this game's prepared snapshot is loaded. HSR keeps the established
-    /// hook runner; ZZZ loads the session payload as an ordinary native DLL.
+    /// hook runner; ZZZ and Genshin Impact load the session payload as an
+    /// ordinary native DLL.
     public let loadingMode: ModLoadingMode
+    /// The model importer folder under `Core/` that the package's d3dx.ini
+    /// includes (`Core/<coreName>/main.ini`).
+    public let coreName: String
     /// The only runtime bundle injection is verified on. A newer recommended
     /// catalog bundle never inherits this authorization.
     public var verifiedRuntimeBundleID: String { ModSupportConstants.runtimeBundleID }
@@ -29,14 +33,21 @@ public struct ModSupportProfile: Sendable, Hashable {
         archiveName: "hsr-srmi.zip", manifestName: "manifest.json",
         runnerTarget: "StarRail.exe", bundledSubdirectory: "XXMI",
         suggestedLibraryFolderName: "MacGacha-HSR-Mods", loadingMode: .hookRunner,
-        requiresExactPackageID: false)
+        coreName: "SRMI", requiresExactPackageID: false)
     public static let zzz = ModSupportProfile(gameID: "zzz", packageID: "zzz-zzmi",
         archiveName: "zzz-zzmi.zip", manifestName: "zzz-zzmi.manifest.json",
         runnerTarget: "ZenlessZoneZero.exe", bundledSubdirectory: "XXMI",
         suggestedLibraryFolderName: "MacGacha-ZZZ-Mods", loadingMode: .nativeProxy,
-        requiresExactPackageID: true)
+        coreName: "ZZMI", requiresExactPackageID: true)
+    /// Genshin Impact uses the ZZZ route: GIMI is placed as the prefix's native
+    /// d3d11.dll for one session and chains to the D3DMetal backend.
+    public static let genshin = ModSupportProfile(gameID: "genshin", packageID: "genshin-gimi",
+        archiveName: "genshin-gimi.zip", manifestName: "genshin-gimi.manifest.json",
+        runnerTarget: "GenshinImpact.exe", bundledSubdirectory: "XXMI",
+        suggestedLibraryFolderName: "MacGacha-GI-Mods", loadingMode: .nativeProxy,
+        coreName: "GIMI", requiresExactPackageID: true)
 
-    public static let all = [starRail, zzz]
+    public static let all = [starRail, zzz, genshin]
 
     public static func find(gameID: String) -> ModSupportProfile? {
         all.first { $0.gameID == gameID }

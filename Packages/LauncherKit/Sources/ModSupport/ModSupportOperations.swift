@@ -265,11 +265,14 @@ extension ModSupportStore {
 
     // MARK: - Native proxy snapshots
 
-    /// The shipped ZZMI core include and mods folder a native snapshot must load.
-    static let nativeCoreInclude = "Core\\ZZMI\\main.ini"
+    /// The shipped model importer core include (ZZMI or GIMI) and mods folder a
+    /// native snapshot must load.
+    static func nativeCoreInclude(coreName: String) -> String { "Core\\\(coreName)\\main.ini" }
     static let nativeModsInclude = "Mods"
-    static let nativeRequiredFiles = ["d3d11.dll", "d3dcompiler_47.dll", "d3dx.ini", "Core/ZZMI/main.ini"]
-    static let nativeRequiredDirectories = ["Core", "Core/ZZMI", "Mods"]
+    static func nativeRequiredFiles(coreName: String) -> [String] {
+        ["d3d11.dll", "d3dcompiler_47.dll", "d3dx.ini", "Core/\(coreName)/main.ini"]
+    }
+    static func nativeRequiredDirectories(coreName: String) -> [String] { ["Core", "Core/\(coreName)", "Mods"] }
 
     static func validateSessionDriveLetter(_ letter: String) throws {
         guard letter.utf8.count == 1, let byte = letter.utf8.first, (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte),
@@ -291,17 +294,17 @@ extension ModSupportStore {
     /// file the game loads natively as real files and directories. Symlinks fail
     /// closed through `itemType`.
     static func verifyNativeSnapshot(manifest: ModPackageManifest, fs: ContainedFileSystem,
-        sessionPath: SafeRelativePath, payloadDirectory: SafeRelativePath?) throws {
+        sessionPath: SafeRelativePath, payloadDirectory: SafeRelativePath?, coreName: String) throws {
         guard try SafeRelativePath(manifest.payloadPath).components.last == "d3d11.dll" else {
             throw LauncherError.io("The native mod payload must be d3d11.dll")
         }
         let prefix = sessionPath.description + "/" + (payloadDirectory.map { $0.description + "/" } ?? "")
-        for directory in nativeRequiredDirectories {
+        for directory in nativeRequiredDirectories(coreName: coreName) {
             guard try fs.itemType(at: SafeRelativePath(prefix + directory)) == .directory else {
                 throw LauncherError.io("The mod package is missing \(directory) for native loading")
             }
         }
-        for file in nativeRequiredFiles {
+        for file in nativeRequiredFiles(coreName: coreName) {
             guard try fs.itemType(at: SafeRelativePath(prefix + file)) == .regularFile else {
                 throw LauncherError.io("The mod package is missing \(file) for native loading")
             }
@@ -313,7 +316,7 @@ extension ModSupportStore {
     /// a package that differs is refused rather than repaired.
     static func configureNativeD3DX(fs: ContainedFileSystem, sessionPath: SafeRelativePath,
         payloadDirectory: SafeRelativePath?, backend: String, target: String,
-        windowsPayloadDirectory: String) throws {
+        windowsPayloadDirectory: String, coreName: String) throws {
         let prefix = payloadDirectory.map { $0.description + "/" } ?? ""
         let path = try SafeRelativePath(sessionPath.description + "/" + prefix + "d3dx.ini")
         guard try fs.itemType(at: path) == .regularFile else { throw LauncherError.unsafePath(path.description) }
@@ -325,7 +328,7 @@ extension ModSupportStore {
         // restore the package's own line endings afterwards.
         let crlf = text.contains("\r\n")
         let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
-        try verifyNativeIncludes(normalized)
+        try verifyNativeIncludes(normalized, coreName: coreName)
         guard !windowsPayloadDirectory.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 }) else {
             throw LauncherError.io("Invalid mod session path")
         }
@@ -348,15 +351,15 @@ extension ModSupportStore {
 
     /// Exactly one active `include` of the shipped core and one active
     /// `include_recursive` of `Mods`; any other value is a conflict.
-    static func verifyNativeIncludes(_ text: String) throws {
+    static func verifyNativeIncludes(_ text: String, coreName: String) throws {
         let entries = activeEntries(text, section: "Include")
         func values(_ key: String) -> [String] {
             entries.filter { $0.key.caseInsensitiveCompare(key) == .orderedSame }
                 .map { $0.value.replacingOccurrences(of: "/", with: "\\") }
         }
         let core = values("include"), mods = values("include_recursive")
-        guard core.count == 1, core[0].caseInsensitiveCompare(nativeCoreInclude) == .orderedSame else {
-            throw LauncherError.io(core.isEmpty ? "d3dx.ini does not include the ZZMI core"
+        guard core.count == 1, core[0].caseInsensitiveCompare(nativeCoreInclude(coreName: coreName)) == .orderedSame else {
+            throw LauncherError.io(core.isEmpty ? "d3dx.ini does not include the \(coreName) core"
                 : "d3dx.ini has conflicting core includes")
         }
         guard mods.count == 1, mods[0].caseInsensitiveCompare(nativeModsInclude) == .orderedSame else {
