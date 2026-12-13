@@ -11,10 +11,28 @@ public struct ModLibraryRefreshResult: Sendable, Equatable {
     /// Folder names that were left untouched because they are not safe mods.
     public let rejected: [String]
     public let changed: Bool
+    /// "Folder/path" of program files in library folders. They stay on disk
+    /// but are never copied into a launch.
+    public let skippedFiles: [String]
 
-    public init(added: Int, removed: Int, updated: Int, rejected: [String], changed: Bool) {
+    public init(added: Int, removed: Int, updated: Int, rejected: [String], changed: Bool,
+        skippedFiles: [String] = []) {
         self.added = added; self.removed = removed; self.updated = updated
         self.rejected = rejected; self.changed = changed
+        self.skippedFiles = skippedFiles
+    }
+}
+
+/// A finished mod import.
+public struct ModImportResult: Sendable, Equatable {
+    public let name: String
+    /// Program files (.exe, .dll and the like) that were left out. Mods can't
+    /// contain programs, so these are never copied anywhere.
+    public let skippedFiles: [String]
+
+    public init(name: String, skippedFiles: [String] = []) {
+        self.name = name
+        self.skippedFiles = skippedFiles
     }
 }
 
@@ -48,6 +66,9 @@ public struct ManagedMod: Identifiable, Sendable, Equatable {
     public let name: String
     public let enabled: Bool
     public let fileCount: Int
+    /// The library folder starts with "DISABLED", so 3DMigoto would skip it.
+    /// Such a mod stays off until the folder is renamed.
+    public var disabledByName: Bool { isDisabledByName(folderPath) }
     public let folderPath: String
     /// When the mod's folder was added to the library (Finder's Date Added,
     /// falling back to its creation date), or nil when it cannot be read.

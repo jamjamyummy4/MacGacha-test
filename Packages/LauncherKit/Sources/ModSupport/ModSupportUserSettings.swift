@@ -22,6 +22,15 @@ private struct StoredUserConfig: Codable, Equatable {
     }
 }
 
+/// What importing a d3dx_user.ini did.
+public struct ModUserSettingsImportResult: Sendable, Equatable {
+    /// Saved variables in the imported file.
+    public let variables: Int
+    /// Mod folder names in the file that match no mod in the library. Their
+    /// settings are kept and apply if a mod with that folder name is added.
+    public let unmatchedFolders: [String]
+}
+
 /// One backed-up version of a game's saved mod settings.
 public struct ModUserSettingsBackup: Sendable, Equatable, Identifiable {
     public var id: Int { revision }
@@ -148,6 +157,46 @@ extension ModSupportStore {
                 let stored = try? JSONDecoder().decode(StoredUserConfig.self, from: data) else { return nil }
             return ModUserSettingsBackup(revision: revision, size: stored.data?.count ?? 0)
         }
+    }
+
+    /// Lays a d3dx_user.ini from elsewhere (for example the Windows XXMI
+    /// Launcher) over the saved settings, as a new revision: its values win,
+    /// saved values it does not mention stay, and the previous version is
+    /// backed up so the import can be undone.
+    static func importUserConfig(from url: URL, layout: ModSupportLayout,
+        fs: ContainedFileSystem) throws -> ModUserSettingsImportResult {
+        guard url.isFileURL, url.path.hasPrefix("/"), !url.lastPathComponent.isEmpty else {
+            throw LauncherError.io("Choose a d3dx_user.ini file")
+        }
+        let sourceFS = try ContainedFileSystem(root: url.deletingLastPathComponent())
+        let name = try SafeRelativePath(url.lastPathComponent)
+        guard try sourceFS.itemType(at: name) == .regularFile else {
+            throw LauncherError.io("Choose a d3dx_user.ini file")
+        }
+        let data = try sourceFS.readFile(at: name, maxBytes: ModSupportConstants.maximumSRMIUserConfigBytes)
+        guard !data.contains(0) else { throw LauncherError.io("This is not a d3dx_user.ini file") }
+        let state = try loadState(layout: layout, fs: fs)
+        var ids: [String: String] = [:]
+        for mod in state.mods {
+            for alias in [mod.id, mod.folderPath, nameWithoutDisabledPrefix(mod.folderPath), mod.name] {
+                let key = foldedName(alias)
+                if ids[key] == nil { ids[key] = mod.id.lowercased() }
+            }
+        }
+        let translated = ModUserConfigMerge.translatingModFolders(data) { ids[foldedName($0)] }
+        guard translated.variables > 0 else { throw LauncherError.io("This is not a d3dx_user.ini file") }
+        let stored = try loadStoredUserConfig(layout: layout, fs: fs)
+        let merged = ModUserConfigMerge.overlay(base: stored.data, top: translated.data)
+        guard merged.count <= ModSupportConstants.maximumSRMIUserConfigBytes else {
+            throw LauncherError.fileTooLarge(path: "d3dx_user.ini",
+                limit: ModSupportConstants.maximumSRMIUserConfigBytes)
+        }
+        if merged != stored.data {
+            try saveStoredUserConfig(StoredUserConfig(revision: stored.revision + 1, data: merged),
+                layout: layout, fs: fs)
+        }
+        return ModUserSettingsImportResult(variables: translated.variables,
+            unmatchedFolders: translated.unmatched)
     }
 
     static let maximumKnownNamespaces = 20_000

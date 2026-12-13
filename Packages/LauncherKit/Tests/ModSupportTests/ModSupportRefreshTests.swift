@@ -86,7 +86,7 @@ private func makeLibraryMod(in library: URL, name: String,
     #expect(snapshot.mods.first?.enabled == false)
 }
 
-@Test func refreshRejectsUnsafeManualFoldersWithoutDeletingThem() async throws {
+@Test func refreshAdoptsFoldersWithProgramsButNeverChangesThem() async throws {
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     let store = ModSupportStore(paths: appPaths(root))
     let package = try PackageFixture(root: root)
@@ -99,11 +99,12 @@ private func makeLibraryMod(in library: URL, name: String,
     _ = try makeLibraryMod(in: library, name: "Safe Mod")
 
     let result = try await store.refreshModLibrary()
-    #expect(result.added == 1)
-    #expect(result.rejected.sorted() == ["No INI", "Unsafe Mod"])
+    #expect(result.added == 2)
+    #expect(result.rejected == ["No INI"])
+    #expect(result.skippedFiles == ["Unsafe Mod/payload.exe"])
 
     let snapshot = try await store.snapshot()
-    #expect(snapshot.mods.map(\.name) == ["Safe Mod"])
+    #expect(snapshot.mods.map(\.name) == ["Safe Mod", "Unsafe Mod"])
     #expect(FileManager.default.fileExists(atPath: unsafe.appendingPathComponent("payload.exe").path))
     #expect(try Data(contentsOf: unsafe.appendingPathComponent("payload.exe")) == Data([0x4D, 0x5A, 0x00, 0x00]))
 }
@@ -158,9 +159,10 @@ private func makeLibraryMod(in library: URL, name: String,
     try await store.setModEnabled(id: mod.id, enabled: false)
     let badFile = folder.appendingPathComponent("bad.exe")
     try writeFile(Data([0x4d, 0x5a]), to: badFile)
-    let rejected = try await store.refreshModLibrary()
-    #expect(rejected.removed == 0)
-    #expect(rejected.rejected == ["Firefly"])
+    let skipped = try await store.refreshModLibrary()
+    #expect(skipped.removed == 0)
+    #expect(skipped.rejected.isEmpty)
+    #expect(skipped.skippedFiles == ["Firefly/bad.exe"])
     #expect(try await store.snapshot().mods.first?.enabled == false)
     try FileManager.default.removeItem(at: badFile)
     _ = try await store.refreshModLibrary()

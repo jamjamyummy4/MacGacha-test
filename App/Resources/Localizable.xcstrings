@@ -250,6 +250,95 @@
         }
       }
     },
+    "%@ and %lld more" : {
+      "comment" : "A shortened file list; the first argument is the listed names, the second how many more",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ und %lld weitere"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$lld more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ y %lld más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ et %lld autres"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dan %lld lainnya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ほか%lld件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 외 %lld개"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ e mais %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ и ещё %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ และอีก %lld รายการ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ та ще %lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ và %lld tệp khác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 等另外 %lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 等另外 %lld 個"
+          }
+        }
+      }
+    },
     "%@ couldn't reach its servers because /etc/hosts redirects them" : {
       "comment" : "Launch failure; the argument is the game's name. /etc/hosts is a file path, keep it unchanged",
       "localizations" : {
@@ -8744,6 +8833,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇"
+          }
+        }
+      }
+    },
+    "Choose a d3dx_user.ini, for example from the XXMI Launcher on Windows. Its values replace the matching saved settings; the previous version can be restored." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine d3dx_user.ini, zum Beispiel vom XXMI Launcher unter Windows. Ihre Werte ersetzen die passenden gespeicherten Einstellungen; die vorherige Version lässt sich wiederherstellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un d3dx_user.ini, por ejemplo del XXMI Launcher en Windows. Sus valores sustituyen a los ajustes guardados correspondientes; la versión anterior se puede restaurar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un fichier d3dx_user.ini, par exemple issu du XXMI Launcher sous Windows. Ses valeurs remplacent les réglages enregistrés correspondants ; la version précédente peut être restaurée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih d3dx_user.ini, misalnya dari XXMI Launcher di Windows. Nilainya menggantikan pengaturan tersimpan yang cocok; versi sebelumnya dapat dipulihkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx_user.iniを選択してください（WindowsのXXMI Launcherのものなど）。その値で一致する保存済み設定が置き換えられます。以前のバージョンは復元できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx_user.ini를 선택하세요(예: Windows의 XXMI Launcher에서 가져온 파일). 해당 값이 일치하는 저장된 설정을 대체하며, 이전 버전은 복원할 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um d3dx_user.ini, por exemplo do XXMI Launcher no Windows. Seus valores substituem os ajustes salvos correspondentes; a versão anterior pode ser restaurada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите d3dx_user.ini, например из XXMI Launcher в Windows. Его значения заменят соответствующие сохранённые настройки; предыдущую версию можно восстановить."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก d3dx_user.ini เช่น จาก XXMI Launcher บน Windows ค่าในไฟล์จะแทนที่การตั้งค่าที่บันทึกไว้ที่ตรงกัน และสามารถกู้คืนเวอร์ชันก่อนหน้าได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть d3dx_user.ini, наприклад з XXMI Launcher у Windows. Його значення замінять відповідні збережені налаштування; попередню версію можна відновити."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một tệp d3dx_user.ini, ví dụ từ XXMI Launcher trên Windows. Các giá trị trong đó sẽ thay thế cài đặt đã lưu tương ứng; có thể khôi phục phiên bản trước."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个 d3dx_user.ini，例如来自 Windows 上的 XXMI Launcher。其中的值会替换对应的已保存设置；之前的版本可以恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇一個 d3dx_user.ini，例如來自 Windows 上的 XXMI Launcher。其中的值會取代對應的已儲存設定；之前的版本可以還原。"
           }
         }
       }
@@ -19934,6 +20105,88 @@
         }
       }
     },
+    "Import d3dx_user.ini…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx_user.ini importieren …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar d3dx_user.ini…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer d3dx_user.ini…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impor d3dx_user.ini…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx_user.iniを読み込む…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx_user.ini 가져오기…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar d3dx_user.ini…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать d3dx_user.ini…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเข้า d3dx_user.ini…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортувати d3dx_user.ini…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập d3dx_user.ini…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入 d3dx_user.ini…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入 d3dx_user.ini…"
+          }
+        }
+      }
+    },
     "Import Mod" : {
       "localizations" : {
         "de" : {
@@ -20098,6 +20351,88 @@
         }
       }
     },
+    "Import Saved Mod Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Mod-Einstellungen importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar ajustes guardados de mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer les réglages enregistrés des mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impor Pengaturan Mod Tersimpan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存済みのMOD設定を読み込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 모드 설정 가져오기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar Ajustes Salvos de Mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт сохранённых настроек модов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเข้าการตั้งค่าม็อดที่บันทึกไว้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпорт збережених налаштувань модів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập Cài Đặt Mod Đã Lưu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入已保存的模组设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入已儲存的模組設定"
+          }
+        }
+      }
+    },
     "Import XXMI Package" : {
       "localizations" : {
         "de" : {
@@ -20258,6 +20593,178 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入模組"
+          }
+        }
+      }
+    },
+    "Imported %lld saved mod settings." : {
+      "comment" : "Notice after importing a d3dx_user.ini; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gespeicherte Mod-Einstellungen importiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se importaron %lld ajustes guardados de mods."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld réglages enregistrés de mods importés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pengaturan mod tersimpan diimpor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存済みのMOD設定を%lld件読み込みました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 모드 설정 %lld개를 가져왔습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ajustes salvos de mods importados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировано сохранённых настроек модов: %lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเข้าการตั้งค่าม็อดที่บันทึกไว้ %lld รายการแล้ว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортовано збережених налаштувань модів: %lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã nhập %lld cài đặt mod đã lưu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入 %lld 项已保存的模组设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯入 %lld 項已儲存的模組設定。"
+          }
+        }
+      }
+    },
+    "Imported %lld saved mod settings. Some belong to mods that aren't in your library (%@); they're kept for when you add them." : {
+      "comment" : "Notice after importing a d3dx_user.ini; the arguments are a count and a list of folder names",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gespeicherte Mod-Einstellungen importiert. Einige gehören zu Mods, die nicht in deiner Bibliothek sind (%@); sie bleiben erhalten, bis du sie hinzufügst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported %1$lld saved mod settings. Some belong to mods that aren't in your library (%2$@); they're kept for when you add them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se importaron %lld ajustes guardados de mods. Algunos pertenecen a mods que no están en tu biblioteca (%@); se conservan para cuando los añadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld réglages enregistrés de mods importés. Certains appartiennent à des mods absents de votre bibliothèque (%@) ; ils sont conservés pour quand vous les ajouterez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pengaturan mod tersimpan diimpor. Sebagian milik mod yang tidak ada di pustaka Anda (%@); pengaturan itu disimpan untuk saat Anda menambahkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存済みのMOD設定を%lld件読み込みました。一部はライブラリにないMOD（%@）のもので、それらを追加したときのために保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 모드 설정 %lld개를 가져왔습니다. 일부는 라이브러리에 없는 모드(%@)의 설정이며, 해당 모드를 추가할 때를 위해 보관됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ajustes salvos de mods importados. Alguns pertencem a mods que não estão na sua biblioteca (%@); eles são mantidos para quando você os adicionar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировано сохранённых настроек модов: %lld. Некоторые относятся к модам, которых нет в вашей библиотеке (%@); они сохранятся до их добавления."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเข้าการตั้งค่าม็อดที่บันทึกไว้ %lld รายการแล้ว บางรายการเป็นของม็อดที่ไม่อยู่ในคลัง (%@) ซึ่งจะเก็บไว้สำหรับเมื่อคุณเพิ่มม็อดเหล่านั้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортовано збережених налаштувань модів: %lld. Деякі належать модам, яких немає у вашій бібліотеці (%@); їх буде збережено, доки ви їх не додасте."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã nhập %lld cài đặt mod đã lưu. Một số thuộc về các mod không có trong thư viện của bạn (%@); chúng được giữ lại cho khi bạn thêm các mod đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入 %lld 项已保存的模组设置。其中一些属于不在你资源库中的模组（%@），将保留到你添加它们时使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯入 %lld 項已儲存的模組設定。其中一些屬於不在你資料庫中的模組（%@），將保留到你加入它們時使用。"
           }
         }
       }
@@ -30052,6 +30559,88 @@
         }
       }
     },
+    "Off because its folder name starts with DISABLED. Rename the folder in Finder, then Refresh, to use it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus, da der Ordnername mit DISABLED beginnt. Benenne den Ordner im Finder um und klicke auf „Aktualisieren“, um ihn zu verwenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado porque el nombre de su carpeta empieza por DISABLED. Cambia el nombre de la carpeta en el Finder y pulsa Actualizar para usarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé, car le nom de son dossier commence par DISABLED. Renommez le dossier dans le Finder, puis actualisez pour l’utiliser."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonaktif karena nama foldernya diawali DISABLED. Ganti nama folder di Finder, lalu Segarkan, untuk menggunakannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダ名がDISABLEDで始まるためオフです。使用するには、Finderでフォルダ名を変更してから更新してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 이름이 DISABLED로 시작하므로 꺼져 있습니다. 사용하려면 Finder에서 폴더 이름을 바꾼 다음 새로 고치세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativado porque o nome da pasta começa com DISABLED. Renomeie a pasta no Finder e depois Atualize para usá-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключен, так как имя папки начинается с DISABLED. Чтобы использовать мод, переименуйте папку в Finder и нажмите «Обновить»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดอยู่เพราะชื่อโฟลเดอร์ขึ้นต้นด้วย DISABLED หากต้องการใช้ ให้เปลี่ยนชื่อโฟลเดอร์ใน Finder แล้วกดรีเฟรช"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкнено, бо назва папки починається з DISABLED. Щоб використати мод, перейменуйте папку у Finder і натисніть «Оновити»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tắt vì tên thư mục bắt đầu bằng DISABLED. Để dùng, hãy đổi tên thư mục trong Finder rồi Làm mới."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于文件夹名称以 DISABLED 开头，已关闭。要使用它，请在访达中重命名该文件夹，然后刷新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於資料夾名稱以 DISABLED 開頭，已關閉。若要使用，請在 Finder 中重新命名該資料夾，然後重新整理。"
+          }
+        }
+      }
+    },
     "Off until toggled in game" : {
       "localizations" : {
         "de" : {
@@ -33754,6 +34343,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅問題"
+          }
+        }
+      }
+    },
+    "Program files were left out because mods can't contain them: %@. The rest of the mod works as usual." : {
+      "comment" : "Notice after importing or refreshing mods; the argument is a list of file names",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmdateien wurden ausgelassen, da Mods keine enthalten dürfen: %@. Der Rest des Mods funktioniert wie gewohnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se omitieron archivos de programa porque los mods no pueden contenerlos: %@. El resto del mod funciona con normalidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des fichiers de programme ont été ignorés, car les mods ne peuvent pas en contenir : %@. Le reste du mod fonctionne normalement."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File program dilewati karena mod tidak boleh berisi program: %@. Bagian lain mod berfungsi seperti biasa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODにはプログラムを含められないため、次のプログラムファイルは除外されました：%@。MODのそれ以外の部分は通常どおり動作します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드에는 프로그램을 포함할 수 없으므로 프로그램 파일을 제외했습니다: %@. 모드의 나머지 부분은 평소처럼 작동합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos de programa foram deixados de fora porque mods não podem contê-los: %@. O restante do mod funciona normalmente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы программ пропущены, так как моды не могут их содержать: %@. Остальная часть мода работает как обычно."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์โปรแกรมถูกข้ามไปเพราะม็อดต้องไม่มีโปรแกรม: %@ ส่วนอื่นของม็อดทำงานได้ตามปกติ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли програм пропущено, бо моди не можуть їх містити: %@. Решта мода працює як зазвичай."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã bỏ qua các tệp chương trình vì mod không được chứa chương trình: %@. Phần còn lại của mod vẫn hoạt động bình thường."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已略过程序文件，因为模组不能包含程序：%@。模组的其余部分照常工作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已略過程式檔案，因為模組不能包含程式：%@。模組的其餘部分照常運作。"
           }
         }
       }

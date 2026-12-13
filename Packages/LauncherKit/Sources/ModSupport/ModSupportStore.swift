@@ -308,6 +308,17 @@ public actor ModSupportStore {
         }
     }
 
+    /// Imports a d3dx_user.ini, for example from the Windows XXMI Launcher.
+    public func importUserSettings(from url: URL) async throws -> ModUserSettingsImportResult {
+        let layout = layout, fileOps = fileOps
+        return try await gate.run {
+            try await BlockingIO.run {
+                let fs = try ContainedFileSystem(root: layout.root, fileOps: fileOps)
+                return try Self.importUserConfig(from: url, layout: layout, fs: fs)
+            }
+        }
+    }
+
     /// What MacGacha changed in the session copies of mods last launch.
     public func lastSessionReport() async throws -> ModSessionReport? {
         let layout = layout, fileOps = fileOps
@@ -323,9 +334,10 @@ public actor ModSupportStore {
     }
 
     /// Stages a folder or ZIP and publishes it under a stable, unique ID.
-    public func importMod(from source: URL) async throws {
+    @discardableResult
+    public func importMod(from source: URL) async throws -> ModImportResult {
         let layout = layout, runner = runner, fileOps = fileOps
-        try await gate.run {
+        return try await gate.run {
             try await BlockingIO.run {
                 try await Self.importMod(source: source, layout: layout, runner: runner, fileOps: fileOps)
             }
@@ -343,6 +355,9 @@ public actor ModSupportStore {
                     throw LauncherError.io("Mod is not imported")
                 }
                 guard state.mods[index].enabled != enabled else { return }
+                if enabled, isDisabledByName(state.mods[index].folderPath) {
+                    throw LauncherError.io("Rename the mod's DISABLED folder to enable it")
+                }
                 state.mods[index].enabled = enabled
                 try Self.saveState(state, layout: layout, fs: fs)
             }

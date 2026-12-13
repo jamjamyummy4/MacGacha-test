@@ -196,6 +196,20 @@ func validateDisplayName(_ raw: String) -> String? {
     return trimmed
 }
 
+/// 3DMigoto skips files and folders whose names start with "DISABLED"
+/// (`exclude_recursive = DISABLED*`, case-insensitive).
+func isDisabledByName(_ name: String) -> Bool {
+    name.lowercased().hasPrefix("disabled")
+}
+
+/// A folder name without a leading "DISABLED" and the separators after it,
+/// so "DISABLED_Lynette" and "Lynette" are the same mod.
+func nameWithoutDisabledPrefix(_ name: String) -> String {
+    guard isDisabledByName(name) else { return name }
+    let rest = name.dropFirst("disabled".count).drop { " _-.".contains($0) }
+    return rest.isEmpty ? name : String(rest)
+}
+
 func foldedName(_ value: String) -> String {
     value.precomposedStringWithCanonicalMapping.folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
 }

@@ -324,10 +324,11 @@ private func liveLeftovers(_ root: URL) -> [String] {
         let mod = try #require(await store.snapshot().mods.first)
         let folder = appPaths(root).root.appendingPathComponent("XXMI/Games/starrail/Mods/\(mod.folderPath)")
 
+        // A program is left out of the running game's copy, never applied.
         try Data("MZ".utf8).write(to: folder.appendingPathComponent("tool.bin"))
-        await #expect(throws: LauncherError.self) {
-            try await store.applyLiveMods(sessionDirectory: prepared.sessionDirectory)
-        }
+        _ = try await store.applyLiveMods(sessionDirectory: prepared.sessionDirectory)
+        #expect(!FileManager.default.fileExists(atPath: sessionMods(prepared)
+            .appendingPathComponent("\(mod.id)/tool.bin").path))
         try FileManager.default.removeItem(at: folder.appendingPathComponent("tool.bin"))
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("escape"),
             withDestinationURL: root)

@@ -101,7 +101,7 @@ extension ModSupportStore {
     }
 
     static func importMod(source: URL, layout: ModSupportLayout,
-        runner: any ProcessRunner, fileOps: any FileOps) async throws {
+        runner: any ProcessRunner, fileOps: any FileOps) async throws -> ModImportResult {
         guard source.isFileURL, source.path.hasPrefix("/"), !source.lastPathComponent.isEmpty else {
             throw LauncherError.io("Mod import must be a local folder or ZIP archive")
         }
@@ -121,14 +121,16 @@ extension ModSupportStore {
         let modPath: SafeRelativePath
         var name: String
         var fileCount: Int
+        var skipped: [String] = []
         switch type {
         case .directory:
             name = sourcePath.components.last!
             let staged = try SafeRelativePath(importRoot.description + "/mod")
             let scan = try ModSupportFileSystem.copyContents(from: sourceFS, sourceDirectory: sourcePath,
-                to: fs, destinationDirectory: staged, validateModContent: true, limit: .mod)
+                to: fs, destinationDirectory: staged, validateModContent: true, limit: .mod, executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }
             fileCount = scan.files.count
+            skipped = scan.skipped
             modPath = staged
         case .regularFile:
             guard sourcePath.components.last!.lowercased().hasSuffix(".zip") else {
@@ -155,9 +157,10 @@ extension ModSupportStore {
                 name = source.deletingPathExtension().lastPathComponent
             }
             let scan = try ModSupportFileSystem.scanTree(fs, root: modPath, validateModContent: true,
-                limit: .mod)
+                limit: .mod, executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }
             fileCount = scan.files.count
+            skipped = scan.skipped
         case .other:
             throw LauncherError.unsafePath(sourcePath.description)
         }
@@ -175,13 +178,16 @@ extension ModSupportStore {
         }
         do {
             let scan = try ModSupportFileSystem.copyContents(from: fs, sourceDirectory: modPath,
-                to: library, destinationDirectory: destination, validateModContent: true, limit: .mod)
+                to: library, destinationDirectory: destination, validateModContent: true, limit: .mod,
+                executables: .skip)
             guard scan.files.count == fileCount else {
                 throw LauncherError.io("Mod source changed during import")
             }
             try library.synchronizeTree(at: destination)
-            state.mods.append(.init(id: id, name: name, enabled: true, fileCount: fileCount))
+            // A folder named DISABLED… is one 3DMigoto would skip; it stays off.
+            state.mods.append(.init(id: id, name: name, enabled: !isDisabledByName(id), fileCount: fileCount))
             try saveState(state, layout: layout, fs: fs)
+            return ModImportResult(name: name, skippedFiles: skipped)
         } catch {
             // This destination was absent before this import. A failed copy is
             // unpublished and must not block a later retry of the same mod.
@@ -234,18 +240,22 @@ extension ModSupportStore {
         fs: ContainedFileSystem, modsPath: SafeRelativePath) throws -> ModSessionReport {
         try fs.createDirectory(at: modsPath)
         var report = ModSessionReport()
-        for mod in state.mods where mod.enabled {
+        // 3DMigoto skips a DISABLED… folder, so such a mod never loads.
+        for mod in state.mods where mod.enabled && !isDisabledByName(mod.folderPath) {
             let sourcePath = try SafeRelativePath(mod.folderPath)
             guard try library.itemType(at: sourcePath) == .directory else {
                 throw LauncherError.io("An enabled mod is missing")
             }
             let destination = try SafeRelativePath(modsPath.description + "/" + mod.id)
             let scan = try ModSupportFileSystem.copyContents(from: library, sourceDirectory: sourcePath,
-                to: fs, destinationDirectory: destination, validateModContent: true, limit: .mod)
+                to: fs, destinationDirectory: destination, validateModContent: true, limit: .mod,
+                executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
             // Only this session's copy changes; see ModSupportSessionCompat.
-            report.mods.append(try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
-                id: mod.id, name: mod.name))
+            var compat = try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
+                id: mod.id, name: mod.name)
+            compat.skippedFiles = Array(scan.skipped.prefix(ModSupportSessionCompat.maximumListedProblems))
+            report.mods.append(compat)
         }
         return report
     }

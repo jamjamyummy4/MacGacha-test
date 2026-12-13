@@ -61,6 +61,19 @@ enum ModSupportViewState: Equatable {
     func modSupportActivity(for gameID: String) -> ModSupportActivity? { modSupportActivities[gameID] }
     func modSupportPackage(for gameID: String) -> BundledXXMIPackage? { modSupportPackages[gameID] }
     func modSupportError(for gameID: String) -> String? { modSupportErrors[gameID] }
+    func modSupportNotice(for gameID: String) -> String? { modSupportNotices[gameID] }
+
+    /// "a.exe, b.dll and 3 more", for a notice about left-out program files.
+    nonisolated static func skippedFilesNotice(_ files: [String]) -> String? {
+        guard !files.isEmpty else { return nil }
+        let shown = files.prefix(3).joined(separator: ", ")
+        let list = files.count > 3
+            ? String(localized: "\(shown) and \(files.count - 3) more",
+                comment: "A shortened file list; the first argument is the listed names, the second how many more")
+            : shown
+        return String(localized: "Program files were left out because mods can't contain them: \(list). The rest of the mod works as usual.",
+            comment: "Notice after importing or refreshing mods; the argument is a list of file names")
+    }
     func isModSupportBusy(for gameID: String) -> Bool { modSupportActivities[gameID] != nil }
     func modSupportInstalledVersion(for gameID: String) -> String? {
         modSupportSnapshots[gameID]?.installedVersion
@@ -133,8 +146,8 @@ enum ModSupportViewState: Equatable {
     }
 
     func importModSupport(from url: URL, gameID: String = AppModel.defaultModSupportGame) {
-        runModSupport(.importing, gameID: gameID) { store in
-            try await store.importMod(from: url)
+        runModSupportWithNotice(.importing, gameID: gameID) { store in
+            AppModel.skippedFilesNotice(try await store.importMod(from: url).skippedFiles)
         }
     }
 
@@ -186,6 +199,22 @@ enum ModSupportViewState: Equatable {
         (try? await store(for: gameID).userSettingsBackups()) ?? []
     }
 
+    /// Imports a d3dx_user.ini (for example from the Windows XXMI Launcher)
+    /// into the game's saved mod settings.
+    func importModSupportSettings(from url: URL, gameID: String = AppModel.defaultModSupportGame) {
+        runModSupportWithNotice(.saving, gameID: gameID) { store in
+            let result = try await store.importUserSettings(from: url)
+            guard !result.unmatchedFolders.isEmpty else {
+                return String(localized: "Imported \(result.variables) saved mod settings.",
+                    comment: "Notice after importing a d3dx_user.ini; the argument is a count")
+            }
+            let folders = result.unmatchedFolders.prefix(3).joined(separator: ", ")
+                + (result.unmatchedFolders.count > 3 ? "…" : "")
+            return String(localized: "Imported \(result.variables) saved mod settings. Some belong to mods that aren't in your library (\(folders)); they're kept for when you add them.",
+                comment: "Notice after importing a d3dx_user.ini; the arguments are a count and a list of folder names")
+        }
+    }
+
     func restoreModSupportSettings(revision: Int, gameID: String = AppModel.defaultModSupportGame) {
         runModSupport(.saving, gameID: gameID) { store in
             try await store.restoreUserSettings(revision: revision)
@@ -205,6 +234,7 @@ enum ModSupportViewState: Equatable {
         guard modSupportTasks[gameID] == nil, canBeginGameOrRuntimeOperation() else { return }
         modSupportActivities[gameID] = .refreshing
         modSupportErrors[gameID] = nil
+        modSupportNotices[gameID] = nil
         let store = store(for: gameID)
         modSupportTasks[gameID] = Task { [weak self] in
             do {
@@ -213,6 +243,7 @@ enum ModSupportViewState: Equatable {
                 guard let self else { return }
                 self.modSupportSnapshots[gameID] = snapshot
                 self.modSupportViewStates[gameID] = .ready
+                self.modSupportNotices[gameID] = AppModel.skippedFilesNotice(result.skippedFiles)
                 if !result.rejected.isEmpty {
                     self.modSupportErrors[gameID] = String(localized: "Some folders in the mods folder were skipped because they aren't safe mods.")
                 }
@@ -322,15 +353,26 @@ enum ModSupportViewState: Equatable {
     /// Serializes store mutations and always republishes the durable snapshot.
     private func runModSupport(_ activity: ModSupportActivity, gameID: String,
         _ operation: @escaping @Sendable (ModSupportStore) async throws -> Void) {
+        runModSupportWithNotice(activity, gameID: gameID) { store in
+            try await operation(store)
+            return nil
+        }
+    }
+
+    /// The operation may return a notice to show in the panel.
+    private func runModSupportWithNotice(_ activity: ModSupportActivity, gameID: String,
+        _ operation: @escaping @Sendable (ModSupportStore) async throws -> String?) {
         guard modSupportTasks[gameID] == nil, canBeginGameOrRuntimeOperation() else { return }
         modSupportActivities[gameID] = activity
         modSupportErrors[gameID] = nil
+        modSupportNotices[gameID] = nil
         let store = store(for: gameID)
         modSupportTasks[gameID] = Task { [weak self] in
             do {
-                try await operation(store)
+                let notice = try await operation(store)
                 let snapshot = try await store.snapshot()
                 guard let self else { return }
+                self.modSupportNotices[gameID] = notice
                 let wasInjecting = self.modSupportSnapshots[gameID]?.injectionEnabled
                 self.modSupportSnapshots[gameID] = snapshot
                 self.modSupportViewStates[gameID] = .ready

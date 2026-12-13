@@ -9,6 +9,16 @@ struct ModTreeScan {
     var iniCount = 0
     var totalBytes: Int64 = 0
     var entries = 0
+    /// Executable files left out (relative paths), with `.skip` only.
+    var skipped: [String] = []
+}
+
+/// What a mod copy does with a file that is a program: reject the whole tree,
+/// or leave the file out and list it. Either way it never reaches a library
+/// or a launch session.
+enum ExecutablePolicy: Sendable {
+    case reject
+    case skip
 }
 
 enum ModSupportFileSystem {
@@ -26,26 +36,28 @@ enum ModSupportFileSystem {
     }
 
     static func scanTree(_ fs: ContainedFileSystem, root: SafeRelativePath, validateModContent: Bool,
-        limit: ModSupportConstants.Limits = .package) throws -> ModTreeScan {
+        limit: ModSupportConstants.Limits = .package, executables: ExecutablePolicy = .reject) throws -> ModTreeScan {
         var scan = ModTreeScan()
         try walk(fs, directory: root, root: root, depth: 0, validateModContent: validateModContent,
-            scan: &scan, limit: limit)
+            scan: &scan, limit: limit, executables: executables)
         return scan
     }
 
     static func copyContents(from source: ContainedFileSystem, sourceDirectory: SafeRelativePath,
         to destination: ContainedFileSystem, destinationDirectory: SafeRelativePath,
-        validateModContent: Bool, limit: ModSupportConstants.Limits = .mod, skippingFinderMetadata: Bool = false,
+        validateModContent: Bool, limit: ModSupportConstants.Limits = .mod, executables: ExecutablePolicy = .reject,
+        skippingFinderMetadata: Bool = false,
         afterSourceValidation: ((ContainedFileSystem, SafeRelativePath) throws -> Void)? = nil) throws -> ModTreeScan {
         var scan = ModTreeScan()
         try copyDirectory(source, sourceDirectory, sourceDirectory, destination, destinationDirectory, depth: 0,
-            validateModContent: validateModContent, scan: &scan, limit: limit,
+            validateModContent: validateModContent, scan: &scan, limit: limit, executables: executables,
             skippingFinderMetadata: skippingFinderMetadata, afterSourceValidation: afterSourceValidation)
         return scan
     }
 
     private static func walk(_ fs: ContainedFileSystem, directory: SafeRelativePath, root: SafeRelativePath,
-        depth: Int, validateModContent: Bool, scan: inout ModTreeScan, limit: ModSupportConstants.Limits) throws {
+        depth: Int, validateModContent: Bool, scan: inout ModTreeScan, limit: ModSupportConstants.Limits,
+        executables: ExecutablePolicy) throws {
         guard depth <= ModSupportConstants.maximumModDepth else { throw LauncherError.io("Mod directory is too deep") }
         for path in try fs.contentsOfDirectory(at: directory) {
             guard !Task.isCancelled else { throw LauncherError.cancelled }
@@ -56,9 +68,13 @@ enum ModSupportFileSystem {
             case .directory:
                 scan.directories.insert(try relativePath(path, under: root))
                 try walk(fs, directory: path, root: root, depth: depth + 1,
-                    validateModContent: validateModContent, scan: &scan, limit: limit)
+                    validateModContent: validateModContent, scan: &scan, limit: limit, executables: executables)
             case .regularFile:
                 let name = path.components.last!
+                if validateModContent, executables == .skip, try isExecutableModFile(fs, path: path) {
+                    scan.skipped.append(try relativePath(path, under: root))
+                    continue
+                }
                 if validateModContent { try validateRegularModFile(fs, path: path) }
                 guard let size = try fs.size(at: path), size >= 0 else {
                     throw LauncherError.io("Mod file size is invalid")
@@ -80,7 +96,7 @@ enum ModSupportFileSystem {
     private static func copyDirectory(_ source: ContainedFileSystem, _ sourceDirectory: SafeRelativePath,
         _ sourceRoot: SafeRelativePath, _ destination: ContainedFileSystem, _ destinationDirectory: SafeRelativePath,
         depth: Int, validateModContent: Bool, scan: inout ModTreeScan, limit: ModSupportConstants.Limits,
-        skippingFinderMetadata: Bool = false,
+        executables: ExecutablePolicy, skippingFinderMetadata: Bool = false,
         afterSourceValidation: ((ContainedFileSystem, SafeRelativePath) throws -> Void)?) throws {
         guard depth <= ModSupportConstants.maximumModDepth else { throw LauncherError.io("Mod directory is too deep") }
         try destination.createDirectory(at: destinationDirectory)
@@ -93,7 +109,7 @@ enum ModSupportFileSystem {
             switch try source.itemType(at: path, allowingLeafSymlink: true) {
             case .directory:
                 try copyDirectory(source, path, sourceRoot, destination, target, depth: depth + 1,
-                    validateModContent: validateModContent, scan: &scan, limit: limit,
+                    validateModContent: validateModContent, scan: &scan, limit: limit, executables: executables,
                     skippingFinderMetadata: skippingFinderMetadata, afterSourceValidation: afterSourceValidation)
             case .regularFile:
                 // Finder writes .DS_Store into any folder opened in it.
@@ -104,6 +120,10 @@ enum ModSupportFileSystem {
                 let (sum, overflow) = scan.totalBytes.addingReportingOverflow(size)
                 guard !overflow, sum <= limit.bytes else {
                     throw LauncherError.fileTooLarge(path: "mod tree", limit: Int(clamping: limit.bytes))
+                }
+                if validateModContent, executables == .skip, try isExecutableModFile(source, path: path) {
+                    scan.skipped.append(try relativePath(path, under: sourceRoot))
+                    continue
                 }
                 if validateModContent { try validateRegularModFile(source, path: path) }
                 try afterSourceValidation?(source, path)
@@ -133,16 +153,20 @@ enum ModSupportFileSystem {
     }
 
     private static func validateRegularModFile(_ fs: ContainedFileSystem, path: SafeRelativePath) throws {
-        let name = path.components.last!
-        let ext = (name as NSString).pathExtension.lowercased()
-        guard !executableExtensions.contains(ext) else {
+        guard try !isExecutableModFile(fs, path: path) else {
             throw LauncherError.io("Mods cannot contain executables")
         }
+    }
+
+    /// A program by extension or by its first bytes (PE, ELF, Mach-O).
+    static func isExecutableModFile(_ fs: ContainedFileSystem, path: SafeRelativePath) throws -> Bool {
+        let name = path.components.last!
+        let ext = (name as NSString).pathExtension.lowercased()
+        if executableExtensions.contains(ext) { return true }
         let input = try fs.openForReading(at: path)
         defer { try? input.close() }
         let prefix = try input.read(upToCount: 4) ?? Data()
-        let bytes = Array(prefix)
-        guard !looksExecutable(bytes) else { throw LauncherError.io("Mods cannot contain executables") }
+        return looksExecutable(Array(prefix))
     }
 
     private static func looksExecutable(_ bytes: [UInt8]) -> Bool {

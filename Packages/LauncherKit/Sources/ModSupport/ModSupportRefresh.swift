@@ -19,6 +19,7 @@ extension ModSupportStore {
             let fileCount: Int
         }
         var candidates: [Candidate] = []
+        var skippedFiles: [String] = []
         var rejected = Set(listing.invalid.filter { !$0.hasPrefix(".") })
         // An ignore lasts while its folder exists. Once the folder is gone, a
         // new folder with that name is a new mod and is discovered normally.
@@ -32,11 +33,15 @@ extension ModSupportStore {
                 guard let type = try library.itemType(at: child) else { continue }
                 switch type {
                 case .directory:
+                    // Program files stay on disk but are never copied into a launch.
                     let scan = try ModSupportFileSystem.scanTree(library, root: child,
-                        validateModContent: true, limit: .mod)
+                        validateModContent: true, limit: .mod, executables: .skip)
                     guard scan.iniCount > 0 else {
                         rejected.insert(folder)
                         continue
+                    }
+                    if skippedFiles.count < ModSupportSessionCompat.maximumListedProblems {
+                        skippedFiles += scan.skipped.prefix(20).map { "\(folder)/\($0)" }
                     }
                     candidates.append(Candidate(folder: folder, fileCount: scan.files.count))
                 case .regularFile:
@@ -62,15 +67,25 @@ extension ModSupportStore {
                 rejected.insert(folder)
                 continue
             }
+            // Renaming a folder to or from "DISABLED…" keeps it the same mod,
+            // with its ID, on/off choice and saved settings.
+            let base = foldedName(nameWithoutDisabledPrefix(folder))
             let match = remaining.firstIndex { $0.folderPath == folder }
                 ?? remaining.firstIndex { foldedName($0.folderPath) == foldedName(folder) }
                 ?? remaining.firstIndex { foldedName($0.name) == foldedName(folder) }
+                ?? remaining.firstIndex { mod in
+                    // Not when the mod's own folder is still there as well.
+                    foldedName(nameWithoutDisabledPrefix(mod.folderPath)) == base
+                        && !candidates.contains { foldedName($0.folder) == foldedName(mod.folderPath) }
+                }
             if let index = match {
                 var mod = remaining.remove(at: index)
                 let before = mod
                 if mod.folderPath != folder {
                     mod.folder = folder
-                    if foldedName(mod.name) == foldedName(before.folderPath) {
+                    // Only adding or removing "DISABLED" keeps the display name.
+                    let prefixOnly = foldedName(nameWithoutDisabledPrefix(before.folderPath)) == base
+                    if foldedName(mod.name) == foldedName(before.folderPath), !prefixOnly {
                         mod.name = name
                     }
                 }
@@ -80,11 +95,11 @@ extension ModSupportStore {
                 continue
             }
 
-            let base = stableModID(for: name)
-            var id = base
+            let baseID = stableModID(for: name)
+            var id = baseID
             var suffix = 2
             while reconciled.contains(where: { $0.id == id }) || remaining.contains(where: { $0.id == id }) {
-                id = "\(base)-\(suffix)"
+                id = "\(baseID)-\(suffix)"
                 suffix += 1
             }
             // A discovery is not an enable action. This also keeps a renamed
@@ -102,6 +117,7 @@ extension ModSupportStore {
         let changed = state.mods != original || state.ignoredFolders != originalIgnored
         if changed { try saveState(state, layout: layout, fs: fs) }
         return ModLibraryRefreshResult(added: added, removed: remaining.count - retained.count, updated: updated,
-            rejected: rejected.sorted(), changed: changed)
+            rejected: rejected.sorted(), changed: changed,
+            skippedFiles: Array(skippedFiles.prefix(ModSupportSessionCompat.maximumListedProblems)))
     }
 }

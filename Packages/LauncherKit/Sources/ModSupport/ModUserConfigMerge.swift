@@ -105,6 +105,26 @@ enum ModUserConfigMerge {
         }
         guard !preserved.isEmpty else { return harvested }
         if harvested == nil { saved.newline = previous.newline }
+        return inserting(preserved, into: saved)
+    }
+
+    /// `top` with every variable of `base` it does not set itself. Used to
+    /// import a d3dx_user.ini without losing settings it does not mention.
+    static func overlay(base: Data?, top: Data) -> Data {
+        guard let base else { return top }
+        let saved = parse(top)
+        let keys = Set(saved.keys.compactMap { $0 })
+        let previous = parse(base)
+        let preserved = zip(previous.lines, previous.keys).compactMap { line, key -> [UInt8]? in
+            guard let key, !keys.contains(key) else { return nil }
+            return line
+        }
+        guard !preserved.isEmpty else { return top }
+        return inserting(preserved, into: saved)
+    }
+
+    /// Adds lines at the end of the [Constants] section, or in a new one.
+    private static func inserting(_ preserved: [[UInt8]], into saved: Parsed) -> Data {
         var lines = saved.lines
         while let last = lines.last, last.allSatisfy({ $0 == 0x20 || $0 == 0x09 }) { lines.removeLast() }
         if let header = lines.firstIndex(where: { sectionName($0) == "constants" }) {
@@ -116,6 +136,43 @@ enum ModUserConfigMerge {
             lines.append(contentsOf: preserved)
         }
         return render(lines, newline: saved.newline)
+    }
+
+    /// Rewrites `$\mods\<folder>\…` variables saved by another launcher
+    /// (where mods live in folders of their own name, possibly in category
+    /// folders) to this library's mod IDs. Returns the new file, how many
+    /// variables it holds, and the folder names that matched no mod.
+    static func translatingModFolders(_ data: Data, idFor: (String) -> String?)
+        -> (data: Data, variables: Int, unmatched: [String]) {
+        let parsed = parse(data)
+        var lines: [[UInt8]] = []
+        var variables = 0
+        var unmatched: [String] = []
+        for (line, key) in zip(parsed.lines, parsed.keys) {
+            guard key != nil else { lines.append(line); continue }
+            variables += 1
+            let text = String(decoding: line, as: UTF8.self)
+            guard let equals = text.firstIndex(of: "=") else { lines.append(line); continue }
+            let rawKey = text[..<equals].trimmingCharacters(in: .whitespaces)
+            let components = rawKey.split(separator: "\\", omittingEmptySubsequences: false).map(String.init)
+            // "$", "mods", folder…, ini, variable
+            guard components.count >= 5, components[0] == "$", components[1].lowercased() == "mods" else {
+                lines.append(line); continue
+            }
+            let folders = components[2..<(components.count - 2)]
+            if let index = folders.indices.first(where: { idFor(components[$0]) != nil }),
+                let id = idFor(components[index]) {
+                let renamed = (["$", "mods", id] + components[(index + 1)...]).joined(separator: "\\")
+                lines.append(Array((renamed + " " + text[equals...]).utf8))
+            } else {
+                if let first = folders.first, !unmatched.contains(first) { unmatched.append(first) }
+                lines.append(line)
+            }
+        }
+        if !lines.contains(where: { sectionName($0) == "constants" }) {
+            lines.insert(Array("[Constants]".utf8), at: 0)
+        }
+        return (render(lines, newline: parsed.newline), variables, unmatched)
     }
 
     static func sectionName(_ line: [UInt8]) -> String? {

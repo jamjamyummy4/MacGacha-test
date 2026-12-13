@@ -26,6 +26,8 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         public var hiddenMissingIndexBuffers: [String] = []
         /// Resource files an active INI names that do not exist ("file.ini: path").
         public var missingFiles: [String] = []
+        /// Program files left out of the session copy (mod-relative paths).
+        public var skippedFiles: [String] = []
 
         public init(id: String, name: String) {
             self.id = id

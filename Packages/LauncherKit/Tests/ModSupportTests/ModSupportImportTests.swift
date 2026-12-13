@@ -67,7 +67,7 @@ import Testing
         == Data("[TextureOverride]\nhash = fixture\n".utf8))
 }
 
-@Test func rejectsFolderSymlinksAndExecutables() async throws {
+@Test func rejectsFolderSymlinksAndSkipsExecutables() async throws {
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     let store = ModSupportStore(paths: appPaths(root))
     let symlinkMod = try makeModFolder(root: root, name: "Linked Mod")
@@ -80,15 +80,19 @@ import Testing
         guard case .unsafePath = error else { throw error }
     }
 
-    let exeMod = try makeModFolder(root: root, name: "Executable Mod",
-        extra: ["payload/tool.exe": Data("MZ fixture".utf8)])
-    do {
-        try await store.importMod(from: exeMod)
-        Issue.record("Executable was accepted")
-    } catch let error as LauncherError {
-        guard case .io = error else { throw error }
-    }
     #expect(try await store.snapshot().mods.isEmpty)
+
+    // A program inside a mod is left out and listed; the rest imports.
+    let exeMod = try makeModFolder(root: root, name: "Executable Mod",
+        extra: ["payload/tool.exe": Data("MZ fixture".utf8), "bin/helper.png": Data("MZ disguised".utf8)])
+    let result = try await store.importMod(from: exeMod)
+    #expect(result.skippedFiles.sorted() == ["bin/helper.png", "payload/tool.exe"])
+    let mod = try #require(try await store.snapshot().mods.first)
+    #expect(mod.name == "Executable Mod")
+    let library = try await store.modsDirectoryURL().appendingPathComponent(mod.folderPath)
+    #expect(!FileManager.default.fileExists(atPath: library.appendingPathComponent("payload/tool.exe").path))
+    #expect(!FileManager.default.fileExists(atPath: library.appendingPathComponent("bin/helper.png").path))
+    #expect(FileManager.default.fileExists(atPath: library.appendingPathComponent("mod.ini").path))
 }
 
 @Test func rejectsZipTraversalAndZipSymlinks() async throws {

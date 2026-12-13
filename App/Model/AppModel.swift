@@ -202,6 +202,9 @@ final class AppModel {
     var modSupportActivities: [String: ModSupportActivity] = [:]
     var modSupportPackages: [String: BundledXXMIPackage] = [:]
     var modSupportErrors: [String: String] = [:]
+    /// Per-game information from the last mod operation, such as program
+    /// files that were left out of an imported mod.
+    var modSupportNotices: [String: String] = [:]
     /// Games whose current running session was launched with injection, so an
     /// explicit live mod update may be offered.
     var modLiveApplyEligibility: [String: Bool] = [:]

@@ -126,6 +126,11 @@ struct XXMIPanel: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let notice = model.modSupportNotice(for: gameID) {
+                Label(notice, systemImage: "info.circle")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let note = packageRelationNote {
                 Text(note)
                     .font(.callout)
@@ -378,6 +383,7 @@ struct XXMIPanel: View {
                     }
                 }
                 .fixedSize()
+                Button("Import d3dx_user.ini…") { chooseUserSettings() }
                 Spacer()
             }
             .disabled(model.isModSupportBusy(for: gameID))
@@ -451,6 +457,20 @@ struct XXMIPanel: View {
         }
     }
 
+    private func chooseUserSettings() {
+        let panel = NSOpenPanel()
+        panel.title = String(localized: "Import Saved Mod Settings")
+        panel.prompt = String(localized: "Import")
+        panel.message = String(localized: "Choose a d3dx_user.ini, for example from the XXMI Launcher on Windows. Its values replace the matching saved settings; the previous version can be restored.")
+        panel.allowedContentTypes = [UTType(filenameExtension: "ini") ?? .plainText]
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            model.importModSupportSettings(from: url, gameID: gameID)
+        }
+    }
+
     private func choosePackage() {
         let panel = NSOpenPanel()
         panel.title = String(localized: "Import XXMI Package")
@@ -480,11 +500,17 @@ private struct ModRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                if mod.disabledByName {
+                    Text("Off because its folder name starts with DISABLED. Rename the folder in Finder, then Refresh, to use it.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 12)
-            Toggle("Enabled", isOn: Binding(get: { mod.enabled }, set: onToggle))
+            Toggle("Enabled", isOn: Binding(get: { mod.enabled && !mod.disabledByName }, set: onToggle))
                 .labelsHidden()
-                .disabled(busy)
+                .disabled(busy || mod.disabledByName)
                 .accessibilityLabel(Text("Enable \(mod.name)", comment: "Mod toggle; the argument is the mod's name"))
             Button(action: onReveal) {
                 Image(systemName: "folder")
