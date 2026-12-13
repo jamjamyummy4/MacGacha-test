@@ -47,6 +47,9 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         /// `checktextureoverride` lines that run for every shader (see
         /// `ModINIScan.globalTriggers`). Only reported: the mod still loads.
         public var globalTriggers = 0
+        /// Custom shader sources fixed for D3DMetal in the launch copy (see
+        /// ModSupportShaderPatches), as mod-relative paths.
+        public var patchedShaders: [String] = []
 
         public init(id: String, name: String) {
             self.id = id
@@ -68,6 +71,7 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
             emptyBuffers = try container.decodeIfPresent([String].self, forKey: .emptyBuffers) ?? []
             leftOut = try container.decodeIfPresent([LeftOut].self, forKey: .leftOut) ?? []
             globalTriggers = try container.decodeIfPresent(Int.self, forKey: .globalTriggers) ?? 0
+            patchedShaders = try container.decodeIfPresent([String].self, forKey: .patchedShaders) ?? []
         }
     }
 
@@ -175,6 +179,8 @@ enum ModSupportSessionCompat {
             }
             if rewrite, let updated = changes.data { try fs.writeAtomically(updated, to: path) }
         }
+        mod.patchedShaders = try ModSupportShaderPatches.apply(fs: fs, modDirectory: modDirectory,
+            entries: entries, rewrite: rewrite)
         return (mod, overrideKeys)
     }
 
