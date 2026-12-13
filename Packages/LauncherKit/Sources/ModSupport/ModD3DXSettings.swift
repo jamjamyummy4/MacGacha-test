@@ -31,9 +31,11 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
     public var muteWarnings = false
     /// Diagnostic only, with no switch in the app: set `"exportShaders": true`
     /// in d3dx-settings.json to have 3DMigoto write every game shader it sees
-    /// as assembly text, signatures included, into the session's ShaderCache
-    /// (`export_shaders = 1`). Thousands of files: copy them out while the
-    /// game runs, because the session's dumps are deleted when it finishes.
+    /// into the session's ShaderCache, as assembly text (`export_shaders = 1`)
+    /// and as the original bytecode, whose ISGN/OSGN chunks name each input
+    /// and output (`export_binary = 1`). Thousands of files: copy them out
+    /// while the game runs, because the session's dumps are deleted when it
+    /// finishes.
     public var exportShaders = false
 
     public init(logLevel: LogLevel = .warning, shaderCache: Bool = true, hunting: Int? = nil,
@@ -80,6 +82,7 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
         }
         if exportShaders {
             try ini.set(section: "Rendering", key: "export_shaders", value: "1")
+            try ini.set(section: "Rendering", key: "export_binary", value: "1")
         }
     }
 }

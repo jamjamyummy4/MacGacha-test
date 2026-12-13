@@ -154,6 +154,40 @@ private func userINI(_ prepared: PreparedModLaunch) -> URL {
     #expect(try await store.lastSessionReport() == report)
 }
 
+@Test func emptyIndexBuffersAreHiddenLikeMissingOnes() async throws {
+    // A zero-byte .ib (as several outfit variants ship) or a buffer with no
+    // file at all fails to load, so Windows draws nothing for the part.
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await installedStore(root)
+    let ini = "[TextureOverrideBody]\nhash = 1\nib = ResourceBodyIB\n"
+        + "[TextureOverrideDress]\nhash = 2\nib = ResourceDressIB\n"
+        + "[TextureOverrideCape]\nhash = 3\nib = ResourceCapeIB\n"
+        + "[TextureOverrideWing]\nhash = 4\nvb1 = ResourceWing\n"
+        + "[ResourceBodyIB]\ntype = Buffer\nfilename = Body.ib\n"
+        + "[ResourceDressIB]\ntype = Buffer\nfilename = Dress.ib\n"
+        + "[ResourceCapeIB]\ntype = Buffer\n"
+        + "[ResourceWing]\ntype = Buffer\nstride = 40\nfilename = Wing.buf\n"
+    let id = try await importMod(store, root: root, name: "Variants", files: [
+        "mod.ini": Data(ini.utf8), "Body.ib": Data("ib".utf8), "Dress.ib": Data(), "Wing.buf": Data(),
+    ])
+    let prepared = try await launch(store, root: root)
+    let copy = prepared.sessionDirectory.appendingPathComponent("payload/Mods").appendingPathComponent(id)
+    let session = try String(contentsOf: copy.appendingPathComponent("mod.ini"), encoding: .utf8)
+    #expect(session.contains("ib = ResourceBodyIB\n"))
+    #expect(!session.contains("ib = ResourceDressIB\n"))
+    #expect(!session.contains("ib = ResourceCapeIB\n"))
+    // Only index buffer lines change.
+    #expect(session.contains("vb1 = ResourceWing\n"))
+
+    let reportURL = prepared.sessionDirectory.appendingPathComponent(".macgacha-session-report.json")
+    let report = try JSONDecoder().decode(ModSessionReport.self, from: Data(contentsOf: reportURL))
+    let mod = try #require(report.mods.first { $0.id == id })
+    #expect(mod.hiddenMissingIndexBuffers == ["mod.ini: [resourcedressib]", "mod.ini: [resourcecapeib]"])
+    #expect(Set(mod.emptyBuffers)
+        == ["mod.ini: [ResourceCapeIB]", "mod.ini: [ResourceDressIB]", "mod.ini: [ResourceWing]"])
+    #expect(mod.missingFiles.isEmpty)
+}
+
 // MARK: - Allowed d3dx.ini settings and the shader cache
 
 private func iniValues(_ ini: String, _ section: String, _ key: String) -> [String] {
@@ -185,6 +219,7 @@ private func iniValues(_ ini: String, _ section: String, _ key: String) -> [Stri
     #expect(iniValues(changed, "Hunting", "hunting") == ["2"])
     #expect(iniValues(changed, "Logging", "show_warnings") == ["0"])
     #expect(iniValues(changed, "Rendering", "export_shaders") == ["1"])
+    #expect(iniValues(changed, "Rendering", "export_binary") == ["1"])
     #expect(try await store.snapshot().d3dxSettings.muteWarnings)
     // The cache folder is still the session's own.
     #expect(iniValues(changed, "Rendering", "cache_directory")

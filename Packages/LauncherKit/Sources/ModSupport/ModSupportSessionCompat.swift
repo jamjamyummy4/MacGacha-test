@@ -24,8 +24,10 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         public var namespaces: [String] = []
         /// `ib = null` lines bound to the empty index buffer instead.
         public var hiddenNullIndexBuffers = 0
-        /// `ib = Resource…` lines whose file is missing, bound to the empty
-        /// index buffer instead ("file.ini: [ResourceName]").
+        /// `ib = Resource…` lines whose file is missing or empty, or which has
+        /// no file or data at all, bound to the empty index buffer instead
+        /// ("file.ini: [ResourceName]"). 3DMigoto cannot create such a buffer,
+        /// so on Windows nothing is bound and the part is not drawn.
         public var hiddenMissingIndexBuffers: [String] = []
         /// Resource files an active INI names that do not exist ("file.ini: path").
         public var missingFiles: [String] = []
@@ -145,10 +147,13 @@ enum ModSupportSessionCompat {
                 mod.namespaces.append(namespace)
             }
             overrideKeys.formUnion(scan.overrideKeys)
+            // Buffers 3DMigoto cannot create. Only `ib =` lines naming them are
+            // rewritten; other uses are left as they are.
+            var missing: Set<String> = []
             for section in scan.emptyBufferSections {
+                missing.insert(section.lowercased())
                 append("\(entry.path.description): [\(section)]", to: &mod.emptyBuffers)
             }
-            var missing: Set<String> = []
             for resource in scan.resources {
                 guard let relative = resolve(resource.filename, iniDirectory: Array(components.dropLast())),
                     (try? SafeRelativePath(modDirectory.description + "/" + relative)) != nil else { continue }
@@ -157,6 +162,7 @@ enum ModSupportSessionCompat {
                     missing.insert(resource.section)
                     append("\(entry.path.description): \(resource.filename)", to: &mod.missingFiles)
                 } else if sizes[key] == 0 {
+                    missing.insert(resource.section)
                     append("\(entry.path.description): [\(resource.displaySection)]", to: &mod.emptyBuffers)
                 }
             }
