@@ -55,6 +55,23 @@ enum ModSupportFileSystem {
         return scan
     }
 
+    /// A mod copy that is cloned in one call when the volume allows it (see
+    /// ModSupportTreeClone) and otherwise copied byte by byte. Always validates
+    /// mod content. `cloned` says which happened.
+    static func cloneOrCopyContents(from source: ContainedFileSystem, sourceDirectory: SafeRelativePath,
+        to destination: ContainedFileSystem, destinationDirectory: SafeRelativePath,
+        limit: ModSupportConstants.Limits = .mod, executables: ExecutablePolicy = .reject) throws
+        -> (scan: ModTreeScan, cloned: Bool) {
+        if let scan = try ModSupportTreeClone.clone(from: source, sourceDirectory: sourceDirectory,
+            to: destination, destinationDirectory: destinationDirectory, limit: limit, executables: executables) {
+            return (scan, true)
+        }
+        let scan = try copyContents(from: source, sourceDirectory: sourceDirectory, to: destination,
+            destinationDirectory: destinationDirectory, validateModContent: true, limit: limit,
+            executables: executables)
+        return (scan, false)
+    }
+
     private static func walk(_ fs: ContainedFileSystem, directory: SafeRelativePath, root: SafeRelativePath,
         depth: Int, validateModContent: Bool, scan: inout ModTreeScan, limit: ModSupportConstants.Limits,
         executables: ExecutablePolicy) throws {
@@ -160,16 +177,18 @@ enum ModSupportFileSystem {
 
     /// A program by extension or by its first bytes (PE, ELF, Mach-O).
     static func isExecutableModFile(_ fs: ContainedFileSystem, path: SafeRelativePath) throws -> Bool {
-        let name = path.components.last!
-        let ext = (name as NSString).pathExtension.lowercased()
-        if executableExtensions.contains(ext) { return true }
+        if isExecutableName(path.components.last!) { return true }
         let input = try fs.openForReading(at: path)
         defer { try? input.close() }
         let prefix = try input.read(upToCount: 4) ?? Data()
         return looksExecutable(Array(prefix))
     }
 
-    private static func looksExecutable(_ bytes: [UInt8]) -> Bool {
+    static func isExecutableName(_ name: String) -> Bool {
+        executableExtensions.contains((name as NSString).pathExtension.lowercased())
+    }
+
+    static func looksExecutable(_ bytes: [UInt8]) -> Bool {
         guard bytes.count >= 2 else { return false }
         if bytes[0] == 0x4D, bytes[1] == 0x5A { return true } // PE
         guard bytes.count >= 4 else { return false }

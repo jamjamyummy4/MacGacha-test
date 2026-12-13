@@ -126,8 +126,8 @@ extension ModSupportStore {
         case .directory:
             name = sourcePath.components.last!
             let staged = try SafeRelativePath(importRoot.description + "/mod")
-            let scan = try ModSupportFileSystem.copyContents(from: sourceFS, sourceDirectory: sourcePath,
-                to: fs, destinationDirectory: staged, validateModContent: true, limit: .mod, executables: .skip)
+            let scan = try ModSupportFileSystem.cloneOrCopyContents(from: sourceFS, sourceDirectory: sourcePath,
+                to: fs, destinationDirectory: staged, limit: .mod, executables: .skip).scan
             guard scan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }
             fileCount = scan.files.count
             skipped = scan.skipped
@@ -177,9 +177,8 @@ extension ModSupportStore {
             throw LauncherError.io("A mod with this name is already imported")
         }
         do {
-            let scan = try ModSupportFileSystem.copyContents(from: fs, sourceDirectory: modPath,
-                to: library, destinationDirectory: destination, validateModContent: true, limit: .mod,
-                executables: .skip)
+            let scan = try ModSupportFileSystem.cloneOrCopyContents(from: fs, sourceDirectory: modPath,
+                to: library, destinationDirectory: destination, limit: .mod, executables: .skip).scan
             guard scan.files.count == fileCount else {
                 throw LauncherError.io("Mod source changed during import")
             }
@@ -247,14 +246,16 @@ extension ModSupportStore {
                 throw LauncherError.io("An enabled mod is missing")
             }
             let destination = try SafeRelativePath(modsPath.description + "/" + mod.id)
-            let scan = try ModSupportFileSystem.copyContents(from: library, sourceDirectory: sourcePath,
-                to: fs, destinationDirectory: destination, validateModContent: true, limit: .mod,
+            // A clone shares the library's blocks: no data is written for it.
+            let (scan, cloned) = try ModSupportFileSystem.cloneOrCopyContents(from: library,
+                sourceDirectory: sourcePath, to: fs, destinationDirectory: destination, limit: .mod,
                 executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
             // Only this session's copy changes; see ModSupportSessionCompat.
             var compat = try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
                 id: mod.id, name: mod.name)
             compat.skippedFiles = Array(scan.skipped.prefix(ModSupportSessionCompat.maximumListedProblems))
+            compat.cloned = cloned
             report.mods.append(compat)
         }
         return report

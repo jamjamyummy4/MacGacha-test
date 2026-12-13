@@ -28,6 +28,9 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         public var missingFiles: [String] = []
         /// Program files left out of the session copy (mod-relative paths).
         public var skippedFiles: [String] = []
+        /// True when the session copy was an APFS clone, false when it was
+        /// copied byte by byte; nil in older reports.
+        public var cloned: Bool?
 
         public init(id: String, name: String) {
             self.id = id
@@ -51,7 +54,12 @@ enum ModSupportSessionCompat {
     static func apply(fs: ContainedFileSystem, modDirectory: SafeRelativePath, id: String,
         name: String) throws -> ModSessionReport.Mod {
         var mod = ModSessionReport.Mod(id: id, name: name)
-        for entry in try fs.inspectTree(at: modDirectory) where entry.type == .regularFile {
+        let entries = try fs.inspectTree(at: modDirectory)
+        // One listing answers every "does this file exist" question; a lookup
+        // per resource used to reopen each folder from the top of the session.
+        // Case- and form-insensitive, as both the volume and Wine look files up.
+        let existing = Set(entries.map { lookupKey($0.path.description) })
+        for entry in entries where entry.type == .regularFile {
             let components = entry.path.components
             guard components.last?.lowercased().hasSuffix(".ini") == true,
                 !components.contains(where: { $0.lowercased().hasPrefix("disabled") }),
@@ -65,10 +73,8 @@ enum ModSupportSessionCompat {
             var missing: Set<String> = []
             for resource in scan.resources {
                 guard let relative = resolve(resource.filename, iniDirectory: Array(components.dropLast())),
-                    let target = try? SafeRelativePath(modDirectory.description + "/" + relative) else { continue }
-                let type: ContainedFileSystem.ItemType?
-                do { type = try fs.itemType(at: target) } catch { continue }
-                if type == nil {
+                    (try? SafeRelativePath(modDirectory.description + "/" + relative)) != nil else { continue }
+                if !existing.contains(lookupKey(relative)) {
                     missing.insert(resource.section)
                     append("\(entry.path.description): \(resource.filename)", to: &mod.missingFiles)
                 }
@@ -83,6 +89,10 @@ enum ModSupportSessionCompat {
             if let updated = rewrite.data { try fs.writeAtomically(updated, to: path) }
         }
         return mod
+    }
+
+    static func lookupKey(_ path: String) -> String {
+        path.precomposedStringWithCanonicalMapping.folding(options: .caseInsensitive, locale: nil)
     }
 
     /// A mod-relative path for a resource `filename`, or nil when it is

@@ -166,13 +166,28 @@ enum ModShaderCache {
     static func seed(key: String, into sessionCache: SafeRelativePath, layout: ModSupportLayout,
         fs: ContainedFileSystem) throws {
         let root = rootPath(layout)
-        try fs.createDirectory(at: sessionCache)
-        guard try fs.itemType(at: root) == .directory else { return }
+        guard try fs.itemType(at: root) == .directory else { try fs.createDirectory(at: sessionCache); return }
         for entry in try fs.contentsOfDirectory(at: root) where entry.components.last != key {
             try? fs.removeItem(at: entry)
         }
         let kept = try SafeRelativePath(root.description + "/" + key)
-        guard try fs.itemType(at: kept) == .directory else { return }
+        guard try fs.itemType(at: kept) == .directory else { try fs.createDirectory(at: sessionCache); return }
+        // One clone instead of a copy per file; the engine's later rewrites
+        // get their own blocks, so the kept cache never changes.
+        if try fs.itemType(at: sessionCache) == nil,
+            try ModSupportTreeClone.clone(from: fs, sourceDirectory: kept, to: fs, destinationDirectory: sessionCache,
+                limit: .init(entries: maximumFiles, bytes: maximumTotalBytes), executables: .skip) != nil {
+            for entry in try fs.contentsOfDirectory(at: sessionCache) {
+                var size: Int64?
+                if (try? fs.itemType(at: entry)) == .regularFile { size = try? fs.size(at: entry) }
+                guard let size, isCacheFileName(entry.components.last ?? ""), size <= Int64(maximumFileBytes) else {
+                    try fs.removeItem(at: entry)
+                    continue
+                }
+            }
+            return
+        }
+        try fs.createDirectory(at: sessionCache)
         var total: Int64 = 0
         var count = 0
         for entry in try fs.contentsOfDirectory(at: kept) {
