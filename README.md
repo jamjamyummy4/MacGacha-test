@@ -46,6 +46,7 @@ Mod injection is off by default. Read [Is it safe?](#is-it-safe) before you enab
 - GIMI loads the same way as ZZMI does for ZZZ. For one session, MacGacha places the shared XXMI core as the prefix's `d3d11.dll`, with a DLL override that applies only to `GenshinImpact.exe`. It records every file it changes and puts the originals back afterwards.
 - Genshin has no built-in package. Build `XXMI-GI-<version>.zip` from `compat/xxmi/gimi-source-pins.json` (see [the XXMI build guide](compat/xxmi/README.md)), then use **XXMI → Import Package…** on Genshin.
 - **One D3DMetal change to GIMI:** TexFx's character-shader patch adds a seventh render-target output (`o6`), and D3DMetal crashed the game as soon as the open world rendered. The packaged TexFx leaves that output out. Everything else in GIMI and TexFx is unchanged; only TexFx's red-channel front/back transparency pass is lost.
+- **Hidden mod parts on D3DMetal:** many mods hide a model part with `ib = null`. D3DMetal does not clear the index buffer, so the hidden part was redrawn with another part's triangles and showed as textures stretched across the body. Each launch session's copy of an enabled mod has every active `ib = null` replaced with a three-index all-zero buffer (`ResourceMacGachaHiddenIB`), whose one degenerate triangle keeps the part hidden. Mods in your library are never changed.
 - Genshin has its own mod library (`MacGacha-GI-Mods`) and its own settings.
 
 ### Zenless Zone Zero (experimental)

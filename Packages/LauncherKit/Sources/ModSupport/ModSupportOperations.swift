@@ -236,6 +236,8 @@ extension ModSupportStore {
             let scan = try ModSupportFileSystem.copyContents(from: library, sourceDirectory: sourcePath,
                 to: fs, destinationDirectory: destination, validateModContent: true, limit: .mod)
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
+            // Only this session's copy changes; see ModSupportNullIndexBuffer.
+            try ModSupportNullIndexBuffer.apply(fs: fs, modsPath: destination)
         }
     }
 
