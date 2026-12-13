@@ -201,8 +201,11 @@ extension ModSupportStore {
         let version = manifest.version
         let sourceFS = try ContainedFileSystem(root: layout.versions)
         let versionPath = try SafeRelativePath(version)
+        // Finder's .DS_Store files (from browsing the installed package) are
+        // left out; every declared file is still checked below.
         _ = try ModSupportFileSystem.copyContents(from: sourceFS, sourceDirectory: versionPath,
-            to: fs, destinationDirectory: sessionPath, validateModContent: false, limit: .package)
+            to: fs, destinationDirectory: sessionPath, validateModContent: false, limit: .package,
+            skippingFinderMetadata: true)
         let scan = try ModSupportFileSystem.scanTree(fs, root: sessionPath, validateModContent: false,
             limit: .package)
         let declared = Set(manifest.files.map(\.path))

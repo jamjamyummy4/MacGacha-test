@@ -17,6 +17,8 @@ enum ModSupportFileSystem {
         "msi", "ocx", "pif", "ps1", "psm1", "scr", "sh", "so", "sys",
     ]
 
+    static let finderMetadataName = ".DS_Store"
+
     static func digest(_ fs: ContainedFileSystem, at path: SafeRelativePath) throws -> Digest {
         var hasher = StreamingHasher(.sha256)
         try fs.readFile(at: path) { hasher.update($0) }
@@ -33,12 +35,12 @@ enum ModSupportFileSystem {
 
     static func copyContents(from source: ContainedFileSystem, sourceDirectory: SafeRelativePath,
         to destination: ContainedFileSystem, destinationDirectory: SafeRelativePath,
-        validateModContent: Bool, limit: ModSupportConstants.Limits = .mod,
+        validateModContent: Bool, limit: ModSupportConstants.Limits = .mod, skippingFinderMetadata: Bool = false,
         afterSourceValidation: ((ContainedFileSystem, SafeRelativePath) throws -> Void)? = nil) throws -> ModTreeScan {
         var scan = ModTreeScan()
         try copyDirectory(source, sourceDirectory, sourceDirectory, destination, destinationDirectory, depth: 0,
             validateModContent: validateModContent, scan: &scan, limit: limit,
-            afterSourceValidation: afterSourceValidation)
+            skippingFinderMetadata: skippingFinderMetadata, afterSourceValidation: afterSourceValidation)
         return scan
     }
 
@@ -78,6 +80,7 @@ enum ModSupportFileSystem {
     private static func copyDirectory(_ source: ContainedFileSystem, _ sourceDirectory: SafeRelativePath,
         _ sourceRoot: SafeRelativePath, _ destination: ContainedFileSystem, _ destinationDirectory: SafeRelativePath,
         depth: Int, validateModContent: Bool, scan: inout ModTreeScan, limit: ModSupportConstants.Limits,
+        skippingFinderMetadata: Bool = false,
         afterSourceValidation: ((ContainedFileSystem, SafeRelativePath) throws -> Void)?) throws {
         guard depth <= ModSupportConstants.maximumModDepth else { throw LauncherError.io("Mod directory is too deep") }
         try destination.createDirectory(at: destinationDirectory)
@@ -91,8 +94,10 @@ enum ModSupportFileSystem {
             case .directory:
                 try copyDirectory(source, path, sourceRoot, destination, target, depth: depth + 1,
                     validateModContent: validateModContent, scan: &scan, limit: limit,
-                    afterSourceValidation: afterSourceValidation)
+                    skippingFinderMetadata: skippingFinderMetadata, afterSourceValidation: afterSourceValidation)
             case .regularFile:
+                // Finder writes .DS_Store into any folder opened in it.
+                if skippingFinderMetadata, name == finderMetadataName { continue }
                 guard let size = try source.size(at: path), size >= 0 else {
                     throw LauncherError.io("Mod file size is invalid")
                 }

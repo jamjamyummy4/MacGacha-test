@@ -242,3 +242,21 @@ private func iniValues(_ ini: String, _ section: String, _ key: String) -> [Stri
     let fourthCache = fourth.sessionDirectory.appendingPathComponent("payload/ShaderCache")
     #expect(((try? FileManager.default.contentsOfDirectory(atPath: fourthCache.path)) ?? []).isEmpty)
 }
+
+// MARK: - Finder metadata in the installed package
+
+@Test func finderMetadataInTheInstalledPackageDoesNotBlockLaunch() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await installedStore(root, gameID: "genshin")
+    // Browsing the installed package in Finder leaves .DS_Store files behind.
+    let installed = appPaths(root).root.appendingPathComponent("XXMI/Versions/genshin/\(fixtureVersion)")
+    for folder in ["", "payload", "payload/Core", "payload/Core/GIMI"] {
+        try writeFile(Data("Bud1".utf8), to: installed.appendingPathComponent(folder).appendingPathComponent(".DS_Store"))
+    }
+    let prepared = try await launch(store, root: root, gameID: "genshin")
+    for folder in ["", "payload", "payload/Core", "payload/Core/GIMI"] {
+        #expect(!FileManager.default.fileExists(atPath: prepared.sessionDirectory
+            .appendingPathComponent(folder).appendingPathComponent(".DS_Store").path))
+    }
+    #expect(FileManager.default.fileExists(atPath: prepared.payloadURL.path))
+}
