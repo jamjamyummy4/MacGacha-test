@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "prerequisites": [
-    "Authentic GIMI v8.9.4 tagged source tree: Core/, ShaderFixes/ and d3dx.ini (56-file source tree incl. LICENSE/README/.github; no binary executable content). Core/auto_update.xcmd is an XXMI Launcher update script and is not packaged.",
+    "Authentic GIMI v8.9.4 tagged source tree: Core/, ShaderFixes/ and d3dx.ini (56-file source tree incl. LICENSE/README/.github; no binary executable content). Core/auto_update.xcmd is an XXMI Launcher update script and is not packaged. Stage the payload with scripts/xxmi-gimi-payload.py, which applies the TexFx o6 edit.",
     "hook-runner.exe, 3dmloader.dll, payload/d3d11.dll and payload/d3dcompiler_47.dll: the same pinned shared XXMI core binaries as the ZZZ package (XXMI Libraries v1.2.3 build)."
   ],
   "package": {
     "id": "genshin-gimi",
-    "version": "8.9.4-macgacha.1",
+    "version": "8.9.4-macgacha.12",
     "gameID": "genshin",
     "targetExe": "GenshinImpact.exe",
     "supportedRuntimeBundleIDs": [
@@ -29,7 +29,8 @@
       "path": "d3dx.ini",
       "size": 55932,
       "sha256": "6aedb78400808a60ee53c540f2f592fb519491c6021a36eb5d2a48b4c7e91f9d"
-    }
+    },
+    "versionNote": "Revisions .2 to .11 were on-device diagnostic builds and were not published; .9 had the same shader edits as this release."
   },
   "verifiedBinaries": {
     "runner": {
@@ -247,7 +248,7 @@
     "sourceTreeFileCount": 56,
     "runtimeRoot": "GIMI",
     "runtimeFileCount": 51,
-    "runtimeTreeSHA256": "b27e122d35b21bb0b7e9c3e047e02ea6f0153691b4dfcb92406c151717632183"
+    "runtimeTreeSHA256": "234d1f47263e58b666135909ca0df1e7ba1c31b9e50d296baf1e17841ff03403"
   },
   "runtimeFiles": {
     "Core/Debugger/Debugger.ini": {
@@ -387,8 +388,8 @@
       "sha256": "88920e423ddef66372fdbf4deee03c310f9f348b80650cb51c41f871f6e97c99"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini": {
-      "size": 8868,
-      "sha256": "2a1adc2083b4e1524ead31caa9e78984ac0ea960197a63e1dd9096bfb2093317"
+      "size": 9183,
+      "sha256": "3c121ba86dbf41ac7a1b2611cfaf8876ae7a9f1df8ea4230268685dd3e8e02ed"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/LegacyCommands.ini": {
       "size": 2914,
@@ -454,5 +455,17 @@
       "size": 55986,
       "sha256": "a5039d855eb66fb8f9c940e08867a906e45593eff3de1cfe0dcfd5d2f877c70f"
     }
-  }
+  },
+  "payloadEdits": [
+    {
+      "path": "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini",
+      "tool": "scripts/xxmi-gimi-payload.py",
+      "change": "Comments out TexFx's `dcl_output o6.xyzw` declaration and its six `mov o6.*` writes.",
+      "reason": "TexFx adds a 7th render-target output to character diffuse shaders. Under D3DMetal the game crashed as the open world first rendered; without o6 it runs (tested on device). Only TexFx's red-channel front/back transparency pass is lost."
+    },
+    {
+      "path": "Core/auto_update.xcmd",
+      "change": "Not packaged (XXMI Launcher update script)."
+    }
+  ]
 }

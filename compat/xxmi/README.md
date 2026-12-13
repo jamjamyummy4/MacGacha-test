@@ -346,16 +346,19 @@ through either `calls`/`debug` or `log_level`.
 ### Genshin Impact (GIMI) package
 
 The Genshin package uses the same shared core binaries as the ZZZ package and
-GIMI's own configuration. Stage the tagged GIMI v8.9.4 `GIMI/` tree (`Core/`,
-`ShaderFixes/` and `d3dx.ini`) without `Core/auto_update.xcmd`, add the shared
-core `d3d11.dll` and `d3dcompiler_47.dll`, then:
+GIMI's own configuration. `scripts/xxmi-gimi-payload.py` stages the tagged GIMI
+v8.9.4 `GIMI/` tree (`Core/`, `ShaderFixes/` and `d3dx.ini`) without
+`Core/auto_update.xcmd`, adds the shared core `d3d11.dll` and
+`d3dcompiler_47.dll`, and applies one D3DMetal edit: TexFx's
+`DiffusePixelShaderRegex.ini` no longer declares or writes the extra `o6`
+render-target output. With that output, Genshin crashed under D3DMetal as the
+open world first rendered. Without it, the game runs with full GIMI and TexFx
+(tested on device). Only TexFx's red-channel front/back transparency pass is lost.
 
 ```sh
 git clone --branch v8.9.4 https://github.com/SilentNightSound/GIMI-Package "$GIMI_SRC"
-mkdir -p "$GIMI_PAYLOAD_DIR"
-cp -R "$GIMI_SRC/GIMI/Core" "$GIMI_SRC/GIMI/ShaderFixes" "$GIMI_SRC/GIMI/d3dx.ini" "$GIMI_PAYLOAD_DIR/"
-rm "$GIMI_PAYLOAD_DIR/Core/auto_update.xcmd"
-cp "$ZZZ_PAYLOAD/d3d11.dll" "$ZZZ_PAYLOAD/d3dcompiler_47.dll" "$GIMI_PAYLOAD_DIR/"
+python3 -I scripts/xxmi-gimi-payload.py --gimi-dir "$GIMI_SRC/GIMI" \
+  --core-dir "$ZZZ_PAYLOAD" --output "$GIMI_PAYLOAD_DIR"
 
 python3 -I scripts/xxmi-package.py build \
   --runner "$OUTPUT_DIR/hook-runner.exe" \

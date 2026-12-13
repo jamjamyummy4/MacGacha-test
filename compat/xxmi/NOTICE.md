@@ -53,15 +53,17 @@ signed archive `13034531d4855e05273d9fbaf18539ec390432950ebd5986a115e5d3e5d8e275
   Only the configuration source is used. The separate signed
   `ZZMI-PACKAGE-v1.5.2.zip` release asset (`dce62cee…`) is not a packaging
   input.
-- **GIMI Package v8.9.4** (Genshin Impact, community fork addition, untested),
+- **GIMI Package v8.9.4** (Genshin Impact, community fork addition, experimental),
   repository <https://github.com/SilentNightSound/GIMI-Package>, tag `v8.9.4`,
   commit `5c5328968d189726660337d1a00cbef895bd8120`. Its 56-file `git archive` tree
   hashes to `3e28e4777273abfe53090843222f74c7abef94fd6e07a8bb62641bda4e6d5820`. It is GPL-3.0-only; the upstream
   `LICENSE` hashes to `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`. Only the configuration source
   is used (`Core/GIMI`, `Core/Debugger`, `ShaderFixes`, `d3dx.ini`);
-  `Core/auto_update.xcmd`, an XXMI Launcher update script, is not packaged. The
-  Genshin package (`8.9.4-macgacha.1`) reuses the shared core binaries above
-  unchanged.
+  `Core/auto_update.xcmd`, an XXMI Launcher update script, is not packaged.
+  Modified file: `Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini`
+  has its `o6` output declaration and writes commented out for D3DMetal
+  (`scripts/xxmi-gimi-payload.py`). The Genshin package (`8.9.4-macgacha.12`)
+  reuses the shared core binaries above unchanged.
 - **Third-party objects** linked into the v1.2.3 `d3d11.dll` (DirectXTK,
   PCRE2, NktHookLib and its x64 assembly helper) were rebuilt from source with
   recorded syntax-only compatibility edits. Their sources, edits, build
