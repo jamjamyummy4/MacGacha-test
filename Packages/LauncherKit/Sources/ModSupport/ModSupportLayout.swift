@@ -93,6 +93,7 @@ struct ModSupportLayout: Sendable {
     }
 
     var sessionsRootPath: SafeRelativePath { try! SafeRelativePath(sessionsPath) }
+    var versionsRootPath: SafeRelativePath { try! SafeRelativePath(versionsPath) }
     var stagingRootRelativePath: SafeRelativePath { try! SafeRelativePath(stagingRootPath) }
 
     func stagingPath(_ name: String) -> SafeRelativePath {

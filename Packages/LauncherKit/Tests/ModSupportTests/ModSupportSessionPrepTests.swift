@@ -173,7 +173,8 @@ private func iniValues(_ ini: String, _ section: String, _ key: String) -> [Stri
     #expect(iniValues(defaults, "Rendering", "cache_shaders") == ["1"])
     #expect(iniValues(defaults, "Hunting", "hunting").isEmpty)
 
-    try await store.setD3DXSettings(ModD3DXSettings(logLevel: .info, shaderCache: false, hunting: 2))
+    try await store.setD3DXSettings(ModD3DXSettings(logLevel: .info, shaderCache: false, hunting: 2,
+        muteWarnings: true))
     #expect(try await store.snapshot().d3dxSettings.logLevel == .info)
     let second = try await launch(store, root: root, gameID: "genshin")
     let changed = try String(contentsOf: second.sessionDirectory.appendingPathComponent("payload/d3dx.ini"),
@@ -181,6 +182,8 @@ private func iniValues(_ ini: String, _ section: String, _ key: String) -> [Stri
     #expect(iniValues(changed, "Logging", "log_level") == ["info"])
     #expect(iniValues(changed, "Rendering", "cache_shaders") == ["0"])
     #expect(iniValues(changed, "Hunting", "hunting") == ["2"])
+    #expect(iniValues(changed, "Logging", "show_warnings") == ["0"])
+    #expect(try await store.snapshot().d3dxSettings.muteWarnings)
     // The cache folder is still the session's own.
     #expect(iniValues(changed, "Rendering", "cache_directory")
         == ["M:\\\(second.sessionDirectory.lastPathComponent)\\payload\\ShaderCache"])

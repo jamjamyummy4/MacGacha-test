@@ -2256,6 +2256,172 @@
         }
       }
     },
+    "%lld parts hidden with ib = null are kept hidden on D3DMetal." : {
+      "comment" : "Mod check detail; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mit ib = null ausgeblendete Teile bleiben unter D3DMetal ausgeblendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld partes ocultas con ib = null siguen ocultas en D3DMetal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld éléments masqués avec ib = null restent masqués sous D3DMetal."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bagian yang disembunyikan dengan ib = null tetap tersembunyi di D3DMetal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ib = nullで非表示にされた%lld個のパーツは、D3DMetalでも非表示のままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ib = null로 숨긴 부분 %lld개는 D3DMetal에서도 계속 숨겨집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld partes ocultas com ib = null continuam ocultas no D3DMetal."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Частей, скрытых через ib = null: %lld — они остаются скрытыми в D3DMetal."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่วนที่ซ่อนด้วย ib = null จำนวน %lld ส่วนจะยังถูกซ่อนบน D3DMetal"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Частин, прихованих через ib = null: %lld — вони лишаються прихованими в D3DMetal."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld phần được ẩn bằng ib = null vẫn được giữ ẩn trên D3DMetal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 ib = null 隐藏的 %lld 个部位在 D3DMetal 上仍保持隐藏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 ib = null 隱藏的 %lld 個部位在 D3DMetal 上仍保持隱藏。"
+          }
+        }
+      }
+    },
+    "%lld shared" : {
+      "comment" : "How many parts two or more mods both replace; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gemeinsam"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en común"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en commun"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sama"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件共通"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개 공유"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld em comum"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "общих: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ้ำกัน %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "спільних: %lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld trùng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个相同"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個相同"
+          }
+        }
+      }
+    },
     "/etc/hosts redirects this game's servers, so it may fail to connect" : {
       "comment" : "Footer note. /etc/hosts is a file path, keep it unchanged",
       "localizations" : {
@@ -2499,6 +2665,253 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "30 นาที"
+          }
+        }
+      }
+    },
+    "3DMigoto uses only one mod for each part, so the other one may look like it isn't working. Turn off the one you don't want. Mods that are meant to be used together can share parts on purpose." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto verwendet für jeden Teil nur einen Mod, daher scheint der andere womöglich nicht zu funktionieren. Schalte den aus, den du nicht willst. Mods, die zusammen gedacht sind, können absichtlich Teile teilen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto usa un solo mod para cada parte, así que el otro puede parecer que no funciona. Desactiva el que no quieras. Los mods pensados para usarse juntos pueden compartir partes a propósito."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto n’utilise qu’un mod par élément, donc l’autre peut sembler ne pas fonctionner. Désactivez celui que vous ne voulez pas. Des mods prévus pour fonctionner ensemble peuvent partager des éléments volontairement."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto hanya memakai satu mod untuk setiap bagian, jadi mod lainnya mungkin tampak tidak berfungsi. Nonaktifkan yang tidak Anda inginkan. Mod yang memang dibuat untuk dipakai bersama bisa sengaja berbagi bagian."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigotoは各パーツに1つのMODしか使わないため、もう一方が動いていないように見えることがあります。不要な方をオフにしてください。一緒に使う前提のMODは、意図的にパーツを共有している場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto는 부분마다 모드를 하나만 사용하므로 다른 모드는 작동하지 않는 것처럼 보일 수 있습니다. 원하지 않는 모드를 끄세요. 함께 쓰도록 만든 모드는 일부러 부분을 공유할 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O 3DMigoto usa só um mod para cada parte, então o outro pode parecer não funcionar. Desative o que você não quer. Mods feitos para serem usados juntos podem compartilhar partes de propósito."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto использует только один мод для каждой части, поэтому другой может казаться неработающим. Выключите ненужный. Моды, рассчитанные на совместную работу, могут делить части намеренно."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto ใช้ม็อดเพียงตัวเดียวต่อหนึ่งส่วน ม็อดอีกตัวจึงอาจดูเหมือนไม่ทำงาน ให้ปิดตัวที่คุณไม่ต้องการ ม็อดที่ออกแบบมาให้ใช้ร่วมกันอาจใช้ส่วนร่วมกันโดยตั้งใจ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto використовує лише один мод для кожної частини, тож інший може здаватися непрацюючим. Вимкніть непотрібний. Моди, створені для спільного використання, можуть ділити частини навмисно."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto chỉ dùng một mod cho mỗi phần, nên mod còn lại có thể trông như không hoạt động. Hãy tắt mod bạn không muốn. Các mod được làm để dùng chung có thể cố ý dùng chung phần."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto 每个部位只使用一个模组，因此另一个可能看起来没有生效。请关闭你不想要的那个。设计为一起使用的模组可能会有意共享部位。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto 每個部位只使用一個模組，因此另一個可能看起來沒有作用。請關閉你不想要的那個。設計為一起使用的模組可能會刻意共用部位。"
+          }
+        }
+      }
+    },
+    "3DMigoto Warnings from the Last Game" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto-Warnungen aus dem letzten Spiel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advertencias de 3DMigoto de la última partida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avertissements 3DMigoto de la dernière partie"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peringatan 3DMigoto dari Permainan Terakhir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回のゲームの3DMigoto警告"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 게임의 3DMigoto 경고"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos do 3DMigoto do Último Jogo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предупреждения 3DMigoto из последней игры"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำเตือน 3DMigoto จากการเล่นครั้งล่าสุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередження 3DMigoto з останньої гри"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảnh báo 3DMigoto từ lần chơi gần nhất"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次游戏的 3DMigoto 警告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次遊戲的 3DMigoto 警告"
+          }
+        }
+      }
+    },
+    "3DMigoto Warnings from the Last Game (%@)" : {
+      "comment" : "Section header; the argument is a date and time",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto-Warnungen aus dem letzten Spiel (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advertencias de 3DMigoto de la última partida (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avertissements 3DMigoto de la dernière partie (%@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peringatan 3DMigoto dari Permainan Terakhir (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回のゲームの3DMigoto警告（%@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 게임의 3DMigoto 경고(%@)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos do 3DMigoto do Último Jogo (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предупреждения 3DMigoto из последней игры (%@)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำเตือน 3DMigoto จากการเล่นครั้งล่าสุด (%@)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередження 3DMigoto з останньої гри (%@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảnh báo 3DMigoto từ lần chơi gần nhất (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次游戏的 3DMigoto 警告（%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次遊戲的 3DMigoto 警告（%@）"
           }
         }
       }
@@ -7851,6 +8264,88 @@
         }
       }
     },
+    "Check Mods…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods prüfen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobar mods…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier les mods…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa Mod…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODをチェック…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 검사…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificar Mods…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить моды…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบม็อด…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірити моди…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra mod…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查模组…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查模組…"
+          }
+        }
+      }
+    },
     "Check Now" : {
       "localizations" : {
         "de" : {
@@ -8175,6 +8670,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢查已安裝的相依項目並尋找更新"
+          }
+        }
+      }
+    },
+    "Checked %lld enabled mods. Nothing here stops the game from starting; it explains what may look wrong in game." : {
+      "comment" : "Mod check summary; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld aktivierte Mods geprüft. Nichts hiervon verhindert den Spielstart; es erklärt, was im Spiel falsch aussehen könnte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se comprobaron %lld mods activados. Nada de esto impide que el juego se inicie; explica lo que puede verse mal en el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mods activés vérifiés. Rien de tout cela n’empêche le jeu de démarrer ; cela explique ce qui peut sembler incorrect en jeu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mod aktif telah diperiksa. Tidak ada yang di sini menghalangi game untuk dimulai; ini menjelaskan apa yang mungkin terlihat salah di dalam game."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効な%lld個のMODをチェックしました。ここに表示される内容でゲームの起動が妨げられることはありません。ゲーム内で何がおかしく見えるかを説明します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성화된 모드 %lld개를 검사했습니다. 여기 나온 내용 때문에 게임이 시작되지 않는 것은 아니며, 게임에서 잘못 보일 수 있는 부분을 설명합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mods ativados verificados. Nada aqui impede o jogo de iniciar; explica o que pode parecer errado no jogo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверено включённых модов: %lld. Ничто из этого не мешает запуску игры; здесь объясняется, что может выглядеть неправильно в игре."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบม็อดที่เปิดใช้แล้ว %lld รายการ สิ่งเหล่านี้ไม่ได้ทำให้เกมเปิดไม่ได้ แต่ช่วยอธิบายสิ่งที่อาจดูผิดปกติในเกม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірено увімкнених модів: %lld. Ніщо з цього не заважає запуску гри; тут пояснено, що може виглядати неправильно в грі."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã kiểm tra %lld mod đang bật. Không mục nào ở đây ngăn game khởi động; đây là giải thích cho những gì có thể trông sai trong game."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已检查 %lld 个已启用的模组。这里的内容不会阻止游戏启动，只是说明游戏中可能看起来不对的地方。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已檢查 %lld 個已啟用的模組。這裡的內容不會阻止遊戲啟動，只是說明遊戲中可能看起來不對的地方。"
           }
         }
       }
@@ -9903,6 +10481,88 @@
         }
       }
     },
+    "Clear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leeren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaciar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vider"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        }
+      }
+    },
     "Clear Shader Cache" : {
       "localizations" : {
         "de" : {
@@ -10884,6 +11544,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang sao chép trò chơi…"
+          }
+        }
+      }
+    },
+    "Couldn't be read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht lesbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Illisible"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat dibaca"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取れませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽을 수 없음"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านไม่ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося прочитати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không đọc được"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取"
           }
         }
       }
@@ -14427,6 +15169,88 @@
         }
       }
     },
+    "Empty in the mod as shipped" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Mod leer ausgeliefert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vacío en el mod tal como se publicó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vide dans le mod tel que publié"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosong dalam mod sejak dirilis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配布時点でMOD内が空"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배포된 모드에서 비어 있음"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vazio no mod como foi publicado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пусто в моде в исходном виде"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ว่างเปล่าตั้งแต่ม็อดเผยแพร่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порожнє в моді від автора"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trống ngay trong bản mod phát hành"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模组发布时即为空"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模組發布時即為空"
+          }
+        }
+      }
+    },
     "Enable %@" : {
       "comment" : "Mod toggle; the argument is the mod's name",
       "localizations" : {
@@ -16069,6 +16893,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "附加功能"
+          }
+        }
+      }
+    },
+    "Find missing files, empty buffers, mods that replace the same parts, and the warnings from the last game" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlende Dateien, leere Puffer, Mods, die dieselben Teile ersetzen, und die Warnungen aus dem letzten Spiel finden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca archivos que faltan, búferes vacíos, mods que sustituyen las mismas partes y las advertencias de la última partida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouver les fichiers manquants, les tampons vides, les mods qui remplacent les mêmes éléments et les avertissements de la dernière partie"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temukan file yang hilang, buffer kosong, mod yang mengganti bagian yang sama, dan peringatan dari permainan terakhir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不足しているファイル、空のバッファ、同じパーツを置き換えるMOD、前回のゲームの警告を確認します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누락된 파일, 빈 버퍼, 같은 부분을 교체하는 모드, 지난 게임의 경고를 찾습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontra arquivos ausentes, buffers vazios, mods que substituem as mesmas partes e os avisos do último jogo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найти отсутствующие файлы, пустые буферы, моды, заменяющие одни и те же части, и предупреждения последней игры"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาไฟล์ที่หายไป บัฟเฟอร์ว่าง ม็อดที่แทนที่ส่วนเดียวกัน และคำเตือนจากการเล่นครั้งล่าสุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знайти відсутні файли, порожні буфери, моди, що замінюють ті самі частини, і попередження з останньої гри"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm tệp bị thiếu, bộ đệm trống, các mod thay thế cùng một phần và cảnh báo từ lần chơi gần nhất"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找缺失的文件、空缓冲区、替换相同部位的模组，以及上次游戏的警告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尋找缺少的檔案、空緩衝區、取代相同部位的模組，以及上次遊戲的警告"
           }
         }
       }
@@ -19198,6 +20104,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏此提示。之後仍可在此卡片上更新。"
+          }
+        }
+      }
+    },
+    "Hides 3DMigoto's orange messages and their beep in game, like Mute Warnings in the XXMI Launcher. They're still saved to the log and shown in Check Mods." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet die orangefarbenen Meldungen von 3DMigoto und ihren Signalton im Spiel aus, wie „Mute Warnings“ im XXMI Launcher. Sie werden weiterhin protokolliert und unter „Mods prüfen“ angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oculta los mensajes naranjas de 3DMigoto y su pitido en el juego, como Mute Warnings en el XXMI Launcher. Se siguen guardando en el registro y se muestran en Comprobar mods."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masque les messages orange de 3DMigoto et leur bip en jeu, comme Mute Warnings dans le XXMI Launcher. Ils restent enregistrés dans le journal et affichés dans Vérifier les mods."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyembunyikan pesan oranye 3DMigoto dan bunyi bipnya di dalam game, seperti Mute Warnings di XXMI Launcher. Pesan tetap disimpan ke log dan ditampilkan di Periksa Mod."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲーム内の3DMigotoのオレンジ色のメッセージと警告音を非表示にします（XXMI LauncherのMute Warningsと同様）。ログには引き続き保存され、「MODをチェック」に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임에서 3DMigoto의 주황색 메시지와 경고음을 숨깁니다(XXMI Launcher의 Mute Warnings와 같음). 로그에는 계속 저장되고 모드 검사에 표시됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oculta as mensagens laranja do 3DMigoto e o bipe no jogo, como Mute Warnings no XXMI Launcher. Elas continuam salvas no registro e aparecem em Verificar Mods."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывает оранжевые сообщения 3DMigoto и их звуковой сигнал в игре, как Mute Warnings в XXMI Launcher. Они по-прежнему пишутся в журнал и показываются в «Проверить моды»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนข้อความสีส้มของ 3DMigoto และเสียงบี๊บในเกม เหมือน Mute Warnings ใน XXMI Launcher ข้อความยังคงบันทึกลงในบันทึกและแสดงใน ตรวจสอบม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приховує помаранчеві повідомлення 3DMigoto та їхній звуковий сигнал у грі, як Mute Warnings в XXMI Launcher. Вони й далі записуються в журнал і показуються в «Перевірити моди»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn các thông báo màu cam của 3DMigoto và tiếng bíp trong game, giống Mute Warnings trong XXMI Launcher. Chúng vẫn được lưu vào nhật ký và hiển thị trong Kiểm tra mod."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏游戏中 3DMigoto 的橙色消息及提示音，与 XXMI Launcher 中的 Mute Warnings 相同。它们仍会写入日志，并显示在“检查模组”中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏遊戲中 3DMigoto 的橘色訊息及提示音，與 XXMI Launcher 中的 Mute Warnings 相同。它們仍會寫入日誌，並顯示在「檢查模組」中。"
           }
         }
       }
@@ -24482,6 +25470,170 @@
         }
       }
     },
+    "Launch sessions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startsitzungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiones de inicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions de lancement"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi peluncuran"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動セッション"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 세션"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessões de início"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеансы запуска"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันการเปิดเกม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеанси запуску"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên khởi chạy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟動工作階段"
+          }
+        }
+      }
+    },
+    "Launch sessions are removed after each game. While a game runs, its session shares space with your library, so it may be counted twice here. The 3DMigoto log is the one from the last game launched with mods; saved settings are the files MacGacha keeps your mod toggles in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startsitzungen werden nach jedem Spiel entfernt. Während ein Spiel läuft, teilt sich seine Sitzung den Speicher mit deiner Bibliothek und wird hier daher eventuell doppelt gezählt. Das 3DMigoto-Protokoll stammt aus dem letzten mit Mods gestarteten Spiel; gespeicherte Einstellungen sind die Dateien, in denen MacGacha deine Mod-Schalter aufbewahrt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sesiones de inicio se eliminan después de cada partida. Mientras un juego se ejecuta, su sesión comparte espacio con tu biblioteca, por lo que puede contarse dos veces aquí. El registro de 3DMigoto es el de la última partida iniciada con mods; los ajustes guardados son los archivos donde MacGacha guarda los interruptores de tus mods."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sessions de lancement sont supprimées après chaque partie. Pendant qu’un jeu tourne, sa session partage l’espace avec votre bibliothèque et peut donc être comptée deux fois ici. Le journal 3DMigoto est celui de la dernière partie lancée avec des mods ; les réglages enregistrés sont les fichiers où MacGacha conserve les options de vos mods."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi peluncuran dihapus setelah setiap permainan. Selama game berjalan, sesinya berbagi ruang dengan pustaka Anda, sehingga mungkin terhitung dua kali di sini. Log 3DMigoto adalah log dari permainan terakhir yang diluncurkan dengan mod; pengaturan tersimpan adalah file tempat MacGacha menyimpan sakelar mod Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動セッションはゲームごとに削除されます。ゲームの実行中はセッションがライブラリと容量を共有するため、ここでは二重に数えられることがあります。3DMigotoのログはMODを有効にして起動した前回のゲームのものです。保存済みの設定は、MacGachaがMODの切り替えを保存しているファイルです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 세션은 게임이 끝날 때마다 삭제됩니다. 게임이 실행 중일 때는 세션이 라이브러리와 공간을 공유하므로 여기서 두 번 계산될 수 있습니다. 3DMigoto 로그는 모드를 켜고 실행한 마지막 게임의 로그이며, 저장된 설정은 MacGacha가 모드 토글을 보관하는 파일입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sessões de início são removidas após cada jogo. Enquanto um jogo está em execução, a sessão dele compartilha espaço com sua biblioteca, então pode ser contada duas vezes aqui. O registro do 3DMigoto é o do último jogo iniciado com mods; os ajustes salvos são os arquivos em que o MacGacha guarda as opções dos seus mods."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеансы запуска удаляются после каждой игры. Пока игра запущена, её сеанс делит место с вашей библиотекой, поэтому здесь он может учитываться дважды. Журнал 3DMigoto — из последней игры, запущенной с модами; сохранённые настройки — это файлы, в которых MacGacha хранит переключатели ваших модов."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันการเปิดเกมจะถูกลบหลังเล่นแต่ละครั้ง ขณะเกมทำงาน เซสชันจะใช้พื้นที่ร่วมกับคลังของคุณ จึงอาจถูกนับซ้ำที่นี่ บันทึก 3DMigoto มาจากเกมล่าสุดที่เปิดพร้อมม็อด ส่วนการตั้งค่าที่บันทึกไว้คือไฟล์ที่ MacGacha ใช้เก็บสวิตช์ม็อดของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеанси запуску видаляються після кожної гри. Поки гра працює, її сеанс ділить місце з вашою бібліотекою, тож тут він може враховуватися двічі. Журнал 3DMigoto — з останньої гри, запущеної з модами; збережені налаштування — це файли, у яких MacGacha зберігає перемикачі ваших модів."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các phiên khởi chạy được xóa sau mỗi lần chơi. Khi game đang chạy, phiên của nó dùng chung dung lượng với thư viện của bạn nên có thể bị tính hai lần ở đây. Nhật ký 3DMigoto là của lần chơi gần nhất có bật mod; cài đặt đã lưu là các tệp MacGacha dùng để lưu các công tắc mod của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动会话会在每次游戏结束后删除。游戏运行时，其会话与你的模组库共享空间，因此这里可能会被重复计算。3DMigoto 日志来自上一次带模组启动的游戏；已保存的设置是 MacGacha 用来保存模组开关的文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟動工作階段會在每次遊戲結束後刪除。遊戲執行時，其工作階段與你的模組資料庫共用空間，因此這裡可能會重複計算。3DMigoto 日誌來自上一次帶模組啟動的遊戲；已儲存的設定是 MacGacha 用來保存模組開關的檔案。"
+          }
+        }
+      }
+    },
     "Less than a minute left" : {
       "comment" : "Estimated time remaining under one minute",
       "localizations" : {
@@ -27605,6 +28757,170 @@
         }
       }
     },
+    "Missing files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlende Dateien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos que faltan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers manquants"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File yang hilang"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不足しているファイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누락된 파일"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos ausentes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отсутствующие файлы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์ที่หายไป"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відсутні файли"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp bị thiếu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺失的文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少的檔案"
+          }
+        }
+      }
+    },
+    "Mod Check" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod-Prüfung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobación de mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification des mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan Mod"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODチェック"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 검사"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificação de Mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка модов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตรวจสอบม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірка модів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模组检查"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模組檢查"
+          }
+        }
+      }
+    },
     "Mod injection applies to the next launch, not a running game" : {
       "localizations" : {
         "de" : {
@@ -27933,6 +29249,88 @@
         }
       }
     },
+    "Mods library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod-Bibliothek"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca de mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliothèque de mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pustaka mod"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODライブラリ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 라이브러리"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca de mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Библиотека модов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลังม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бібліотека модів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư viện mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模组库"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模組資料庫"
+          }
+        }
+      }
+    },
     "Mods that patch game shaders load faster after the first launch. Turning this off deletes the cache." : {
       "localizations" : {
         "de" : {
@@ -28011,6 +29409,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修改遊戲著色器的模組在首次啟動後載入更快。關閉此選項會刪除快取。"
+          }
+        }
+      }
+    },
+    "Mods That Replace the Same Parts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods, die dieselben Teile ersetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods que sustituyen las mismas partes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods qui remplacent les mêmes éléments"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod yang Mengganti Bagian yang Sama"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じパーツを置き換えるMOD"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 부분을 교체하는 모드"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods que Substituem as Mesmas Partes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моды, заменяющие одни и те же части"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดที่แทนที่ส่วนเดียวกัน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моди, що замінюють ті самі частини"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mod thay thế cùng một phần"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换相同部位的模组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代相同部位的模組"
           }
         }
       }
@@ -29165,6 +30645,88 @@
         }
       }
     },
+    "Mute on-screen warnings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirmwarnungen stummschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar advertencias en pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les avertissements à l’écran"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisukan peringatan di layar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面上の警告をミュート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 경고 숨기기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar avisos na tela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть предупреждения на экране"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดคำเตือนบนหน้าจอ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приховати попередження на екрані"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt cảnh báo trên màn hình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音屏幕警告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靜音畫面警告"
+          }
+        }
+      }
+    },
     "Name (A–Z)" : {
       "localizations" : {
         "de" : {
@@ -29407,6 +30969,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所需磁碟空間"
+          }
+        }
+      }
+    },
+    "No 3DMigoto log yet. It's saved when a game launched with mods closes, unless Log detail is Off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein 3DMigoto-Protokoll. Es wird gespeichert, wenn ein mit Mods gestartetes Spiel beendet wird, außer die Protokolldetails sind aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay registro de 3DMigoto. Se guarda al cerrar un juego iniciado con mods, salvo que el detalle del registro esté desactivado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore de journal 3DMigoto. Il est enregistré à la fermeture d’un jeu lancé avec des mods, sauf si le niveau de détail du journal est désactivé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada log 3DMigoto. Log disimpan saat game yang diluncurkan dengan mod ditutup, kecuali Detail log dinonaktifkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigotoのログはまだありません。MODを有効にして起動したゲームを閉じたときに保存されます（ログの詳細度がオフの場合を除く）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 3DMigoto 로그가 없습니다. 로그 상세 수준이 꺼져 있지 않으면 모드를 켜고 실행한 게임을 닫을 때 저장됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há registro do 3DMigoto. Ele é salvo quando um jogo iniciado com mods é fechado, a menos que o detalhe do registro esteja desativado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Журнала 3DMigoto пока нет. Он сохраняется при закрытии игры, запущенной с модами, если подробность журнала не выключена."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีบันทึก 3DMigoto ระบบจะบันทึกเมื่อปิดเกมที่เปิดพร้อมม็อด เว้นแต่รายละเอียดบันทึกถูกปิดไว้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Журналу 3DMigoto ще немає. Він зберігається, коли закривається гра, запущена з модами, якщо деталізацію журналу не вимкнено."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có nhật ký 3DMigoto. Nhật ký được lưu khi đóng game đã khởi chạy có mod, trừ khi Mức chi tiết nhật ký là Tắt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有 3DMigoto 日志。带模组启动的游戏关闭时会保存日志，除非日志详细程度设为关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有 3DMigoto 日誌。帶模組啟動的遊戲關閉時會儲存日誌，除非日誌詳細程度設為關閉。"
           }
         }
       }
@@ -30063,6 +31707,252 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有符合搜尋的模組。"
+          }
+        }
+      }
+    },
+    "No problems found in %lld enabled mods." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Probleme in %lld aktivierten Mods gefunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron problemas en %lld mods activados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun problème trouvé dans %lld mods activés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada masalah di %lld mod yang aktif."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効な%lld個のMODに問題は見つかりませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성화된 모드 %lld개에서 문제를 찾지 못했습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum problema encontrado em %lld mods ativados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проблем не найдено во включённых модах: %lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบปัญหาในม็อดที่เปิดใช้ %lld รายการ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проблем не знайдено в увімкнених модах: %lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy sự cố trong %lld mod đang bật."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %lld 个已启用的模组中未发现问题。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %lld 個已啟用的模組中未發現問題。"
+          }
+        }
+      }
+    },
+    "No recent warnings or errors." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine aktuellen Warnungen oder Fehler."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay advertencias ni errores recientes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun avertissement ni erreur récent."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada peringatan atau kesalahan terbaru."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の警告やエラーはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 경고나 오류가 없습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum aviso ou erro recente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавних предупреждений и ошибок нет."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีคำเตือนหรือข้อผิดพลาดล่าสุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нещодавніх попереджень і помилок немає."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có cảnh báo hoặc lỗi gần đây."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近没有警告或错误。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近沒有警告或錯誤。"
+          }
+        }
+      }
+    },
+    "No warnings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Warnungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin advertencias."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun avertissement."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada peringatan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告はありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "경고가 없습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum aviso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предупреждений нет."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีคำเตือน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попереджень немає."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có cảnh báo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有警告。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有警告。"
           }
         }
       }
@@ -31299,6 +33189,170 @@
         }
       }
     },
+    "Only the first lines are shown. Open the log to see all of it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die ersten Zeilen werden angezeigt. Öffne das Protokoll, um alles zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se muestran las primeras líneas. Abre el registro para verlo completo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seules les premières lignes sont affichées. Ouvrez le journal pour tout voir."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya baris pertama yang ditampilkan. Buka log untuk melihat semuanya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初の行だけを表示しています。すべて見るにはログを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처음 몇 줄만 표시됩니다. 전체를 보려면 로그를 여세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente as primeiras linhas são mostradas. Abra o registro para ver tudo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показаны только первые строки. Откройте журнал, чтобы увидеть всё."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงเฉพาะบรรทัดแรก ๆ เปิดบันทึกเพื่อดูทั้งหมด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано лише перші рядки. Відкрийте журнал, щоб побачити все."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ hiện những dòng đầu. Mở nhật ký để xem toàn bộ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示前面的行。打开日志可查看全部内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅顯示前面的行。打開日誌可查看全部內容。"
+          }
+        }
+      }
+    },
+    "Open 3DMigoto Log" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto-Protokoll öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir registro de 3DMigoto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le journal 3DMigoto"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Log 3DMigoto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigotoのログを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto 로그 열기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Registro do 3DMigoto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть журнал 3DMigoto"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดบันทึก 3DMigoto"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити журнал 3DMigoto"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở nhật ký 3DMigoto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 3DMigoto 日志"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 3DMigoto 日誌"
+          }
+        }
+      }
+    },
     "Open Log" : {
       "localizations" : {
         "de" : {
@@ -31459,6 +33513,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟截圖"
+          }
+        }
+      }
+    },
+    "Open Session Log" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzungsprotokoll öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir registro de sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le journal de session"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Log Sesi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションログを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 로그 열기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Registro da Sessão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть журнал сеанса"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดบันทึกเซสชัน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити журнал сеансу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở nhật ký phiên"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开会话日志"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開工作階段日誌"
           }
         }
       }
@@ -31952,6 +34088,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選項"
+          }
+        }
+      }
+    },
+    "Other lines (%lld)" : {
+      "comment" : "Expandable list of other log lines; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Zeilen (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otras líneas (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres lignes (%lld)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baris lain (%lld)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他の行（%lld）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기타 줄(%lld)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outras linhas (%lld)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другие строки (%lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัดอื่น (%lld)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інші рядки (%lld)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các dòng khác (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他行（%lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他行（%lld）"
           }
         }
       }
@@ -35084,6 +37303,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MacGacha 的近期事件。寫入前會移除權杖和帳號資訊。"
+          }
+        }
+      }
+    },
+    "Recent warnings and errors from MacGacha itself, newest first. The full list is in Diagnostics." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Warnungen und Fehler von MacGacha selbst, neueste zuerst. Die vollständige Liste findest du unter „Diagnose“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advertencias y errores recientes del propio MacGacha, primero los más recientes. La lista completa está en Diagnóstico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avertissements et erreurs récents de MacGacha lui-même, les plus récents en premier. La liste complète se trouve dans Diagnostic."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peringatan dan kesalahan terbaru dari MacGacha sendiri, yang terbaru lebih dulu. Daftar lengkapnya ada di Diagnostik."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha自体の最近の警告とエラーです（新しい順）。すべての一覧は「診断」にあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha 자체의 최근 경고와 오류입니다(최신순). 전체 목록은 진단에 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos e erros recentes do próprio MacGacha, mais recentes primeiro. A lista completa está em Diagnóstico."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавние предупреждения и ошибки самого MacGacha, сначала новые. Полный список — в разделе «Диагностика»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำเตือนและข้อผิดพลาดล่าสุดจาก MacGacha เอง เรียงจากใหม่ไปเก่า รายการทั้งหมดอยู่ใน การวินิจฉัย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нещодавні попередження й помилки самого MacGacha, спершу нові. Повний список — у розділі «Діагностика»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảnh báo và lỗi gần đây của chính MacGacha, mới nhất trước. Danh sách đầy đủ có trong Chẩn đoán."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha 自身最近的警告和错误，最新的在前。完整列表见“诊断”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha 本身最近的警告和錯誤，最新的在前。完整列表見「診斷」。"
           }
         }
       }
@@ -40191,6 +42492,88 @@
         }
       }
     },
+    "Shader cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shader-Cache"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caché de shaders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache des shaders"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache shader"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シェーダキャッシュ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셰이더 캐시"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache de shaders"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кэш шейдеров"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แคชเชเดอร์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кеш шейдерів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ nhớ đệm shader"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着色器缓存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "著色器快取"
+          }
+        }
+      }
+    },
     "Shared" : {
       "localizations" : {
         "de" : {
@@ -40520,6 +42903,170 @@
         }
       }
     },
+    "Show Logs Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protokollordner zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar carpeta de registros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le dossier des journaux"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan Folder Log"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログフォルダを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 폴더 보기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar Pasta de Registros"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать папку журналов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงโฟลเดอร์บันทึก"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати папку журналів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện thư mục nhật ký"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示日志文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示日誌資料夾"
+          }
+        }
+      }
+    },
+    "Show MacGacha's Logs folder in Finder: session logs and 3DMigoto logs from games launched with mods" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Protokollordner von MacGacha im Finder zeigen: Sitzungsprotokolle und 3DMigoto-Protokolle aus mit Mods gestarteten Spielen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la carpeta de registros de MacGacha en el Finder: registros de sesión y registros de 3DMigoto de juegos iniciados con mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le dossier des journaux de MacGacha dans le Finder : journaux de session et journaux 3DMigoto des jeux lancés avec des mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan folder Log MacGacha di Finder: log sesi dan log 3DMigoto dari game yang diluncurkan dengan mod"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGachaのログフォルダをFinderで表示します：セッションログと、MODを有効にして起動したゲームの3DMigotoログ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder에서 MacGacha의 로그 폴더를 표시합니다: 세션 로그와 모드를 켜고 실행한 게임의 3DMigoto 로그"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra a pasta de registros do MacGacha no Finder: registros de sessão e registros do 3DMigoto de jogos iniciados com mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать папку журналов MacGacha в Finder: журналы сеансов и журналы 3DMigoto из игр, запущенных с модами"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงโฟลเดอร์บันทึกของ MacGacha ใน Finder: บันทึกเซสชันและบันทึก 3DMigoto จากเกมที่เปิดพร้อมม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати папку журналів MacGacha у Finder: журнали сеансів і журнали 3DMigoto з ігор, запущених із модами"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện thư mục nhật ký của MacGacha trong Finder: nhật ký phiên và nhật ký 3DMigoto từ các game khởi chạy có mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示 MacGacha 的日志文件夹：会话日志以及带模组启动的游戏的 3DMigoto 日志"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Finder 中顯示 MacGacha 的日誌資料夾：工作階段日誌以及帶模組啟動的遊戲的 3DMigoto 日誌"
+          }
+        }
+      }
+    },
     "Show Mods Folder" : {
       "localizations" : {
         "de" : {
@@ -40844,6 +43391,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Finder 中顯示"
+          }
+        }
+      }
+    },
+    "Show Saved Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Einstellungen zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar ajustes guardados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les réglages enregistrés"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan Pengaturan Tersimpan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存済みの設定を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 설정 보기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar Ajustes Salvos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать сохранённые настройки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงการตั้งค่าที่บันทึกไว้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати збережені налаштування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện cài đặt đã lưu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示已保存的设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示已儲存的設定"
           }
         }
       }
@@ -42741,6 +45370,88 @@
         }
       }
     },
+    "Storage, Logs and Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicher, Protokolle und Einstellungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenamiento, registros y ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage, journaux et réglages"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyimpanan, Log, dan Pengaturan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージ、ログ、設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 공간, 로그 및 설정"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Armazenamento, Registros e Ajustes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранилище, журналы и настройки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่จัดเก็บ บันทึก และการตั้งค่า"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сховище, журнали й налаштування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dung lượng, nhật ký và cài đặt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储、日志和设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存空間、日誌與設定"
+          }
+        }
+      }
+    },
     "Surround sound" : {
       "localizations" : {
         "de" : {
@@ -43727,6 +46438,88 @@
         }
       }
     },
+    "That folder doesn't exist yet. It's created the first time it's needed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ordner existiert noch nicht. Er wird erstellt, sobald er zum ersten Mal gebraucht wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa carpeta aún no existe. Se crea la primera vez que se necesita."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier n’existe pas encore. Il est créé la première fois qu’il est nécessaire."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder itu belum ada. Folder akan dibuat saat pertama kali dibutuhkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォルダはまだありません。初めて必要になったときに作成されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 해당 폴더가 없습니다. 처음 필요할 때 만들어집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essa pasta ainda não existe. Ela é criada na primeira vez em que for necessária."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта папка ещё не существует. Она будет создана, когда понадобится впервые."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีโฟลเดอร์นี้ ระบบจะสร้างขึ้นเมื่อจำเป็นต้องใช้ครั้งแรก"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цієї папки ще немає. Її буде створено, коли вона знадобиться вперше."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư mục đó chưa tồn tại. Thư mục sẽ được tạo vào lần đầu cần dùng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件夹尚不存在，会在首次需要时创建。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該資料夾尚不存在，會在首次需要時建立。"
+          }
+        }
+      }
+    },
     "The display can sleep. Closing the lid still puts this Mac to sleep." : {
       "localizations" : {
         "de" : {
@@ -43887,6 +46680,170 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "千星奇域的編輯器。在編輯或試玩關卡時由遊戲開啟。"
+          }
+        }
+      }
+    },
+    "The mod names these files, but they aren't in its folder. A part that needs one may be missing in game; index buffers are hidden instead of drawn broken." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mod nennt diese Dateien, aber sie sind nicht in seinem Ordner. Ein Teil, der eine davon braucht, fehlt im Spiel möglicherweise; Indexpuffer werden ausgeblendet statt fehlerhaft gezeichnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mod nombra estos archivos, pero no están en su carpeta. Una parte que necesite alguno puede faltar en el juego; los búferes de índices se ocultan en lugar de dibujarse rotos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mod cite ces fichiers, mais ils ne sont pas dans son dossier. Un élément qui en a besoin peut manquer en jeu ; les tampons d’index sont masqués au lieu d’être dessinés de travers."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod menyebut file-file ini, tetapi file tersebut tidak ada di foldernya. Bagian yang membutuhkannya mungkin tidak muncul di game; buffer indeks disembunyikan alih-alih digambar rusak."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODはこれらのファイルを参照していますが、フォルダ内にありません。それを必要とするパーツはゲーム内で表示されない場合があります。インデックスバッファは崩れて描画される代わりに非表示になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드가 이 파일들을 참조하지만 폴더에 없습니다. 이 파일이 필요한 부분은 게임에서 보이지 않을 수 있으며, 인덱스 버퍼는 깨져서 그려지는 대신 숨겨집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O mod cita estes arquivos, mas eles não estão na pasta dele. Uma parte que precise de um deles pode faltar no jogo; buffers de índice são ocultados em vez de desenhados quebrados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мод ссылается на эти файлы, но их нет в его папке. Часть, которой они нужны, может отсутствовать в игре; индексные буферы скрываются, а не рисуются с ошибками."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดอ้างถึงไฟล์เหล่านี้ แต่ไม่มีอยู่ในโฟลเดอร์ ส่วนที่ต้องใช้ไฟล์อาจหายไปในเกม บัฟเฟอร์ดัชนีจะถูกซ่อนแทนการวาดแบบผิดเพี้ยน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мод посилається на ці файли, але їх немає в його папці. Частина, якій вони потрібні, може бути відсутня в грі; індексні буфери приховуються, а не малюються з помилками."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod có nhắc đến các tệp này nhưng chúng không có trong thư mục của mod. Phần cần đến chúng có thể bị thiếu trong game; bộ đệm chỉ mục sẽ bị ẩn thay vì vẽ sai."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模组引用了这些文件，但它们不在模组文件夹中。需要它们的部位在游戏中可能会缺失；索引缓冲区会被隐藏，而不是错误地绘制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模組引用了這些檔案，但它們不在模組資料夾中。需要它們的部位在遊戲中可能會缺少；索引緩衝區會被隱藏，而不是錯誤地繪製。"
+          }
+        }
+      }
+    },
+    "The mod uses something from another mod or helper that isn't loaded, often a credits or toggle-help add-on. Usually harmless; install the helper from the mod's download page to fix it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mod nutzt etwas aus einem anderen Mod oder Hilfsmod, der nicht geladen ist, oft ein Credits- oder Schalterhilfe-Add-on. Meist harmlos; installiere den Hilfsmod von der Downloadseite des Mods, um es zu beheben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mod usa algo de otro mod o complemento que no está cargado, a menudo uno de créditos o de ayuda de interruptores. Suele ser inofensivo; instala el complemento desde la página de descarga del mod para arreglarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mod utilise un élément d’un autre mod ou d’un module d’aide non chargé, souvent un module de crédits ou d’aide aux options. Généralement sans danger ; installez ce module depuis la page de téléchargement du mod pour corriger cela."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod memakai sesuatu dari mod lain atau helper yang tidak dimuat, sering kali add-on kredit atau bantuan sakelar. Biasanya tidak berbahaya; pasang helper dari halaman unduhan mod untuk memperbaikinya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODが、読み込まれていない別のMODや補助MOD（クレジット表示や切り替えヘルプなど）の要素を使っています。通常は問題ありません。直すには、MODのダウンロードページから補助MODを入れてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드가 로드되지 않은 다른 모드나 도우미(대개 크레딧 또는 토글 도움말 애드온)의 항목을 사용합니다. 대개 무해하며, 고치려면 모드 다운로드 페이지에서 도우미를 설치하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O mod usa algo de outro mod ou auxiliar que não está carregado, muitas vezes um complemento de créditos ou de ajuda de opções. Geralmente inofensivo; instale o auxiliar pela página de download do mod para corrigir."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мод использует что-то из другого мода или вспомогательного мода, который не загружен, часто дополнение с титрами или подсказками переключателей. Обычно безвредно; чтобы исправить, установите вспомогательный мод со страницы загрузки мода."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดใช้บางอย่างจากม็อดอื่นหรือตัวช่วยที่ไม่ได้โหลด ซึ่งมักเป็นส่วนเสริมเครดิตหรือคำแนะนำสวิตช์ โดยทั่วไปไม่เป็นอันตราย หากต้องการแก้ ให้ติดตั้งตัวช่วยจากหน้าดาวน์โหลดของม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мод використовує щось з іншого мода чи допоміжного мода, який не завантажено, часто доповнення з титрами або підказками перемикачів. Зазвичай нешкідливо; щоб виправити, установіть допоміжний мод зі сторінки завантаження мода."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod dùng một thứ từ mod khác hoặc phần hỗ trợ chưa được tải, thường là tiện ích hiển thị tác giả hoặc hướng dẫn công tắc. Thường vô hại; hãy cài phần hỗ trợ từ trang tải mod để khắc phục."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该模组使用了另一个未加载的模组或辅助组件中的内容，通常是致谢或开关提示类的附加组件。一般无害；如需修复，请从模组的下载页面安装该辅助组件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該模組使用了另一個未載入的模組或輔助元件中的內容，通常是致謝或開關提示類的附加元件。一般無害；如需修正，請從模組的下載頁面安裝該輔助元件。"
           }
         }
       }
@@ -46683,6 +49640,170 @@
         }
       }
     },
+    "There's no 3DMigoto log yet. It's saved when a game launched with mods closes, unless Log detail is Off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch kein 3DMigoto-Protokoll. Es wird gespeichert, wenn ein mit Mods gestartetes Spiel beendet wird, außer die Protokolldetails sind aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay registro de 3DMigoto. Se guarda al cerrar un juego iniciado con mods, salvo que el detalle del registro esté desactivado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas encore de journal 3DMigoto. Il est enregistré à la fermeture d’un jeu lancé avec des mods, sauf si le niveau de détail du journal est désactivé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada log 3DMigoto. Log disimpan saat game yang diluncurkan dengan mod ditutup, kecuali Detail log dinonaktifkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigotoのログはまだありません。MODを有効にして起動したゲームを閉じたときに保存されます（ログの詳細度がオフの場合を除く）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 3DMigoto 로그가 없습니다. 로그 상세 수준이 꺼져 있지 않으면 모드를 켜고 실행한 게임을 닫을 때 저장됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há registro do 3DMigoto. Ele é salvo quando um jogo iniciado com mods é fechado, a menos que o detalhe do registro esteja desativado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Журнала 3DMigoto пока нет. Он сохраняется при закрытии игры, запущенной с модами, если подробность журнала не выключена."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีบันทึก 3DMigoto ระบบจะบันทึกเมื่อปิดเกมที่เปิดพร้อมม็อด เว้นแต่รายละเอียดบันทึกถูกปิดไว้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Журналу 3DMigoto ще немає. Він зберігається, коли закривається гра, запущена з модами, якщо деталізацію журналу не вимкнено."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có nhật ký 3DMigoto. Nhật ký được lưu khi đóng game đã khởi chạy có mod, trừ khi Mức chi tiết nhật ký là Tắt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有 3DMigoto 日志。带模组启动的游戏关闭时会保存日志，除非日志详细程度设为关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有 3DMigoto 日誌。帶模組啟動的遊戲關閉時會儲存日誌，除非日誌詳細程度設為關閉。"
+          }
+        }
+      }
+    },
+    "There's no game session log yet. Session logs are kept when Save session logs is on in Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch kein Sitzungsprotokoll. Sitzungsprotokolle werden behalten, wenn in den Einstellungen „Sitzungsprotokolle speichern“ aktiviert ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay registro de sesión. Los registros de sesión se conservan si Guardar registros de sesión está activado en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas encore de journal de session. Les journaux de session sont conservés si Enregistrer les journaux de session est activé dans les Réglages."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada log sesi game. Log sesi disimpan jika Simpan log sesi aktif di Pengaturan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲームのセッションログはまだありません。設定で「セッションログを保存」がオンのときに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 게임 세션 로그가 없습니다. 설정에서 세션 로그 저장이 켜져 있으면 세션 로그가 보관됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há registro de sessão do jogo. Os registros de sessão são mantidos quando Salvar registros de sessão está ativado nos Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Журнала игрового сеанса пока нет. Журналы сеансов сохраняются, если в настройках включено «Сохранять журналы сеансов»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีบันทึกเซสชันของเกม บันทึกเซสชันจะถูกเก็บไว้เมื่อเปิด บันทึกบันทึกเซสชัน ในการตั้งค่า"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Журналу ігрового сеансу ще немає. Журнали сеансів зберігаються, якщо в налаштуваннях увімкнено «Зберігати журнали сеансів»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có nhật ký phiên chơi. Nhật ký phiên được giữ lại khi bật Lưu nhật ký phiên trong Cài đặt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有游戏会话日志。在设置中打开“保存会话日志”后会保留会话日志。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有遊戲工作階段日誌。在設定中開啟「儲存工作階段日誌」後會保留工作階段日誌。"
+          }
+        }
+      }
+    },
     "Thermal state" : {
       "comment" : "Metal HUD element",
       "localizations" : {
@@ -46762,6 +49883,170 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "散熱狀態"
+          }
+        }
+      }
+    },
+    "These are the orange messages shown in game. Muting warnings in Advanced hides them in game; they're still listed here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind die orangefarbenen Meldungen im Spiel. Mit „Bildschirmwarnungen stummschalten“ unter „Erweitert“ werden sie im Spiel ausgeblendet; hier bleiben sie aufgeführt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son los mensajes naranjas que aparecen en el juego. Silenciar las advertencias en Avanzado las oculta en el juego; aquí se siguen mostrando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce sont les messages orange affichés en jeu. Masquer les avertissements dans Avancé les cache en jeu ; ils restent listés ici."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini adalah pesan oranye yang muncul di game. Membisukan peringatan di Lanjutan akan menyembunyikannya di game; pesan tetap tercantum di sini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲーム内に表示されるオレンジ色のメッセージです。詳細設定で警告をミュートするとゲーム内では非表示になりますが、ここには引き続き表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임에 표시되는 주황색 메시지입니다. 고급에서 경고를 숨기면 게임에서는 보이지 않지만 여기에는 계속 표시됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas são as mensagens laranja mostradas no jogo. Silenciar avisos em Avançado as oculta no jogo; elas continuam listadas aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это оранжевые сообщения, которые показываются в игре. Если скрыть предупреждения в разделе «Дополнительно», в игре их не будет, но здесь они останутся."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นี่คือข้อความสีส้มที่แสดงในเกม การปิดคำเตือนในส่วนขั้นสูงจะซ่อนข้อความในเกม แต่ยังแสดงอยู่ที่นี่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це помаранчеві повідомлення, що показуються в грі. Якщо приховати попередження в розділі «Додатково», у грі їх не буде, але тут вони залишаться."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đây là các thông báo màu cam hiển thị trong game. Tắt cảnh báo trong Nâng cao sẽ ẩn chúng trong game; chúng vẫn được liệt kê ở đây."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些是游戏中显示的橙色消息。在“高级”中静音警告会在游戏中隐藏它们，但这里仍会列出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些是遊戲中顯示的橘色訊息。在「進階」中靜音警告會在遊戲中隱藏它們，但這裡仍會列出。"
+          }
+        }
+      }
+    },
+    "These have no data, so 3DMigoto shows an orange warning when it uses them. The part or message they describe simply isn't in this version of the mod. Harmless." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese enthalten keine Daten, daher zeigt 3DMigoto eine orangefarbene Warnung, wenn es sie verwendet. Der Teil oder die Meldung, die sie beschreiben, ist in dieser Version des Mods einfach nicht enthalten. Harmlos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienen datos, así que 3DMigoto muestra una advertencia naranja al usarlos. La parte o el mensaje que describen simplemente no está en esta versión del mod. Inofensivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils ne contiennent aucune donnée, donc 3DMigoto affiche un avertissement orange lorsqu’il les utilise. L’élément ou le message qu’ils décrivent n’existe tout simplement pas dans cette version du mod. Sans danger."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini tidak berisi data, jadi 3DMigoto menampilkan peringatan oranye saat memakainya. Bagian atau pesan yang dijelaskannya memang tidak ada di versi mod ini. Tidak berbahaya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらにはデータがないため、3DMigotoは使用時にオレンジ色の警告を表示します。これらが表すパーツやメッセージは、このバージョンのMODには含まれていないだけです。問題ありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터가 없어서 3DMigoto가 사용할 때 주황색 경고를 표시합니다. 해당 부분이나 메시지가 이 버전의 모드에 들어 있지 않을 뿐입니다. 무해합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eles não têm dados, então o 3DMigoto mostra um aviso laranja ao usá-los. A parte ou mensagem que descrevem simplesmente não está nesta versão do mod. Inofensivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В них нет данных, поэтому 3DMigoto показывает оранжевое предупреждение, когда использует их. Описываемой ими части или сообщения просто нет в этой версии мода. Безвредно."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการเหล่านี้ไม่มีข้อมูล 3DMigoto จึงแสดงคำเตือนสีส้มเมื่อใช้งาน ส่วนหรือข้อความที่อ้างถึงไม่มีอยู่ในม็อดเวอร์ชันนี้ ไม่เป็นอันตราย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У них немає даних, тому 3DMigoto показує помаранчеве попередження, коли їх використовує. Описаної ними частини чи повідомлення просто немає в цій версії мода. Нешкідливо."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mục này không có dữ liệu nên 3DMigoto hiện cảnh báo màu cam khi dùng chúng. Phần hoặc thông báo mà chúng mô tả đơn giản là không có trong phiên bản mod này. Vô hại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些项目没有数据，因此 3DMigoto 使用它们时会显示橙色警告。它们描述的部位或消息只是不在这个版本的模组中。无害。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些項目沒有資料，因此 3DMigoto 使用它們時會顯示橘色警告。它們描述的部位或訊息只是不在這個版本的模組中。無害。"
           }
         }
       }
@@ -48168,6 +51453,170 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟注入前會先要求確認封鎖風險。在您啟用之前，模組處於關閉狀態。"
+          }
+        }
+      }
+    },
+    "Two mods replace the same part and only one is used. Turn one off, or ignore this if they're meant to go together." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei Mods ersetzen denselben Teil, und nur einer wird verwendet. Schalte einen aus oder ignoriere das, wenn sie zusammengehören."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos mods sustituyen la misma parte y solo se usa uno. Desactiva uno o ignóralo si están pensados para ir juntos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux mods remplacent le même élément et un seul est utilisé. Désactivez-en un, ou ignorez ceci s’ils sont prévus pour aller ensemble."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dua mod mengganti bagian yang sama dan hanya satu yang dipakai. Nonaktifkan salah satunya, atau abaikan jika memang dibuat untuk dipakai bersama."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2つのMODが同じパーツを置き換えており、片方しか使われません。どちらかをオフにするか、一緒に使う前提なら無視してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 모드가 같은 부분을 교체해 하나만 사용됩니다. 하나를 끄거나, 함께 쓰도록 만든 모드라면 무시하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dois mods substituem a mesma parte e só um é usado. Desative um, ou ignore se eles foram feitos para funcionar juntos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Два мода заменяют одну и ту же часть, и используется только один. Выключите один или не обращайте внимания, если они рассчитаны на совместную работу."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดสองตัวแทนที่ส่วนเดียวกันและมีเพียงตัวเดียวที่ถูกใช้ ให้ปิดตัวหนึ่ง หรือไม่ต้องสนใจหากออกแบบมาให้ใช้ร่วมกัน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Два моди замінюють ту саму частину, і використовується лише один. Вимкніть один або не зважайте, якщо вони розраховані на спільну роботу."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai mod thay thế cùng một phần và chỉ một mod được dùng. Hãy tắt một mod, hoặc bỏ qua nếu chúng được làm để dùng chung."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两个模组替换了同一部位，只会使用其中一个。请关闭其中一个；如果它们本就设计为一起使用，可以忽略。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個模組取代了同一部位，只會使用其中一個。請關閉其中一個；如果它們本就設計為一起使用，可以忽略。"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponible"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak tersedia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 수 없음"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponível"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недоступно"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พร้อมใช้งาน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недоступно"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用"
           }
         }
       }
@@ -50879,6 +54328,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在使用 %@"
+          }
+        }
+      }
+    },
+    "Usually a buffer the mod shipped empty. That part or message is missing from the mod itself; harmless." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meist ein Puffer, den der Mod leer ausliefert. Dieser Teil oder diese Meldung fehlt im Mod selbst; harmlos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normalmente es un búfer que el mod trae vacío. Esa parte o mensaje falta en el propio mod; inofensivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Généralement un tampon fourni vide par le mod. Cet élément ou ce message manque dans le mod lui-même ; sans danger."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biasanya buffer yang dirilis kosong oleh mod. Bagian atau pesan itu memang tidak ada di mod-nya; tidak berbahaya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多くの場合、MODが空のまま配布しているバッファです。そのパーツやメッセージはMOD自体にありません。問題ありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대개 모드가 빈 상태로 배포한 버퍼입니다. 해당 부분이나 메시지가 모드 자체에 없는 것이며 무해합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geralmente um buffer que o mod publicou vazio. Essa parte ou mensagem falta no próprio mod; inofensivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обычно это буфер, который мод поставляет пустым. Этой части или сообщения нет в самом моде; безвредно."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มักเป็นบัฟเฟอร์ที่ม็อดเผยแพร่มาแบบว่างเปล่า ส่วนหรือข้อความนั้นไม่มีอยู่ในม็อดเอง ไม่เป็นอันตราย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зазвичай це буфер, який мод постачає порожнім. Цієї частини чи повідомлення немає в самому моді; нешкідливо."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thường là bộ đệm mà mod phát hành ở dạng trống. Phần hoặc thông báo đó không có trong chính mod; vô hại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常是模组发布时就为空的缓冲区。该部位或消息在模组本身中就不存在；无害。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常是模組發布時就為空的緩衝區。該部位或訊息在模組本身中就不存在；無害。"
           }
         }
       }
@@ -54097,6 +57628,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "XXMI 模組支援適用於 D3DMetal 執行環境中的《崩壞：星穹鐵道》（國際服）、《絕區零》（國際服）和《原神》（國際服）。%@ 不支援此功能，且此遊戲永遠不會被修改。"
+          }
+        }
+      }
+    },
+    "XXMI package versions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XXMI-Paketversionen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones del paquete XXMI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions du paquet XXMI"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi paket XXMI"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XXMIパッケージのバージョン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XXMI 패키지 버전"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versões do pacote XXMI"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии пакета XXMI"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เวอร์ชันแพ็กเกจ XXMI"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версії пакета XXMI"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các phiên bản gói XXMI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XXMI 软件包版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XXMI 套件版本"
           }
         }
       }

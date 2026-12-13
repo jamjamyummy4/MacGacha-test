@@ -25,11 +25,17 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
     /// `hunting` 0 (off), 1 (on) or 2 (off until toggled by its key). Nil
     /// keeps the package's own value.
     public var hunting: Int?
+    /// Hides 3DMigoto's orange on-screen warnings and their beep
+    /// (`show_warnings = 0`, what the XXMI Launcher calls muting warnings).
+    /// They are still written to d3d11_log.txt.
+    public var muteWarnings = false
 
-    public init(logLevel: LogLevel = .warning, shaderCache: Bool = true, hunting: Int? = nil) {
+    public init(logLevel: LogLevel = .warning, shaderCache: Bool = true, hunting: Int? = nil,
+        muteWarnings: Bool = false) {
         self.logLevel = logLevel
         self.shaderCache = shaderCache
         self.hunting = hunting
+        self.muteWarnings = muteWarnings
     }
 
     public init(from decoder: Decoder) throws {
@@ -41,6 +47,7 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
         shaderCache = (try? container.decode(Bool.self, forKey: .shaderCache)) ?? true
         hunting = try? container.decodeIfPresent(Int.self, forKey: .hunting)
         if let value = hunting, !(0...2).contains(value) { hunting = nil }
+        muteWarnings = (try? container.decode(Bool.self, forKey: .muteWarnings)) ?? false
     }
 
     func validate() throws {
@@ -58,6 +65,10 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
         }
         if let hunting {
             try ini.set(section: "Hunting", key: "hunting", value: String(hunting))
+        }
+        // Each session starts from the package's d3dx.ini, so only muting is written.
+        if muteWarnings {
+            try ini.set(section: "Logging", key: "show_warnings", value: "0")
         }
     }
 }

@@ -17,6 +17,8 @@ struct XXMIPanel: View {
     @State private var confirmingRisk = false
     @State private var isDropTargeted = false
     @State private var settingsBackups: [ModUserSettingsBackup] = []
+    @State private var checkingMods = false
+    @State private var storage: ModStorageUsage?
 
     private var game: LauncherGame {
         LauncherGame.all.first { $0.id == gameID } ?? LauncherGame.all[0]
@@ -50,6 +52,9 @@ struct XXMIPanel: View {
         } message: {
             Text("Mods inject code into the game. HoYoverse may treat this as cheating and permanently ban the account. Enable only if you accept that risk.")
         }
+        .sheet(isPresented: $checkingMods) {
+            ModCheckSheet(gameID: gameID)
+        }
         .sheet(item: $pendingRemoval) { mod in
             RemoveModSheet(mod: mod) { deletingFiles in
                 model.removeModSupport(mod.id, deletingFiles: deletingFiles, gameID: gameID)
@@ -82,6 +87,7 @@ struct XXMIPanel: View {
                     folderSection
                     modsSection
                     advancedSection
+                    storageSection
                 }
                 .formStyle(.grouped)
             }
@@ -296,6 +302,8 @@ struct XXMIPanel: View {
                 }
                 Button("Import…") { chooseMod() }
                     .disabled(model.isModSupportBusy(for: gameID))
+                Button("Check Mods…") { checkingMods = true }
+                    .help("Find missing files, empty buffers, mods that replace the same parts, and the warnings from the last game")
             }
         } footer: {
             Text("Enabled mods are copied into each new launch, so editing or removing them never changes a running game. Only mod folders and ZIP archives are accepted.")
@@ -370,8 +378,11 @@ struct XXMIPanel: View {
                 Text("Off until toggled in game").tag(2)
             }
             .help("3DMigoto's hunting mode, for mod makers. Leave it at the package default otherwise.")
+            Toggle("Mute on-screen warnings", isOn: Binding(
+                get: { d3dxSettings.muteWarnings },
+                set: { value in updateD3DXSettings { $0.muteWarnings = value } }))
+                .help("Hides 3DMigoto's orange messages and their beep in game, like Mute Warnings in the XXMI Launcher. They're still saved to the log and shown in Check Mods.")
             HStack(spacing: 8) {
-                Button("Clear Shader Cache") { model.clearModSupportShaderCache(gameID: gameID) }
                 Menu("Restore Saved Mod Settings") {
                     if settingsBackups.isEmpty {
                         Text("No earlier versions yet")
@@ -395,6 +406,50 @@ struct XXMIPanel: View {
         .task(id: model.isModSupportBusy(for: gameID)) {
             guard !model.isModSupportBusy(for: gameID) else { return }
             settingsBackups = await model.modSupportSettingsBackups(gameID: gameID)
+        }
+    }
+
+    // MARK: - Storage, logs and settings
+
+    private func sizeText(_ bytes: Int64??) -> Text {
+        switch bytes {
+        case .some(.some(let value)): Text(ByteCountFormatter.string(fromByteCount: value, countStyle: .file))
+        case .some(.none): Text("Unavailable")
+        case .none: Text(verbatim: "…")
+        }
+    }
+
+    private var storageSection: some View {
+        Section {
+            LabeledContent("Mods library") { sizeText(storage.map(\.library)) }
+            LabeledContent("XXMI package versions") { sizeText(storage.map(\.packages)) }
+            LabeledContent("Shader cache") {
+                HStack(spacing: 12) {
+                    sizeText(storage.map(\.shaderCache))
+                    Button("Clear") { model.clearModSupportShaderCache(gameID: gameID) }
+                        .disabled(model.isModSupportBusy(for: gameID))
+                        .accessibilityLabel("Clear Shader Cache")
+                }
+            }
+            LabeledContent("Launch sessions") { sizeText(storage.map(\.sessions)) }
+            HStack(spacing: 8) {
+                Button("Open 3DMigoto Log") { model.openLatestModSupportEngineLog(gameID: gameID) }
+                Button("Open Session Log") { model.openLatestModSupportSessionLog(gameID: gameID) }
+                Spacer()
+            }
+            HStack(spacing: 8) {
+                Button("Show Logs Folder") { model.revealModSupportLogs(gameID: gameID) }
+                Button("Show Saved Settings") { model.revealModSupportSettings(gameID: gameID) }
+                Spacer()
+            }
+        } header: {
+            Text("Storage, Logs and Settings")
+        } footer: {
+            Text("Launch sessions are removed after each game. While a game runs, its session shares space with your library, so it may be counted twice here. The 3DMigoto log is the one from the last game launched with mods; saved settings are the files MacGacha keeps your mod toggles in.")
+        }
+        .task(id: model.isModSupportBusy(for: gameID)) {
+            guard !model.isModSupportBusy(for: gameID) else { return }
+            storage = await model.modSupportStorageUsage(gameID: gameID)
         }
     }
 

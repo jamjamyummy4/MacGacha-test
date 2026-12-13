@@ -31,10 +31,30 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         /// True when the session copy was an APFS clone, false when it was
         /// copied byte by byte; nil in older reports.
         public var cloned: Bool?
+        /// Buffers an active INI declares with no data: no file and no
+        /// `data =` line, or an empty file ("file.ini: [ResourceName]").
+        /// 3DMigoto shows an orange warning for each one it uses; the part or
+        /// message it describes is simply missing from the mod.
+        public var emptyBuffers: [String] = []
 
         public init(id: String, name: String) {
             self.id = id
             self.name = name
+        }
+
+        public init(from decoder: Decoder) throws {
+            // Lists added later are optional, so an older report still reads.
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(String.self, forKey: .id)
+            name = try container.decode(String.self, forKey: .name)
+            namespaces = try container.decodeIfPresent([String].self, forKey: .namespaces) ?? []
+            hiddenNullIndexBuffers = try container.decodeIfPresent(Int.self, forKey: .hiddenNullIndexBuffers) ?? 0
+            hiddenMissingIndexBuffers = try container.decodeIfPresent([String].self,
+                forKey: .hiddenMissingIndexBuffers) ?? []
+            missingFiles = try container.decodeIfPresent([String].self, forKey: .missingFiles) ?? []
+            skippedFiles = try container.decodeIfPresent([String].self, forKey: .skippedFiles) ?? []
+            cloned = try container.decodeIfPresent(Bool.self, forKey: .cloned)
+            emptyBuffers = try container.decodeIfPresent([String].self, forKey: .emptyBuffers) ?? []
         }
     }
 
@@ -53,12 +73,23 @@ enum ModSupportSessionCompat {
     /// anywhere in the path) are neither changed nor reported.
     static func apply(fs: ContainedFileSystem, modDirectory: SafeRelativePath, id: String,
         name: String) throws -> ModSessionReport.Mod {
+        try analyze(fs: fs, modDirectory: modDirectory, id: id, name: name, rewrite: true).mod
+    }
+
+    /// The same reading as `apply`. With `rewrite` false nothing is written,
+    /// so it can check a mod in the library. Also returns the mod's
+    /// texture-override keys (see `ModINIScan.overrideKeys`).
+    static func analyze(fs: ContainedFileSystem, modDirectory: SafeRelativePath, id: String,
+        name: String, rewrite: Bool) throws -> (mod: ModSessionReport.Mod, overrideKeys: Set<String>) {
         var mod = ModSessionReport.Mod(id: id, name: name)
+        var overrideKeys: Set<String> = []
         let entries = try fs.inspectTree(at: modDirectory)
         // One listing answers every "does this file exist" question; a lookup
         // per resource used to reopen each folder from the top of the session.
         // Case- and form-insensitive, as both the volume and Wine look files up.
         let existing = Set(entries.map { lookupKey($0.path.description) })
+        var sizes: [String: Int64] = [:]
+        for entry in entries where entry.type == .regularFile { sizes[lookupKey(entry.path.description)] = entry.size }
         for entry in entries where entry.type == .regularFile {
             let components = entry.path.components
             guard components.last?.lowercased().hasSuffix(".ini") == true,
@@ -70,25 +101,32 @@ enum ModSupportSessionCompat {
             for namespace in scan.namespaces where !mod.namespaces.contains(namespace) {
                 mod.namespaces.append(namespace)
             }
+            overrideKeys.formUnion(scan.overrideKeys)
+            for section in scan.emptyBufferSections {
+                append("\(entry.path.description): [\(section)]", to: &mod.emptyBuffers)
+            }
             var missing: Set<String> = []
             for resource in scan.resources {
                 guard let relative = resolve(resource.filename, iniDirectory: Array(components.dropLast())),
                     (try? SafeRelativePath(modDirectory.description + "/" + relative)) != nil else { continue }
-                if !existing.contains(lookupKey(relative)) {
+                let key = lookupKey(relative)
+                if !existing.contains(key) {
                     missing.insert(resource.section)
                     append("\(entry.path.description): \(resource.filename)", to: &mod.missingFiles)
+                } else if sizes[key] == 0 {
+                    append("\(entry.path.description): [\(resource.displaySection)]", to: &mod.emptyBuffers)
                 }
             }
-            let rewrite = ModSupportNullIndexBuffer.rewrite(data, hiding: missing)
-            mod.hiddenNullIndexBuffers += rewrite.nullLines
-            if rewrite.missingLines > 0 {
+            let changes = ModSupportNullIndexBuffer.rewrite(data, hiding: missing)
+            mod.hiddenNullIndexBuffers += changes.nullLines
+            if changes.missingLines > 0 {
                 for section in scan.indexBufferTargets where missing.contains(section) {
                     append("\(entry.path.description): [\(section)]", to: &mod.hiddenMissingIndexBuffers)
                 }
             }
-            if let updated = rewrite.data { try fs.writeAtomically(updated, to: path) }
+            if rewrite, let updated = changes.data { try fs.writeAtomically(updated, to: path) }
         }
-        return mod
+        return (mod, overrideKeys)
     }
 
     static func lookupKey(_ path: String) -> String {
@@ -146,15 +184,38 @@ struct ModINIScan {
         /// Lowercased section name, e.g. `resourcekirarabodyib`.
         var section: String
         var filename: String
+        /// The section name as written, for messages.
+        var displaySection: String = ""
+
+        static func == (lhs: Resource, rhs: Resource) -> Bool {
+            lhs.section == rhs.section && lhs.filename == rhs.filename
+        }
+    }
+
+    private struct SectionInfo {
+        var name: String
+        var type: String?
+        var hasFile = false
+        var hasData = false
+        var hash: String?
+        var firstIndex: String?
     }
 
     var namespaces: [String] = []
     var resources: [Resource] = []
     /// Lowercased values of every `ib = <name>` line other than `null`.
     var indexBufferTargets: [String] = []
+    /// What each [TextureOverride…] section matches: its hash, plus
+    /// `match_first_index` when set. Two mods with the same key replace the
+    /// same thing, and 3DMigoto uses only one of them.
+    var overrideKeys: Set<String> = []
+    /// [Resource…] buffer sections with neither `filename` nor `data` (as written).
+    var emptyBufferSections: [String] = []
 
     init(_ data: Data) {
         var section: String?
+        var order: [String] = []
+        var sections: [String: SectionInfo] = [:]
         let bytes = [UInt8](data)
         var start = 0
         while start <= bytes.count {
@@ -165,8 +226,13 @@ struct ModINIScan {
             start = end + 1
             if line.isEmpty || line.hasPrefix(";") { continue }
             if line.hasPrefix("["), let close = line.firstIndex(of: "]") {
-                section = line[line.index(after: line.startIndex)..<close]
-                    .trimmingCharacters(in: .whitespaces).lowercased()
+                let name = line[line.index(after: line.startIndex)..<close].trimmingCharacters(in: .whitespaces)
+                let lowered = name.lowercased()
+                section = lowered
+                if sections[lowered] == nil {
+                    order.append(lowered)
+                    sections[lowered] = SectionInfo(name: name)
+                }
                 continue
             }
             guard let equals = line.firstIndex(of: "=") else { continue }
@@ -176,10 +242,32 @@ struct ModINIScan {
                 let namespace = value.lowercased()
                 if !namespaces.contains(namespace) { namespaces.append(namespace) }
             } else if let section, section.hasPrefix("resource"), key == "filename", !value.isEmpty {
-                resources.append(Resource(section: section, filename: value))
-            } else if key == "ib" {
+                resources.append(Resource(section: section, filename: value,
+                    displaySection: sections[section]?.name ?? section))
+                sections[section]?.hasFile = true
+            } else if let section, key == "type" {
+                sections[section]?.type = value.lowercased()
+            } else if let section, key == "data" {
+                sections[section]?.hasData = true
+            } else if let section, key == "hash" {
+                var hash = value.lowercased()
+                if hash.hasPrefix("0x") { hash.removeFirst(2) }
+                if !hash.isEmpty { sections[section]?.hash = hash }
+            } else if let section, key == "match_first_index" {
+                sections[section]?.firstIndex = value
+            }
+            if key == "ib" {
                 let target = value.lowercased()
                 if target != "null", !indexBufferTargets.contains(target) { indexBufferTargets.append(target) }
+            }
+        }
+        for name in order {
+            guard let info = sections[name] else { continue }
+            if name.hasPrefix("textureoverride"), let hash = info.hash {
+                overrideKeys.insert(info.firstIndex.map { "\(hash)/\($0)" } ?? hash)
+            }
+            if name.hasPrefix("resource"), info.type?.hasSuffix("buffer") == true, !info.hasFile, !info.hasData {
+                emptyBufferSections.append(info.name)
             }
         }
     }

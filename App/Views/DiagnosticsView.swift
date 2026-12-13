@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // MacGacha — https://github.com/deruta74/MacGacha — see LICENSE and NOTICE (additional term under GPL section 7(b)).
+import AppKit
+import LauncherCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -47,6 +49,15 @@ struct DiagnosticsView: View {
                     Task { await model.refreshLogs() }
                 }
                 .help("Reload recent events")
+                Button("Show Logs Folder", systemImage: "folder") {
+                    let logs = model.paths.logs
+                    if FileManager.default.fileExists(atPath: logs.path) {
+                        NSWorkspace.shared.activateFileViewerSelecting([logs])
+                    } else {
+                        NSWorkspace.shared.activateFileViewerSelecting([logs.deletingLastPathComponent()])
+                    }
+                }
+                .help("Show MacGacha's Logs folder in Finder: session logs and 3DMigoto logs from games launched with mods")
                 if model.isExporting {
                     ProgressView().controlSize(.small)
                 }

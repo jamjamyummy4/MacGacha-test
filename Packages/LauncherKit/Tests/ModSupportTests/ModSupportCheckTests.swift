@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// MacGacha — https://github.com/deruta74/MacGacha — see LICENSE and NOTICE (additional term under GPL section 7(b)).
+import Foundation
+import LauncherCore
+@testable import ModSupport
+import Testing
+
+// Synthetic fixtures only: every file lives in a per-test temporary root.
+
+private func checkStore(_ root: URL) async throws -> ModSupportStore {
+    let store = ModSupportStore(paths: appPaths(root), profile: .starRail)
+    let package = try PackageFixture(root: root, gameID: "starrail", packageID: "srmi")
+    try await store.install(manifest: package.manifest(), archive: package.archive)
+    return store
+}
+
+private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: String,
+    files: [String: Data] = [:]) async throws -> String {
+    var all = files
+    all["mod.ini"] = Data(ini.utf8)
+    try await store.importMod(from: try makeModFolder(root: root, name: name, extra: all))
+    let id = try #require(try await store.snapshot().mods.first { $0.name == name }?.id)
+    try await store.setModEnabled(id: id, enabled: true)
+    return id
+}
+
+@Test func theINIScanFindsOverrideMatchesAndEmptyBuffers() {
+    let scan = ModINIScan(Data("""
+        [TextureOverrideBody]
+        hash = 0xA1B2C3D4
+        match_first_index = 0
+        [TextureOverrideFace]
+        hash = 11223344
+        [ResourceCreditInfo]
+        type = Buffer
+        ;data = "credits"
+        [ResourceText]
+        type = Buffer
+        data = "hello"
+        [ResourceWing]
+        type = Buffer
+        stride = 40
+        filename = Wing.buf
+        [ResourceSlot]
+        """.utf8))
+    #expect(scan.overrideKeys == ["a1b2c3d4/0", "11223344"])
+    #expect(scan.emptyBufferSections == ["ResourceCreditInfo"])
+    #expect(scan.resources.map(\.displaySection) == ["ResourceWing"])
+}
+
+@Test func checkingAModReadsButNeverWritesIt() throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let fs = try ContainedFileSystem(root: root)
+    let ini = "[TextureOverrideBody]\nhash = 1\nib = null\n"
+        + "[ResourceWing]\ntype = Buffer\nstride = 40\nfilename = Wing.buf\n"
+        + "[ResourceInfo]\ntype = Buffer\n"
+    try writeFile(Data(ini.utf8), to: root.appendingPathComponent("mod/mod.ini"))
+    try writeFile(Data(), to: root.appendingPathComponent("mod/Wing.buf"))
+    let result = try ModSupportSessionCompat.analyze(fs: fs, modDirectory: SafeRelativePath("mod"),
+        id: "mod", name: "Mod", rewrite: false)
+    #expect(result.mod.emptyBuffers == ["mod.ini: [ResourceInfo]", "mod.ini: [ResourceWing]"])
+    #expect(result.mod.hiddenNullIndexBuffers == 1)
+    #expect(result.mod.missingFiles.isEmpty)
+    #expect(result.overrideKeys == ["1"])
+    #expect(try Data(contentsOf: root.appendingPathComponent("mod/mod.ini")) == Data(ini.utf8))
+}
+
+@Test func theCheckFindsConflictsAndProblemsInEnabledModsOnly() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await checkStore(root)
+    _ = try await addMod(store, root: root, name: "Outfit A",
+        ini: "[TextureOverrideBody]\nhash = abcd1234\n[TextureOverrideHair]\nhash = 00000001\n")
+    _ = try await addMod(store, root: root, name: "Outfit B",
+        ini: "[TextureOverrideBody]\nhash = ABCD1234\n[ResourceGone]\nfilename = gone.dds\n")
+    let off = try await addMod(store, root: root, name: "Outfit C",
+        ini: "[TextureOverrideBody]\nhash = abcd1234\n")
+    try await store.setModEnabled(id: off, enabled: false)
+    // Different first index: not the same part.
+    _ = try await addMod(store, root: root, name: "Outfit D",
+        ini: "[TextureOverrideBody]\nhash = abcd1234\nmatch_first_index = 300\n")
+
+    let report = try await store.checkMods()
+    #expect(report.checkedMods == 3)
+    #expect(report.conflicts == [ModCheckReport.Conflict(mods: ["Outfit A", "Outfit B"], shared: 1)])
+    #expect(report.mods.map(\.name) == ["Outfit B"])
+    #expect(report.mods.first?.missingFiles == ["mod.ini: gone.dds"])
+    #expect(report.unreadable.isEmpty)
+    #expect(report.engineLog == nil)
+}
+
+@Test func theLatestEngineLogIsReadGroupedAndAttributed() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await checkStore(root)
+    let id = try await addMod(store, root: root, name: "Columbina", ini: "[TextureOverrideBody]\nhash = 1\n")
+    let logs = appPaths(root).root.appendingPathComponent("Logs")
+    try writeFile(Data("old\n".utf8), to: logs.appendingPathComponent("starrail-20261201-100000.d3d11_log.txt"))
+    let failed = "Failed to substantiate custom Buffer [resource\\mods\\\(id)\\mod.ini\\wing]: 0x80070057"
+    let text = [failed, failed, "Unknown global variable: $creditinfo", "", "Something else",
+        "WARNING: duplicate hash, add a match_priority"].joined(separator: "\r\n")
+    let latest = logs.appendingPathComponent("starrail-20261213-211442.d3d11_log.txt")
+    try writeFile(Data(text.utf8), to: latest)
+    try writeFile(Data("session".utf8), to: logs.appendingPathComponent("starrail-20261213-211442.log"))
+    try writeFile(Data("other game".utf8), to: logs.appendingPathComponent("zzz-20261214-000000.d3d11_log.txt"))
+    try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3_600)],
+        ofItemAtPath: logs.appendingPathComponent("starrail-20261201-100000.d3d11_log.txt").path)
+
+    #expect(store.latestEngineLogURL()?.lastPathComponent == latest.lastPathComponent)
+    #expect(store.latestSessionLogURL()?.lastPathComponent == "starrail-20261213-211442.log")
+    let log = try #require(try await store.checkMods().engineLog)
+    #expect(log.warnings.map(\.text) == [failed, "Unknown global variable: $creditinfo", "Something else",
+        "WARNING: duplicate hash, add a match_priority"])
+    #expect(log.warnings.map(\.count) == [2, 1, 1, 1])
+    #expect(log.warnings.map(\.kind) == [.resourceFailed, .missingReference, .other, .conflict])
+    #expect(log.warnings.first?.modName == "Columbina")
+    #expect(log.warnings.dropFirst().allSatisfy { $0.modName == nil })
+    #expect(!log.truncated)
+}
+
+@Test func storageSizesCoverTheGamesOwnFolders() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await checkStore(root)
+    _ = try await addMod(store, root: root, name: "Sized", ini: "[TextureOverrideBody]\nhash = 1\n",
+        files: ["big.dds": Data(repeating: 1, count: 200_000)])
+    let usage = try await store.storageUsage()
+    #expect((usage.library ?? 0) >= 200_000)
+    #expect((usage.packages ?? 0) > 0)
+    #expect(usage.shaderCache == 0)
+    #expect(usage.sessions != nil)
+}
+
+@Test func olderSessionReportsStillDecode() throws {
+    let json = #"{"schemaVersion":1,"mods":[{"id":"a","name":"A","namespaces":[],"hiddenNullIndexBuffers":2,"hiddenMissingIndexBuffers":[],"missingFiles":[]}]}"#
+    let report = try JSONDecoder().decode(ModSessionReport.self, from: Data(json.utf8))
+    #expect(report.mods.first?.hiddenNullIndexBuffers == 2)
+    #expect(report.mods.first?.skippedFiles == [])
+    #expect(report.mods.first?.emptyBuffers == [])
+    #expect(report.mods.first?.cloned == nil)
+}

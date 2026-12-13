@@ -350,6 +350,61 @@ enum ModSupportViewState: Equatable {
         }
     }
 
+    // MARK: - Mod check, storage, logs and settings
+
+    /// A read-only check of the enabled mods and the latest 3DMigoto log.
+    func checkModSupportMods(gameID: String = AppModel.defaultModSupportGame) async
+        -> Result<ModCheckReport, ModSupportCheckFailure> {
+        do { return .success(try await store(for: gameID).checkMods()) }
+        catch { return .failure(ModSupportCheckFailure(message: launcherError(error).userMessage)) }
+    }
+
+    func modSupportStorageUsage(gameID: String = AppModel.defaultModSupportGame) async -> ModStorageUsage? {
+        try? await store(for: gameID).storageUsage()
+    }
+
+    /// Recent MacGacha warnings and errors from its event log, newest last.
+    func recentModSupportProblems(limit: Int = 30) async -> [String] {
+        await refreshLogs()
+        return Array(logLines.filter { line in
+            let level = LogEntry(line: line).level
+            return level == "error" || level == "fault" || level == "warning"
+        }.suffix(limit))
+    }
+
+    func openLatestModSupportEngineLog(gameID: String = AppModel.defaultModSupportGame) {
+        guard let url = store(for: gameID).latestEngineLogURL() else {
+            modSupportNotices[gameID] = String(localized: "There's no 3DMigoto log yet. It's saved when a game launched with mods closes, unless Log detail is Off.")
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
+    func openLatestModSupportSessionLog(gameID: String = AppModel.defaultModSupportGame) {
+        guard let url = store(for: gameID).latestSessionLogURL() else {
+            modSupportNotices[gameID] = String(localized: "There's no game session log yet. Session logs are kept when Save session logs is on in Settings.")
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
+    func revealModSupportLogs(gameID: String = AppModel.defaultModSupportGame) {
+        reveal(store(for: gameID).logsDirectory, gameID: gameID)
+    }
+
+    func revealModSupportSettings(gameID: String = AppModel.defaultModSupportGame) {
+        reveal(store(for: gameID).userSettingsDirectory, gameID: gameID)
+    }
+
+    private func reveal(_ url: URL, gameID: String) {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            modSupportNotices[gameID] = String(localized: "That folder doesn't exist yet. It's created the first time it's needed.")
+            return
+        }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
     /// Serializes store mutations and always republishes the durable snapshot.
     private func runModSupport(_ activity: ModSupportActivity, gameID: String,
         _ operation: @escaping @Sendable (ModSupportStore) async throws -> Void) {
@@ -395,6 +450,11 @@ enum ModSupportViewState: Equatable {
     private func store(for gameID: String) -> ModSupportStore {
         modSupportStores[gameID] ?? modSupportStore
     }
+}
+
+/// Why a mod check could not run, already worded for the user.
+struct ModSupportCheckFailure: Error, Equatable {
+    let message: String
 }
 
 /// Display order for the XXMI mod list. "Added" orders use when each mod folder
