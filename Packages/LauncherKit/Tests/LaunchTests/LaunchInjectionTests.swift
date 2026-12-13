@@ -956,15 +956,16 @@ private func recordQualifiedBaseline(_ f: ManagerFixture, selection: LaunchRunti
         let provider = RecordingInjectionProvider(configuration: nil)
         let idle = makeManager(f, selection: selection, provider: provider, spawner: InjectionSpawner())
         _ = await idle.reattachStartup()
-        #expect(Set(provider.swept.keys) == ["starrail", "zzz"])
+        #expect(Set(provider.swept.keys) == ["starrail", "zzz", "genshin"])
         #expect(provider.swept["zzz"] == [])
+        #expect(provider.swept["genshin"] == [])
 
         // Another instance holding the ZZZ session lock excludes that game.
         do {
             let held = try await BlockingIO.run { try SessionLock.acquire(paths: f.paths, game: "zzz") }
             let provider2 = RecordingInjectionProvider(configuration: nil)
             _ = await makeManager(f, selection: selection, provider: provider2, spawner: InjectionSpawner()).reattachStartup()
-            #expect(Set(provider2.swept.keys) == ["starrail"])
+            #expect(Set(provider2.swept.keys) == ["starrail", "genshin"])
             withExtendedLifetime(held) {}
         }
 
@@ -980,8 +981,9 @@ private func recordQualifiedBaseline(_ f: ManagerFixture, selection: LaunchRunti
         let reattached = makeManager(f, selection: selection, provider: provider3, spawner: InjectionSpawner())
         let startup = await reattached.reattachStartup()
         #expect(startup.sessions["starrail"] != nil)
-        #expect(Set(provider3.swept.keys) == ["zzz"])
+        #expect(Set(provider3.swept.keys) == ["zzz", "genshin"])
         #expect(provider3.swept["zzz"] == [configuration.sessionDirectory])
+        #expect(provider3.swept["genshin"] == [configuration.sessionDirectory])
 
         // The explicit apply routes to the journal's snapshot after reattach.
         try await reattached.applyLiveInjectionUpdate(game: "starrail")
