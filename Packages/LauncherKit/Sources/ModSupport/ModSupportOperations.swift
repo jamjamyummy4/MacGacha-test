@@ -224,9 +224,13 @@ extension ModSupportStore {
         }
     }
 
+    /// Copies every enabled mod into `modsPath` under its stable ID and applies
+    /// the D3DMetal compatibility pass to the copies only.
+    @discardableResult
     static func copyEnabledMods(state: ModSupportState, library: ContainedFileSystem,
-        fs: ContainedFileSystem, modsPath: SafeRelativePath) throws {
+        fs: ContainedFileSystem, modsPath: SafeRelativePath) throws -> ModSessionReport {
         try fs.createDirectory(at: modsPath)
+        var report = ModSessionReport()
         for mod in state.mods where mod.enabled {
             let sourcePath = try SafeRelativePath(mod.folderPath)
             guard try library.itemType(at: sourcePath) == .directory else {
@@ -236,13 +240,16 @@ extension ModSupportStore {
             let scan = try ModSupportFileSystem.copyContents(from: library, sourceDirectory: sourcePath,
                 to: fs, destinationDirectory: destination, validateModContent: true, limit: .mod)
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
-            // Only this session's copy changes; see ModSupportNullIndexBuffer.
-            try ModSupportNullIndexBuffer.apply(fs: fs, modsPath: destination)
+            // Only this session's copy changes; see ModSupportSessionCompat.
+            report.mods.append(try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
+                id: mod.id, name: mod.name))
         }
+        return report
     }
 
     static func configureD3DX(fs: ContainedFileSystem, sessionPath: SafeRelativePath,
-        payloadDirectory: SafeRelativePath?, backend: String, target: String) throws {
+        payloadDirectory: SafeRelativePath?, backend: String, target: String,
+        settings: ModD3DXSettings? = nil) throws {
         let prefix = payloadDirectory.map { $0.description + "/" } ?? ""
         let path = try SafeRelativePath(sessionPath.description + "/" + prefix + "d3dx.ini")
         var contents: String?
@@ -259,6 +266,8 @@ extension ModSupportStore {
         try ini.set(section: "Loader", key: "loader", value: "hook-runner.exe")
         try ini.set(section: "System", key: "proxy_d3d11", value: backend)
         try ini.addIfMissing(section: "Include", key: "include_recursive", value: "Mods")
+        // Relative to the session payload, which is where the cache is seeded.
+        try settings?.apply(to: &ini, cacheDirectory: "ShaderCache")
         guard let data = ini.rendered().data(using: .utf8) else {
             throw LauncherError.io("Cannot encode d3dx.ini")
         }
@@ -318,7 +327,7 @@ extension ModSupportStore {
     /// a package that differs is refused rather than repaired.
     static func configureNativeD3DX(fs: ContainedFileSystem, sessionPath: SafeRelativePath,
         payloadDirectory: SafeRelativePath?, backend: String, target: String,
-        windowsPayloadDirectory: String, coreName: String) throws {
+        windowsPayloadDirectory: String, coreName: String, settings: ModD3DXSettings? = nil) throws {
         let prefix = payloadDirectory.map { $0.description + "/" } ?? ""
         let path = try SafeRelativePath(sessionPath.description + "/" + prefix + "d3dx.ini")
         guard try fs.itemType(at: path) == .regularFile else { throw LauncherError.unsafePath(path.description) }
@@ -344,6 +353,7 @@ extension ModSupportStore {
         try ini.set(section: "Include", key: "user_config", value: windowsPayloadDirectory + "\\d3dx_user.ini")
         try ini.set(section: "Rendering", key: "override_directory", value: windowsPayloadDirectory + "\\ShaderFixes")
         try ini.set(section: "Rendering", key: "cache_directory", value: windowsPayloadDirectory + "\\ShaderCache")
+        try settings?.apply(to: &ini, cacheDirectory: nil)
         let output = crlf ? ini.rendered().replacingOccurrences(of: "\n", with: "\r\n") : ini.rendered()
         guard let rendered = output.data(using: .utf8) else {
             throw LauncherError.io("Cannot encode d3dx.ini")

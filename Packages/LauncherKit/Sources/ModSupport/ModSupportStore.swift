@@ -186,8 +186,10 @@ public actor ModSupportStore {
                 let installed = try Self.installedManifest(layout: layout, profile: profile,
                     fs: fs, state: state, strict: false)
                 let library = layout.libraryDirectory(for: state)
-                return state.snapshot(installedVersion: installed?.version,
+                var snapshot = state.snapshot(installedVersion: installed?.version,
                     modsDirectory: library, addedDates: Self.folderAddedDates(state: state, library: library))
+                snapshot.d3dxSettings = Self.loadD3DXSettings(layout: layout, fs: fs)
+                return snapshot
             }
         }
     }
@@ -280,6 +282,42 @@ public actor ModSupportStore {
                     }
                     throw error
                 }
+            }
+        }
+    }
+
+    /// Earlier versions of the saved mod settings (d3dx_user.ini), newest first.
+    public func userSettingsBackups() async throws -> [ModUserSettingsBackup] {
+        let layout = layout, fileOps = fileOps
+        return try await gate.run {
+            try await BlockingIO.run {
+                let fs = try ContainedFileSystem(root: layout.root, fileOps: fileOps)
+                return try Self.userConfigBackups(layout: layout, fs: fs)
+            }
+        }
+    }
+
+    /// Makes an earlier version of the saved mod settings current again.
+    public func restoreUserSettings(revision: Int) async throws {
+        let layout = layout, fileOps = fileOps
+        try await gate.run {
+            try await BlockingIO.run {
+                let fs = try ContainedFileSystem(root: layout.root, fileOps: fileOps)
+                try Self.restoreUserConfig(revision: revision, layout: layout, fs: fs)
+            }
+        }
+    }
+
+    /// What MacGacha changed in the session copies of mods last launch.
+    public func lastSessionReport() async throws -> ModSessionReport? {
+        let layout = layout, fileOps = fileOps
+        return try await gate.run {
+            try await BlockingIO.run {
+                let fs = try ContainedFileSystem(root: layout.root, fileOps: fileOps)
+                let path = Self.lastSessionReportPath(layout)
+                guard try fs.itemType(at: path) == .regularFile else { return nil }
+                let data = try fs.readFile(at: path, maxBytes: ModSupportSessionCompat.maximumReportBytes)
+                return try? JSONDecoder().decode(ModSessionReport.self, from: data)
             }
         }
     }
@@ -442,13 +480,25 @@ public actor ModSupportStore {
                     let payloadDirectory = try Self.payloadDirectory(for: manifest)
                     let modsPath = try SafeRelativePath(sessionPath.description + "/"
                         + (payloadDirectory.map { $0.description + "/" } ?? "") + "Mods")
-                    try Self.copyEnabledMods(state: state, library: library, fs: fs,
+                    var report = try Self.copyEnabledMods(state: state, library: library, fs: fs,
                         modsPath: modsPath)
+                    let settings = Self.loadD3DXSettings(layout: layout, fs: fs)
+                    if settings.shaderCache {
+                        let key = ModShaderCache.key(packageVersion: manifest.version,
+                            runtimeBundleID: runtimeBundleID)
+                        let cache = try SafeRelativePath(sessionPath.description + "/"
+                            + (payloadDirectory.map { $0.description + "/" } ?? "") + "ShaderCache")
+                        // A cache that cannot be seeded only makes this launch slower.
+                        if (try? ModShaderCache.seed(key: key, into: cache, layout: layout, fs: fs)) != nil {
+                            report.shaderCacheKey = key
+                        }
+                    }
+                    try ModSupportSessionCompat.write(report, sessionPath: sessionPath, fs: fs)
                     switch mode {
                     case .hookRunner:
                         try Self.configureD3DX(fs: fs, sessionPath: sessionPath,
                             payloadDirectory: payloadDirectory, backend: backend,
-                            target: profile.runnerTarget)
+                            target: profile.runnerTarget, settings: settings)
                     case .nativeProxy:
                         try Self.verifyNativeSnapshot(manifest: manifest, fs: fs, sessionPath: sessionPath,
                             payloadDirectory: payloadDirectory, coreName: profile.coreName)
@@ -456,10 +506,10 @@ public actor ModSupportStore {
                             payloadDirectory: payloadDirectory, backend: backend, target: profile.runnerTarget,
                             windowsPayloadDirectory: Self.sessionDrivePayloadPath(letter: sessionDriveLetter,
                                 sessionName: sessionName, payloadDirectory: payloadDirectory),
-                            coreName: profile.coreName)
+                            coreName: profile.coreName, settings: settings)
                     }
                     try Self.seedUserConfig(fs: fs, layout: layout, sessionName: sessionName,
-                        payloadDirectory: payloadDirectory)
+                        payloadDirectory: payloadDirectory, report: report)
                     let runnerPath = try Self.sessionFile(manifest.runnerPath, sessionPath: sessionPath)
                     let injectorPath = try Self.sessionFile(manifest.injectorPath, sessionPath: sessionPath)
                     let payloadPath = try Self.sessionFile(manifest.payloadPath, sessionPath: sessionPath)

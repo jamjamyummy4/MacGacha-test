@@ -16,6 +16,7 @@ struct XXMIPanel: View {
     @State private var pendingRemoval: ManagedMod?
     @State private var confirmingRisk = false
     @State private var isDropTargeted = false
+    @State private var settingsBackups: [ModUserSettingsBackup] = []
 
     private var game: LauncherGame {
         LauncherGame.all.first { $0.id == gameID } ?? LauncherGame.all[0]
@@ -80,6 +81,7 @@ struct XXMIPanel: View {
                     }
                     folderSection
                     modsSection
+                    advancedSection
                 }
                 .formStyle(.grouped)
             }
@@ -323,6 +325,71 @@ struct XXMIPanel: View {
             .accessibilityLabel("Import mods")
             .accessibilityHint("Drop a folder or ZIP archive to import a mod")
             .accessibilityValue(isDropTargeted ? String(localized: "Ready to import") : "")
+    }
+
+    // MARK: - Advanced
+
+    private var d3dxSettings: ModD3DXSettings {
+        model.modSupportSnapshot(for: gameID)?.d3dxSettings ?? ModD3DXSettings()
+    }
+
+    private func updateD3DXSettings(_ change: (inout ModD3DXSettings) -> Void) {
+        guard !model.isModSupportBusy(for: gameID) else { return }
+        var settings = d3dxSettings
+        change(&settings)
+        guard settings != d3dxSettings else { return }
+        model.setModSupportD3DXSettings(settings, gameID: gameID)
+    }
+
+    private var advancedSection: some View {
+        Section {
+            Toggle("Keep shader cache between launches", isOn: Binding(
+                get: { d3dxSettings.shaderCache },
+                set: { value in updateD3DXSettings { $0.shaderCache = value } }))
+                .help("Mods that patch game shaders load faster after the first launch. Turning this off deletes the cache.")
+            Picker("Log detail", selection: Binding(
+                get: { d3dxSettings.logLevel },
+                set: { value in updateD3DXSettings { $0.logLevel = value } })) {
+                Text("Off").tag(ModD3DXSettings.LogLevel.disabled)
+                Text("Problems only").tag(ModD3DXSettings.LogLevel.warning)
+                Text("Detailed").tag(ModD3DXSettings.LogLevel.info)
+                Text("Everything (slow)").tag(ModD3DXSettings.LogLevel.debug)
+            }
+            .help("How much 3DMigoto writes to d3d11_log.txt, which MacGacha copies to its Logs folder.")
+            Picker("Hunting", selection: Binding(
+                get: { d3dxSettings.hunting ?? -1 },
+                set: { value in updateD3DXSettings { $0.hunting = value < 0 ? nil : value } })) {
+                Text("Package default").tag(-1)
+                Text("Off").tag(0)
+                Text("On").tag(1)
+                Text("Off until toggled in game").tag(2)
+            }
+            .help("3DMigoto's hunting mode, for mod makers. Leave it at the package default otherwise.")
+            HStack(spacing: 8) {
+                Button("Clear Shader Cache") { model.clearModSupportShaderCache(gameID: gameID) }
+                Menu("Restore Saved Mod Settings") {
+                    if settingsBackups.isEmpty {
+                        Text("No earlier versions yet")
+                    }
+                    ForEach(settingsBackups) { backup in
+                        Button(String(localized: "Version \(backup.revision) (\(ByteCountFormatter.string(fromByteCount: Int64(backup.size), countStyle: .file)))")) {
+                            model.restoreModSupportSettings(revision: backup.revision, gameID: gameID)
+                        }
+                    }
+                }
+                .fixedSize()
+                Spacer()
+            }
+            .disabled(model.isModSupportBusy(for: gameID))
+        } header: {
+            Text("Advanced")
+        } footer: {
+            Text("Changes apply to the next launch. Saved mod settings are the toggles and values mods remember (d3dx_user.ini); MacGacha keeps the last 10 versions. Restoring one while the game is running discards that session's changes.")
+        }
+        .task(id: model.isModSupportBusy(for: gameID)) {
+            guard !model.isModSupportBusy(for: gameID) else { return }
+            settingsBackups = await model.modSupportSettingsBackups(gameID: gameID)
+        }
     }
 
     // MARK: - Actions and labels

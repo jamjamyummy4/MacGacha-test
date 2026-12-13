@@ -73,6 +73,8 @@ public struct ModSupportSnapshot: Sendable, Equatable {
     public let modsDirectory: URL?
     /// Folders removed from MacGacha but kept on disk; refresh skips them.
     public let ignoredFolders: [String]
+    /// The per-game d3dx.ini settings MacGacha may change.
+    public var d3dxSettings = ModD3DXSettings()
 
     public var isInstalled: Bool { installedVersion != nil }
 

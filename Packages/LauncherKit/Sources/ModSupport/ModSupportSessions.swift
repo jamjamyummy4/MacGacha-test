@@ -131,10 +131,14 @@ extension ModSupportStore {
         let staged = try SafeRelativePath(container.description + "/Mods")
         // The same validation as launch preparation: stable `mod.id` folders,
         // no symlinks, no executable content, a present custom library.
-        try copyEnabledMods(state: state, library: library, fs: fs, modsPath: staged)
+        var report = try copyEnabledMods(state: state, library: library, fs: fs, modsPath: staged)
+        report.shaderCacheKey = ModSupportSessionCompat.read(sessionPath: layout.sessionPath(name), fs: fs)?.shaderCacheKey
         try fs.synchronizeTree(at: staged)
         guard !Task.isCancelled else { throw LauncherError.cancelled }
         try fs.publishDirectory(at: staged, to: modsPath)
+        // The finish merge reads the loaded mods' namespaces from the report.
+        try? ModSupportSessionCompat.write(report, sessionPath: layout.sessionPath(name), fs: fs)
+        recordNamespaceOwners(report, layout: layout, fs: fs)
         return ModLiveApplyResult(enabledMods: state.mods.filter(\.enabled).count)
     }
 }

@@ -109,8 +109,10 @@ private func prepareZZZ(_ store: ModSupportStore, root: URL, directX12: Bool = f
         // Core and mod includes load before the game creates buffers, so the
         // shipped deferral is switched off in this session copy only.
         #expect(value(ini, "System", "skip_early_includes_load") == ["0"])
-        // Logging, autosave and other shipped defaults are untouched.
-        #expect(value(ini, "Logging", "log_level") == ["info"])
+        // log_level is one of the allowed settings (default "warning"); autosave
+        // and other shipped defaults are untouched.
+        #expect(value(ini, "Logging", "log_level") == ["warning"])
+        #expect(value(ini, "Rendering", "cache_shaders") == ["1"])
         #expect(value(ini, "Device", "settings_auto_save_interval") == ["60"])
         #expect(value(ini, "Loader", "require_admin") == ["true"])
         #expect(value(ini, "Include", "exclude_recursive") == ["DISABLED*"])
@@ -186,6 +188,9 @@ private func prepareZZZ(_ store: ModSupportStore, root: URL, directX12: Bool = f
         let expected = fixture + "\r\n\r\n[Loader]\r\nloader = hook-runner.exe\r\ntarget = StarRail.exe\r\n"
             + "\r\n[System]\r\nproxy_d3d11 = Z:" + backend.path.replacingOccurrences(of: "/", with: "\\")
             + "\r\n\r\n[Include]\r\ninclude_recursive = Mods\r\n"
+            // The default allowed settings (see ModD3DXSettings).
+            + "\r\n[Logging]\r\nlog_level = warning\r\n"
+            + "\r\n[Rendering]\r\ncache_directory = ShaderCache\r\ncache_shaders = 1\r\n"
         for letter in ["M", "N"] {
             let prepared = try #require(try await store.prepareLaunch(gameID: "starrail",
                 runtimeBundleID: fixtureRuntime, backendD3D11: backend, sessionDriveLetter: letter))

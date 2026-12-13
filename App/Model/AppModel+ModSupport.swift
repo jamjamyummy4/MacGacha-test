@@ -166,6 +166,32 @@ enum ModSupportViewState: Equatable {
         }
     }
 
+    /// Log level, shader cache and hunting for the next launch.
+    func setModSupportD3DXSettings(_ settings: ModD3DXSettings,
+        gameID: String = AppModel.defaultModSupportGame) {
+        runModSupport(.saving, gameID: gameID) { store in
+            try await store.setD3DXSettings(settings)
+        }
+    }
+
+    func clearModSupportShaderCache(gameID: String = AppModel.defaultModSupportGame) {
+        runModSupport(.saving, gameID: gameID) { store in
+            try await store.clearShaderCache()
+        }
+    }
+
+    /// Earlier versions of the saved mod settings, newest first.
+    func modSupportSettingsBackups(gameID: String = AppModel.defaultModSupportGame) async
+        -> [ModUserSettingsBackup] {
+        (try? await store(for: gameID).userSettingsBackups()) ?? []
+    }
+
+    func restoreModSupportSettings(revision: Int, gameID: String = AppModel.defaultModSupportGame) {
+        runModSupport(.saving, gameID: gameID) { store in
+            try await store.restoreUserSettings(revision: revision)
+        }
+    }
+
     func moveModSupportDirectory(to destination: URL,
         gameID: String = AppModel.defaultModSupportGame) {
         runModSupport(.moving, gameID: gameID) { store in

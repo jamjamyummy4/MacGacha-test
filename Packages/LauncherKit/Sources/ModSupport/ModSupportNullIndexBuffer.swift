@@ -7,27 +7,40 @@ import LauncherCore
 /// then finds no index buffer bound and draws nothing for that part. Under
 /// D3DMetal the unbind does not take effect, so the part is redrawn with a
 /// previously bound part's triangles and its own textures, which shows up as
-/// textures stretched across the wrong part of the body.
+/// textures stretched across the wrong part of the body. An `ib =` line naming
+/// a resource whose file is missing binds nothing on Windows too, so it fails
+/// the same way.
 ///
-/// Each launch session's copy of an enabled mod gets every active `ib = null`
-/// replaced with a three-index all-zero buffer. Its one triangle is degenerate,
-/// so the part stays hidden exactly as on Windows. The mod library is never
-/// changed: only the session copies are rewritten.
+/// Each launch session's copy of an enabled mod gets those lines replaced with
+/// a three-index all-zero buffer. Its one triangle is degenerate, so the part
+/// stays hidden exactly as on Windows. The mod library is never changed: only
+/// the session copies are rewritten (see ModSupportSessionCompat).
 enum ModSupportNullIndexBuffer {
     static let resourceName = "ResourceMacGachaHiddenIB"
     /// Merged multi-outfit INIs reach a few MB; anything far larger is not a
     /// hand-written mod INI and is left alone.
     static let maximumINIBytes = 32 << 20
 
+    struct Rewrite: Equatable {
+        /// The rewritten INI, or nil when nothing changed.
+        var data: Data?
+        var nullLines = 0
+        var missingLines = 0
+    }
+
     /// The rewritten INI, or nil when it has no active `ib = null` line or
-    /// already defines the replacement resource. Works on raw bytes so any
-    /// encoding and line ending survive untouched.
-    static func rewritten(_ data: Data) -> Data? {
+    /// already defines the replacement resource.
+    static func rewritten(_ data: Data) -> Data? { rewrite(data).data }
+
+    /// Replaces `ib = null` and `ib = <name>` for every resource section name
+    /// in `missing` (lowercased). Works on raw bytes so any encoding and line
+    /// ending survive untouched.
+    static func rewrite(_ data: Data, hiding missing: Set<String> = []) -> Rewrite {
         let bytes = [UInt8](data)
-        guard !containsASCIICaseInsensitive(bytes, "[" + resourceName.lowercased() + "]") else { return nil }
+        guard !containsASCIICaseInsensitive(bytes, "[" + resourceName.lowercased() + "]") else { return Rewrite() }
         var output: [UInt8] = []
         output.reserveCapacity(bytes.count + 256)
-        var replaced = 0
+        var result = Rewrite()
         var start = 0
         var newline: [UInt8] = [0x0A]
         var sawNewline = false
@@ -41,22 +54,25 @@ enum ModSupportNullIndexBuffer {
                 sawNewline = true
             }
             let line = bytes[start..<contentEnd]
-            if isNullIndexBufferLine(line) {
+            let value = indexBufferValue(line)
+            if value == "null" || value.map({ missing.contains($0) }) == true {
+                if value == "null" { result.nullLines += 1 } else { result.missingLines += 1 }
                 let indent = line.prefix { $0 == 0x20 || $0 == 0x09 }
                 output.append(contentsOf: indent)
                 output.append(contentsOf: Array("ib = \(resourceName)".utf8))
-                replaced += 1
             } else {
                 output.append(contentsOf: line)
             }
             output.append(contentsOf: bytes[contentEnd..<min(end + 1, bytes.count)])
             start = end + 1
         }
-        guard replaced > 0 else { return nil }
+        let replaced = result.nullLines + result.missingLines
+        guard replaced > 0 else { return Rewrite() }
         if let last = output.last, last != 0x0A { output.append(contentsOf: newline) }
         for text in ["",
-            "; MacGacha (D3DMetal): \(replaced) \"ib = null\" line(s) above now bind this all-zero",
-            "; index buffer instead. Its one triangle is degenerate, so the part stays hidden.",
+            "; MacGacha (D3DMetal): \(replaced) \"ib =\" line(s) above that bound no index buffer",
+            "; (\"null\" or a missing file) now bind this all-zero one. Its one triangle is",
+            "; degenerate, so the part stays hidden as on Windows.",
             "[\(resourceName)]",
             "type = Buffer",
             "format = DXGI_FORMAT_R32_UINT",
@@ -64,31 +80,28 @@ enum ModSupportNullIndexBuffer {
             output.append(contentsOf: Array(text.utf8))
             output.append(contentsOf: newline)
         }
-        return Data(output)
+        result.data = Data(output)
+        return result
     }
 
     /// `ib = null` with any spacing and letter case, alone on its line.
     /// 3DMigoto has no trailing comments, and `;` lines are never matched.
     static func isNullIndexBufferLine(_ line: ArraySlice<UInt8>) -> Bool {
+        indexBufferValue(line) == "null"
+    }
+
+    /// The lowercased value of an `ib = <value>` line, or nil for any other line.
+    static func indexBufferValue(_ line: ArraySlice<UInt8>) -> String? {
         let isSpace: (UInt8) -> Bool = { $0 == 0x20 || $0 == 0x09 }
-        guard let equals = line.firstIndex(of: 0x3D) else { return false }
-        let key = line[line.startIndex..<equals].drop(while: isSpace).reversed().drop(while: isSpace).reversed()
-        let value = line[(equals + 1)...].drop(while: isSpace).reversed().drop(while: isSpace).reversed()
-        return lowercasedASCII(Array(key)) == Array("ib".utf8) && lowercasedASCII(Array(value)) == Array("null".utf8)
+        guard let equals = line.firstIndex(of: 0x3D) else { return nil }
+        let key = Array(line[line.startIndex..<equals].drop(while: isSpace).reversed().drop(while: isSpace).reversed())
+        guard lowercasedASCII(key) == Array("ib".utf8) else { return nil }
+        let value = Array(line[(equals + 1)...].drop(while: isSpace).reversed().drop(while: isSpace).reversed())
+        guard !value.isEmpty else { return nil }
+        return String(decoding: lowercasedASCII(value), as: UTF8.self)
     }
 
-    /// Rewrites every `.ini` below a session's Mods folder in place.
-    static func apply(fs: ContainedFileSystem, modsPath: SafeRelativePath) throws {
-        for entry in try fs.inspectTree(at: modsPath) where entry.type == .regularFile {
-            guard entry.path.components.last?.lowercased().hasSuffix(".ini") == true,
-                entry.size <= Int64(maximumINIBytes) else { continue }
-            let path = try SafeRelativePath(modsPath.description + "/" + entry.path.description)
-            let data = try fs.readFile(at: path, maxBytes: maximumINIBytes)
-            if let updated = rewritten(data) { try fs.writeAtomically(updated, to: path) }
-        }
-    }
-
-    private static func lowercasedASCII(_ bytes: [UInt8]) -> [UInt8] {
+    static func lowercasedASCII(_ bytes: [UInt8]) -> [UInt8] {
         bytes.map { (0x41...0x5A).contains($0) ? $0 + 0x20 : $0 }
     }
 

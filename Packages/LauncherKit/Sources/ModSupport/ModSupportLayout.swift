@@ -76,6 +76,8 @@ struct ModSupportLayout: Sendable {
 
     var statePath: SafeRelativePath { try! SafeRelativePath("\(gamePath)/state.json") }
     var userDirectoryPath: SafeRelativePath { try! SafeRelativePath("\(gamePath)/User") }
+    /// Kept 3DMigoto shader cache; see ModShaderCache.
+    var shaderCachePath: SafeRelativePath { try! SafeRelativePath("\(gamePath)/ShaderCache") }
     var userConfigPath: SafeRelativePath { try! SafeRelativePath("\(gamePath)/User/d3dx-user.json") }
 
     func packagePath(for version: String) -> SafeRelativePath {

@@ -22,6 +22,14 @@ private struct StoredUserConfig: Codable, Equatable {
     }
 }
 
+/// One backed-up version of a game's saved mod settings.
+public struct ModUserSettingsBackup: Sendable, Equatable, Identifiable {
+    public var id: Int { revision }
+    public let revision: Int
+    /// Size of the saved `d3dx_user.ini` in bytes.
+    public let size: Int
+}
+
 private struct SessionUserConfigMarker: Codable, Equatable {
     var schemaVersion = 1
     var baselineRevision = 0
@@ -72,7 +80,114 @@ extension ModSupportStore {
             throw LauncherError.io("mod support user settings exceed their size limit")
         }
         try fs.createDirectory(at: layout.userDirectoryPath)
+        // Keep the version being replaced so a bad session can be undone.
+        if let previous = try? loadStoredUserConfig(layout: layout, fs: fs), previous.data != nil,
+            previous.revision != stored.revision {
+            try? saveUserConfigBackup(previous, layout: layout, fs: fs)
+        }
         try writeAtomicallyReconciled(data, to: layout.userConfigPath, fs: fs)
+    }
+
+    static let maximumUserConfigBackups = 10
+    private static let backupPrefix = "d3dx-user."
+    private static let backupSuffix = ".json"
+
+    private static func userConfigBackupPath(_ revision: Int, layout: ModSupportLayout) -> SafeRelativePath {
+        try! SafeRelativePath("\(layout.userDirectoryPath.description)/history/\(backupPrefix)\(revision)\(backupSuffix)")
+    }
+
+    private static func saveUserConfigBackup(_ stored: StoredUserConfig, layout: ModSupportLayout,
+        fs: ContainedFileSystem) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try fs.createDirectory(at: SafeRelativePath(layout.userDirectoryPath.description + "/history"))
+        try fs.writeAtomically(try encoder.encode(stored), to: userConfigBackupPath(stored.revision, layout: layout))
+        let revisions = try userConfigBackupRevisions(layout: layout, fs: fs)
+        for revision in revisions.dropLast(maximumUserConfigBackups) {
+            try? fs.removeFile(at: userConfigBackupPath(revision, layout: layout))
+        }
+    }
+
+    /// Backed-up revisions, oldest first.
+    static func userConfigBackupRevisions(layout: ModSupportLayout, fs: ContainedFileSystem) throws -> [Int] {
+        let history = try SafeRelativePath(layout.userDirectoryPath.description + "/history")
+        guard try fs.itemType(at: history) == .directory else { return [] }
+        return try fs.contentsOfDirectory(at: history).compactMap { path -> Int? in
+            guard let name = path.components.last, name.hasPrefix(backupPrefix), name.hasSuffix(backupSuffix) else {
+                return nil
+            }
+            return Int(name.dropFirst(backupPrefix.count).dropLast(backupSuffix.count))
+        }.sorted()
+    }
+
+    /// Makes a backed-up revision current again, as a new revision. The
+    /// version it replaces is backed up in turn, so a restore can be undone.
+    static func restoreUserConfig(revision: Int, layout: ModSupportLayout, fs: ContainedFileSystem) throws {
+        let path = userConfigBackupPath(revision, layout: layout)
+        guard try fs.itemType(at: path) == .regularFile else {
+            throw LauncherError.io("That saved mod settings version no longer exists")
+        }
+        let data = try fs.readFile(at: path, maxBytes: ModSupportConstants.maximumSRMIUserConfigEncodedBytes)
+        let backup: StoredUserConfig
+        do {
+            backup = try JSONDecoder().decode(StoredUserConfig.self, from: data)
+            try backup.validate()
+        } catch {
+            throw LauncherError.journalCorrupt("the saved mod settings backup is invalid")
+        }
+        let current = try loadStoredUserConfig(layout: layout, fs: fs)
+        try saveStoredUserConfig(StoredUserConfig(revision: current.revision + 1, data: backup.data),
+            layout: layout, fs: fs)
+    }
+
+    /// Size in bytes of each backed-up revision's settings, newest first.
+    static func userConfigBackups(layout: ModSupportLayout, fs: ContainedFileSystem) throws -> [ModUserSettingsBackup] {
+        try userConfigBackupRevisions(layout: layout, fs: fs).reversed().compactMap { revision in
+            let path = userConfigBackupPath(revision, layout: layout)
+            guard let data = try? fs.readFile(at: path, maxBytes: ModSupportConstants.maximumSRMIUserConfigEncodedBytes),
+                let stored = try? JSONDecoder().decode(StoredUserConfig.self, from: data) else { return nil }
+            return ModUserSettingsBackup(revision: revision, size: stored.data?.count ?? 0)
+        }
+    }
+
+    static let maximumKnownNamespaces = 20_000
+
+    static func namespaceOwnersPath(_ layout: ModSupportLayout) -> SafeRelativePath {
+        try! SafeRelativePath(layout.userDirectoryPath.description + "/mod-namespaces.json")
+    }
+
+    /// Namespace → mod ID of every mod a session has loaded, so the saved
+    /// settings of a namespaced mod stay attributed while it is switched off.
+    /// The current report wins over what was recorded before.
+    static func namespaceOwners(report: ModSessionReport?, layout: ModSupportLayout,
+        fs: ContainedFileSystem) -> [String: String] {
+        let path = namespaceOwnersPath(layout)
+        var owners: [String: String] = [:]
+        if (try? fs.itemType(at: path)) == .regularFile,
+            let data = try? fs.readFile(at: path, maxBytes: ModSupportConstants.maximumSRMIUserConfigEncodedBytes),
+            let known = try? JSONDecoder().decode([String: String].self, from: data) {
+            owners = known
+        }
+        return owners.merging(ModUserConfigMerge.namespaceOwners(report)) { _, current in current }
+    }
+
+    /// Adds the report's namespaces to the recorded ones. Best effort.
+    static func recordNamespaceOwners(_ report: ModSessionReport, layout: ModSupportLayout,
+        fs: ContainedFileSystem) {
+        let current = ModUserConfigMerge.namespaceOwners(report)
+        guard !current.isEmpty else { return }
+        let owners = namespaceOwners(report: report, layout: layout, fs: fs)
+        guard owners.count <= maximumKnownNamespaces else { return }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(owners),
+            data.count <= ModSupportConstants.maximumSRMIUserConfigEncodedBytes else { return }
+        try? fs.createDirectory(at: layout.userDirectoryPath)
+        try? fs.writeAtomically(data, to: namespaceOwnersPath(layout))
+    }
+
+    static func lastSessionReportPath(_ layout: ModSupportLayout) -> SafeRelativePath {
+        try! SafeRelativePath(layout.userDirectoryPath.description + "/last-session-report.json")
     }
 
     private static func sessionUserConfigPath(_ sessionName: String, layout: ModSupportLayout,
@@ -83,10 +198,17 @@ extension ModSupportStore {
 
     /// Adds the durable user file and a baseline marker to a fresh session.
     /// Failing to seed is a launch failure, not a silent loss of preferences.
+    /// Only the saved variables of mods this session loads are seeded; see
+    /// ModUserConfigMerge.
     static func seedUserConfig(fs: ContainedFileSystem, layout: ModSupportLayout, sessionName: String,
-        payloadDirectory: SafeRelativePath?) throws {
+        payloadDirectory: SafeRelativePath?, report: ModSessionReport? = nil) throws {
         let stored = try loadStoredUserConfig(layout: layout, fs: fs)
-        if let data = stored.data {
+        if let report { recordNamespaceOwners(report, layout: layout, fs: fs) }
+        if var data = stored.data {
+            if let report {
+                data = ModUserConfigMerge.seed(data, loaded: Set(report.mods.map { $0.id.lowercased() }),
+                    namespaceOwners: namespaceOwners(report: report, layout: layout, fs: fs))
+            }
             let path = sessionUserConfigPath(sessionName, layout: layout, payloadDirectory: payloadDirectory)
             try fs.writeAtomically(data, to: path)
         }
@@ -174,6 +296,12 @@ extension ModSupportStore {
         }
         let markerPath = layout.sessionMarkerPath(name)
         guard let marker = try loadSessionMarker(name, layout: layout, fs: fs) else { return .notPrepared }
+        let report = ModSupportSessionCompat.read(sessionPath: sessionPath, fs: fs)
+        if let key = report?.shaderCacheKey, loadD3DXSettings(layout: layout, fs: fs).shaderCache,
+            let cache = try? SafeRelativePath(sessionPath.description + "/"
+                + (marker.payloadDirectory.map { $0 + "/" } ?? "") + "ShaderCache") {
+            ModShaderCache.harvest(key: key, from: cache, layout: layout, fs: fs)
+        }
         let stored = try loadStoredUserConfig(layout: layout, fs: fs)
         guard stored.revision == marker.baselineRevision else { return .superseded }
         let payload = try marker.payloadDirectory.map { value -> SafeRelativePath in
@@ -192,11 +320,30 @@ extension ModSupportStore {
         } else {
             data = nil
         }
-        if data == stored.data {
+        // Mods in the session's Mods folder were loaded (live-applied ones
+        // included); the stored settings of every other mod are kept.
+        if let report {
+            try? fs.createDirectory(at: layout.userDirectoryPath)
+            if let encoded = try? JSONEncoder().encode(report) {
+                try? fs.writeAtomically(encoded, to: lastSessionReportPath(layout))
+            }
+        }
+        let modsPath = try SafeRelativePath(sessionPath.description + "/"
+            + (payload.map { $0.description + "/" } ?? "") + "Mods")
+        var loaded = Set(report?.mods.map { $0.id.lowercased() } ?? [])
+        if (try? fs.itemType(at: modsPath)) == .directory,
+            let names = try? fs.contentsOfDirectory(at: modsPath) {
+            loaded = Set(names.compactMap { $0.components.last?.lowercased() })
+        }
+        var merged = ModUserConfigMerge.merged(stored: stored.data, harvested: data, loaded: loaded,
+            namespaceOwners: namespaceOwners(report: report, layout: layout, fs: fs))
+        // Never fail a finish over the kept extras: fall back to the saved file.
+        if (merged?.count ?? 0) > ModSupportConstants.maximumSRMIUserConfigBytes { merged = data ?? stored.data }
+        if merged == stored.data {
             try? fs.removeFile(at: markerPath)
             return .unchanged
         }
-        try saveStoredUserConfig(StoredUserConfig(revision: stored.revision + 1, data: data),
+        try saveStoredUserConfig(StoredUserConfig(revision: stored.revision + 1, data: merged),
             layout: layout, fs: fs)
         try? fs.removeFile(at: markerPath)
         return .stored
