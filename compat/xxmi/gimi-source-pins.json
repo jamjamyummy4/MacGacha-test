@@ -6,7 +6,7 @@
   ],
   "package": {
     "id": "genshin-gimi",
-    "version": "8.9.4-macgacha.12",
+    "version": "8.9.4-macgacha.14",
     "gameID": "genshin",
     "targetExe": "GenshinImpact.exe",
     "supportedRuntimeBundleIDs": [
@@ -30,7 +30,7 @@
       "size": 55932,
       "sha256": "6aedb78400808a60ee53c540f2f592fb519491c6021a36eb5d2a48b4c7e91f9d"
     },
-    "versionNote": "Revisions .2 to .11 were on-device diagnostic builds and were not published; .9 had the same shader edits as this release."
+    "versionNote": "Revisions .2 to .11 and .13 were on-device diagnostic builds and were not published. .12 removed TexFx's o6 output entirely; .14 restores its transparency pass through o2."
   },
   "verifiedBinaries": {
     "runner": {
@@ -248,7 +248,7 @@
     "sourceTreeFileCount": 56,
     "runtimeRoot": "GIMI",
     "runtimeFileCount": 51,
-    "runtimeTreeSHA256": "234d1f47263e58b666135909ca0df1e7ba1c31b9e50d296baf1e17841ff03403"
+    "runtimeTreeSHA256": "0dd64dd722c28f2ee7f2b7566921a50ea1248e838d6e91cc4de1e247f10b47cf"
   },
   "runtimeFiles": {
     "Core/Debugger/Debugger.ini": {
@@ -388,8 +388,8 @@
       "sha256": "88920e423ddef66372fdbf4deee03c310f9f348b80650cb51c41f871f6e97c99"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini": {
-      "size": 9183,
-      "sha256": "3c121ba86dbf41ac7a1b2611cfaf8876ae7a9f1df8ea4230268685dd3e8e02ed"
+      "size": 9341,
+      "sha256": "a9a27db1ae4460a0f38d39b11dcdbe87b56a19cee9d8899d20589c9406b092b5"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/LegacyCommands.ini": {
       "size": 2914,
@@ -404,8 +404,8 @@
       "sha256": "47b52fd4d1271246c6fc13fab7a46c369d0925d05c93d9ff85816182efd93db1"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/TransparencyDriver.ini": {
-      "size": 6909,
-      "sha256": "fab3edee122a2fb2994c78ae9e4f61c8efe9b9b75881a32316bbb2921dad193d"
+      "size": 7095,
+      "sha256": "0676781dae97ba0e5f384cbcf2d42d970cbea131e83a013145484e41da381c42"
     },
     "Core/GIMI/Libraries/Tracking.ini": {
       "size": 3620,
@@ -460,8 +460,14 @@
     {
       "path": "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini",
       "tool": "scripts/xxmi-gimi-payload.py",
-      "change": "Comments out TexFx's `dcl_output o6.xyzw` declaration and its six `mov o6.*` writes.",
-      "reason": "TexFx adds a 7th render-target output to character diffuse shaders. Under D3DMetal the game crashed as the open world first rendered; without o6 it runs (tested on device). Only TexFx's red-channel front/back transparency pass is lost."
+      "change": "Drops TexFx's `dcl_output o6.xyzw`; its six `mov o6.*` writes go to a temp register, which is copied to o2 only during TexFx's own transparency pass (x70 < -1).",
+      "reason": "TexFx adds a 7th render-target output to character diffuse shaders, which also run in the game's normal pass with only o0-o5 bound. Under D3DMetal the game crashed as the open world first rendered. o2 is declared by every matched shader and is not read by TexFx's composite."
+    },
+    {
+      "path": "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/TransparencyDriver.ini",
+      "tool": "scripts/xxmi-gimi-payload.py",
+      "change": "Binds ResourceFakeo6.F/.B to o2 instead of o6 for TexFx's front/back transparency draws.",
+      "reason": "Delivers the rerouted o6 values to the same resource the transparency composite already reads."
     },
     {
       "path": "Core/auto_update.xcmd",

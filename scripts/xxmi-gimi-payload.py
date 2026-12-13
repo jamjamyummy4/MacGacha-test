@@ -8,13 +8,17 @@ Copies the tagged GIMI-Package `GIMI/` tree (`Core/`, `ShaderFixes/`,
 an empty output directory, then applies MacGacha's one D3DMetal compatibility
 edit:
 
-TexFx's diffuse pixel-shader patch declares and writes an extra render-target
-output (`o6`). Character shaders draw to `o0`-`o5`; on Windows an `o6` write
-without a bound target is dropped, but under D3DMetal the game crashes the
-moment the world first renders. The edit comments out the `o6` declaration and
-its six writes. Every other TexFx feature (glow, bloom, outline colours, hue
-shifts, uncensor modes, transparency discards) is unchanged; only the
-red-channel front/back transparency pass that wrote `o6` is lost.
+TexFx's diffuse pixel-shader patch declares and writes a seventh render-target
+output (`o6`) for its red-channel (partial) transparency pass. The same shader
+also runs in the game's normal pass, where only `o0`-`o5` are bound; on Windows
+the `o6` write is dropped there, but under D3DMetal the game crashes the moment
+the world first renders. The edit keeps the feature without `o6`: the shader
+collects the four `o6` values in a temporary register and, only during TexFx's
+own transparency pass, writes them to `o2` (declared by every matched shader
+and unused by TexFx's composite there). TransparencyDriver.ini binds the `o6`
+copy (`ResourceFakeo6.F`/`.B`) to `o2` for that pass instead of the `o2` copy,
+so the composite reads the same data as before. The game's normal pass never
+writes `o2` differently.
 
 `Core/auto_update.xcmd` (an XXMI Launcher update script) is not staged. The
 result is verified against compat/xxmi/gimi-source-pins.json by the packager.
@@ -28,22 +32,61 @@ import shutil
 import sys
 from pathlib import Path
 
-DIFFUSE_REGEX = Path("Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini")
-O6_LINE = re.compile(r"(?m)^(\s*)(dcl_output o6\.xyzw.*|mov o6\..*)$")
-O6_EDIT_COUNT = 7
-NOTE = "; MacGacha (D3DMetal): no o6 output, removed "
+TEXFX = Path("Core/GIMI/Libraries/TexFx/hic_sunt_dracones")
+DIFFUSE_REGEX = TEXFX / "DiffusePixelShaderRegex.ini"
+TRANSPARENCY_DRIVER = TEXFX / "TransparencyDriver.ini"
+NOTE = "; MacGacha (D3DMetal): o6 is carried in a temp and written to o2, see xxmi-gimi-payload.py"
+INIT_O6 = "mov ${fakeo6}.xyzw, l(0.000000, 0.000000, 0.000000, 0.000000)\\n"
+WRITE_O6 = (
+    "; MacGacha (D3DMetal): only in TexFx's transparency pass (x70 < -1), o2 carries o6\n"
+    "ld_indexable(texture1d)(float,float,float,float) ${ini70}.xyzw, l(70,0), t120.xyzw\\n\n"
+    "lt ${msg}.y, ${ini70}.x, l(-1.000000)\\n\n"
+    "if_nz ${msg}.y\\n\n"
+    "    mov o2.xyzw, ${fakeo6}.xyzw\\n\n"
+    "endif\\n\n"
+)
 
 
 class StageError(RuntimeError):
     pass
 
 
-def disable_texfx_o6(path: Path) -> None:
+def _replace(text: str, old: str, new: str, count: int, what: str) -> str:
+    found = text.count(old)
+    if found != count:
+        raise StageError(f"expected {count} {what}, found {found}")
+    return text.replace(old, new)
+
+
+def reroute_texfx_o6(payload: Path) -> None:
+    path = payload / DIFFUSE_REGEX
     text = path.read_text(encoding="utf-8-sig")
-    edited, count = O6_LINE.subn(lambda m: m.group(1) + NOTE + m.group(2), text)
-    if count != O6_EDIT_COUNT:
-        raise StageError(f"expected {O6_EDIT_COUNT} TexFx o6 lines in {path}, found {count}")
-    path.write_text(edited, encoding="utf-8", newline="")
+    text = _replace(text, "\ntemps = msg ini69 ini70 tex69 dim storage r0 r1 r2 texcoord\n",
+        "\ntemps = msg ini69 ini70 tex69 dim storage r0 r1 r2 texcoord fakeo6\n", 1, "TexFx temps line")
+    text = _replace(text, "\ndcl_output o6.xyzw\n", "\n" + NOTE + "\n; dcl_output o6.xyzw\n", 1,
+        "TexFx o6 declaration")
+    text = _replace(text, "\n; EXPERIMENTAL\n", "\n; EXPERIMENTAL\n" + INIT_O6 + "\n", 1,
+        "TexFx experimental block")
+    writes = re.compile(r"(?m)^(\s*)mov o6\.([xyzw]), ")
+    text, count = writes.subn(lambda m: f"{m.group(1)}mov ${{fakeo6}}.{m.group(2)}, ", text)
+    if count != 6:
+        raise StageError(f"expected 6 TexFx o6 writes, found {count}")
+    head, sep, tail = text.rpartition("\nret\n")
+    if not sep or "ShaderRegexDiffuseTransparency.Pattern.Replace" not in head:
+        raise StageError("TexFx replacement does not end with ret")
+    text = head + "\n" + WRITE_O6 + "ret\n" + tail
+    if re.search(r"(?m)^[^;\n]*\bo6\.", text):
+        raise StageError("TexFx diffuse regex still writes o6")
+    path.write_text(text, encoding="utf-8", newline="")
+
+    path = payload / TRANSPARENCY_DRIVER
+    text = path.read_text(encoding="utf-8-sig")
+    for side in ("F", "B"):
+        text = _replace(text, f"\no2 = ref ResourceFakeo2.{side}\n", f"\no2 = ref ResourceFakeo6.{side}\n", 1,
+            f"TexFx o2 binding ({side})")
+        text = _replace(text, f"\no6 = ref ResourceFakeo6.{side}\n",
+            f"\n{NOTE}\n; o6 = ref ResourceFakeo6.{side}\n", 1, f"TexFx o6 binding ({side})")
+    path.write_text(text, encoding="utf-8", newline="")
 
 
 def stage(gimi_dir: Path, core_dir: Path, output: Path) -> None:
@@ -62,7 +105,7 @@ def stage(gimi_dir: Path, core_dir: Path, output: Path) -> None:
     (output / "Core" / "auto_update.xcmd").unlink(missing_ok=True)
     for name in ("d3d11.dll", "d3dcompiler_47.dll"):
         shutil.copy2(core_dir / name, output / name)
-    disable_texfx_o6(output / DIFFUSE_REGEX)
+    reroute_texfx_o6(output)
 
 
 def main() -> int:

@@ -45,7 +45,7 @@ Mod injection is off by default. Read [Is it safe?](#is-it-safe) before you enab
 - Global edition only, on Direct3D 11 with the D3DMetal runtime above. The Chinese edition (YuanShen.exe) isn't supported.
 - GIMI loads the same way as ZZMI does for ZZZ. For one session, MacGacha places the shared XXMI core as the prefix's `d3d11.dll`, with a DLL override that applies only to `GenshinImpact.exe`. It records every file it changes and puts the originals back afterwards.
 - Genshin has no built-in package. Build `XXMI-GI-<version>.zip` from `compat/xxmi/gimi-source-pins.json` (see [the XXMI build guide](compat/xxmi/README.md)), then use **XXMI → Import Package…** on Genshin.
-- **One D3DMetal change to GIMI:** TexFx's character-shader patch adds a seventh render-target output (`o6`), and D3DMetal crashed the game as soon as the open world rendered. The packaged TexFx leaves that output out. Everything else in GIMI and TexFx is unchanged; only TexFx's red-channel front/back transparency pass is lost.
+- **One D3DMetal change to GIMI:** TexFx's character-shader patch adds a seventh render-target output (`o6`), and D3DMetal crashed the game as soon as the open world rendered. The packaged TexFx carries that output's values in a temporary register and writes them to `o2` only during its own transparency pass, so its red-channel (partial) transparency still works. Everything else in GIMI and TexFx is unchanged.
 - **Hidden mod parts on D3DMetal:** many mods hide a model part with `ib = null`. D3DMetal does not clear the index buffer, so the hidden part was redrawn with another part's triangles and showed as textures stretched across the body. Each launch session's copy of an enabled mod has every active `ib = null` replaced with a three-index all-zero buffer (`ResourceMacGachaHiddenIB`), whose one degenerate triangle keeps the part hidden. Mods in your library are never changed.
 - Genshin has its own mod library (`MacGacha-GI-Mods`) and its own settings.
 
@@ -81,7 +81,7 @@ Mod injection is off by default. Read [Is it safe?](#is-it-safe) before you enab
 | XXMI Libraries (3DMigoto core) | 1.2.3 |
 | SRMI package for Star Rail | 2.4.3 (`2.4.3-macgacha.4`) |
 | ZZMI package for ZZZ | 1.5.2 (`1.5.2-macgacha.2`) |
-| GIMI package for Genshin | 8.9.4 (`8.9.4-macgacha.12`, import only) |
+| GIMI package for Genshin | 8.9.4 (`8.9.4-macgacha.14`, import only) |
 
 **Updating the XXMI package.** After installing a new MacGacha, open **XXMI → Update** in each game to install its built-in package. Your mods and settings are kept. A package fix can also ship on its own as a standalone `XXMI-HSR-…zip` or `XXMI-ZZZ-…zip` on the [releases page](https://github.com/notsonata/MacGacha-xxmi/releases). Extract it and choose its folder in **XXMI → Import Package…**. MacGacha never replaces a newer imported package with an older built-in one without asking. A package that needs a newer MacGacha says so instead of installing. For maintainers, see [the XXMI build guide](compat/xxmi/README.md).
 

@@ -352,8 +352,13 @@ v8.9.4 `GIMI/` tree (`Core/`, `ShaderFixes/` and `d3dx.ini`) without
 `d3dcompiler_47.dll`, and applies one D3DMetal edit: TexFx's
 `DiffusePixelShaderRegex.ini` no longer declares or writes the extra `o6`
 render-target output. With that output, Genshin crashed under D3DMetal as the
-open world first rendered. Without it, the game runs with full GIMI and TexFx
-(tested on device). Only TexFx's red-channel front/back transparency pass is lost.
+open world first rendered, because the same shader also runs in the game's
+normal pass where only `o0`-`o5` exist. The `o6` values are kept in a temporary
+register and written to `o2` only during TexFx's own transparency pass, and
+`TransparencyDriver.ini` binds the `o6` copy to `o2` for that pass, so the
+transparency composite reads the same data. `8.9.4-macgacha.12` simply dropped
+`o6` and lost red-channel transparency; `.14` launches on device with the
+reroute (its see-through output was not yet compared against Windows).
 
 ```sh
 git clone --branch v8.9.4 https://github.com/SilentNightSound/GIMI-Package "$GIMI_SRC"
