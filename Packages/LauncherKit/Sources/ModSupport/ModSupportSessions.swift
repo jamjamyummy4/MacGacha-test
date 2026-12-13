@@ -131,8 +131,15 @@ extension ModSupportStore {
         let staged = try SafeRelativePath(container.description + "/Mods")
         // The same validation as launch preparation: stable `mod.id` folders,
         // no symlinks, no executable content, a present custom library.
-        var report = try copyEnabledMods(state: state, library: library, fs: fs, modsPath: staged)
-        report.shaderCacheKey = ModSupportSessionCompat.read(sessionPath: layout.sessionPath(name), fs: fs)?.shaderCacheKey
+        let payloadRoot = try SafeRelativePath(layout.sessionPath(name).description
+            + (payload.map { "/" + $0.description } ?? ""))
+        let namespaces = ModSupportSessionCompat.libraryNamespaces(fs: fs,
+            libraries: try librariesPath(payloadRoot: payloadRoot, coreName: layout.profile.coreName))
+        var report = try copyEnabledMods(state: state, library: library, fs: fs, modsPath: staged,
+            libraryNamespaces: namespaces)
+        let previous = ModSupportSessionCompat.read(sessionPath: layout.sessionPath(name), fs: fs)
+        report.shaderCacheKey = previous?.shaderCacheKey
+        report.compiledShaders = previous?.compiledShaders
         try fs.synchronizeTree(at: staged)
         guard !Task.isCancelled else { throw LauncherError.cancelled }
         try fs.publishDirectory(at: staged, to: modsPath)

@@ -178,7 +178,10 @@ enum ModShaderCache {
         fs: ContainedFileSystem) throws {
         let root = rootPath(layout)
         guard try fs.itemType(at: root) == .directory else { try fs.createDirectory(at: sessionCache); return }
-        for entry in try fs.contentsOfDirectory(at: root) where entry.components.last != key {
+        // Other package versions' caches are dropped; this key's compiled
+        // shaders (ModCompiledShaders) stay beside its ShaderRegex cache.
+        let keep: Set<String> = [key, ModCompiledShaders.storeName(key)]
+        for entry in try fs.contentsOfDirectory(at: root) where !keep.contains(entry.components.last ?? "") {
             try? fs.removeItem(at: entry)
         }
         let kept = try SafeRelativePath(root.description + "/" + key)

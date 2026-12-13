@@ -493,10 +493,13 @@ public actor ModSupportStore {
                 do {
                     try Self.copyPackage(manifest: manifest, layout: layout, fs: fs, sessionPath: sessionPath)
                     let payloadDirectory = try Self.payloadDirectory(for: manifest)
-                    let modsPath = try SafeRelativePath(sessionPath.description + "/"
-                        + (payloadDirectory.map { $0.description + "/" } ?? "") + "Mods")
+                    let payloadRoot = try SafeRelativePath(sessionPath.description
+                        + (payloadDirectory.map { "/" + $0.description } ?? ""))
+                    let modsPath = try SafeRelativePath(payloadRoot.description + "/Mods")
+                    let namespaces = ModSupportSessionCompat.libraryNamespaces(fs: fs,
+                        libraries: try Self.librariesPath(payloadRoot: payloadRoot, coreName: profile.coreName))
                     var report = try Self.copyEnabledMods(state: state, library: library, fs: fs,
-                        modsPath: modsPath)
+                        modsPath: modsPath, libraryNamespaces: namespaces)
                     let settings = Self.loadD3DXSettings(layout: layout, fs: fs)
                     if settings.shaderCache {
                         let key = ModShaderCache.key(packageVersion: manifest.version,
@@ -506,6 +509,8 @@ public actor ModSupportStore {
                         // A cache that cannot be seeded only makes this launch slower.
                         if (try? ModShaderCache.seed(key: key, into: cache, layout: layout, fs: fs)) != nil {
                             report.shaderCacheKey = key
+                            report.compiledShaders = ModCompiledShaders.seed(key: key, sessionPath: sessionPath,
+                                payloadRoot: payloadRoot, modIDs: report.mods.map(\.id), layout: layout, fs: fs)
                         }
                     }
                     try ModSupportSessionCompat.write(report, sessionPath: sessionPath, fs: fs)

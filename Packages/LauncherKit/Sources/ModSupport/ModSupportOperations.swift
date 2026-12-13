@@ -236,7 +236,8 @@ extension ModSupportStore {
     /// the D3DMetal compatibility pass to the copies only.
     @discardableResult
     static func copyEnabledMods(state: ModSupportState, library: ContainedFileSystem,
-        fs: ContainedFileSystem, modsPath: SafeRelativePath) throws -> ModSessionReport {
+        fs: ContainedFileSystem, modsPath: SafeRelativePath, libraryNamespaces: Set<String> = [])
+        throws -> ModSessionReport {
         try fs.createDirectory(at: modsPath)
         var report = ModSessionReport()
         // 3DMigoto skips a DISABLED… folder, so such a mod never loads.
@@ -253,7 +254,7 @@ extension ModSupportStore {
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
             // Only this session's copy changes; see ModSupportSessionCompat.
             var compat = try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
-                id: mod.id, name: mod.name)
+                id: mod.id, name: mod.name, libraryNamespaces: libraryNamespaces)
             compat.skippedFiles = Array(scan.skipped.prefix(ModSupportSessionCompat.maximumListedProblems))
             compat.cloned = cloned
             report.mods.append(compat)
@@ -292,6 +293,11 @@ extension ModSupportStore {
 
     /// The shipped model importer core include (ZZMI or GIMI) and mods folder a
     /// native snapshot must load.
+    /// The package's own library folder inside a payload root.
+    static func librariesPath(payloadRoot: SafeRelativePath, coreName: String) throws -> SafeRelativePath {
+        try SafeRelativePath(payloadRoot.description + "/Core/" + coreName + "/Libraries")
+    }
+
     static func nativeCoreInclude(coreName: String) -> String { "Core\\\(coreName)\\main.ini" }
     static let nativeModsInclude = "Mods"
     static func nativeRequiredFiles(coreName: String) -> [String] {

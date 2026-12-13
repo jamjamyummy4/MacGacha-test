@@ -359,7 +359,7 @@ struct XXMIPanel: View {
             Toggle("Keep shader cache between launches", isOn: Binding(
                 get: { d3dxSettings.shaderCache },
                 set: { value in updateD3DXSettings { $0.shaderCache = value } }))
-                .help("Mods that patch game shaders load faster after the first launch. Turning this off deletes the cache.")
+                .help("Keeps 3DMigoto's shader matches and the shaders it compiles for the mod package and your mods, so later launches skip that work and the game stutters less as new areas load. Turning this off deletes the cache.")
             Picker("Log detail", selection: Binding(
                 get: { d3dxSettings.logLevel },
                 set: { value in updateD3DXSettings { $0.logLevel = value } })) {

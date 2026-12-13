@@ -125,6 +125,7 @@ extension ModSupportStore {
                 let fs = try ContainedFileSystem(root: layout.root, fileOps: fileOps)
                 let state = try Self.loadState(layout: layout, fs: fs)
                 let library = try Self.libraryFileSystem(state: state, layout: layout, fileOps: fileOps)
+                let namespaces = Self.installedLibraryNamespaces(layout: layout, state: state, fs: fs)
                 var report = ModCheckReport()
                 var owners: [String: Set<String>] = [:]
                 let enabled = state.mods.filter { $0.enabled && !isDisabledByName($0.folderPath) }
@@ -134,11 +135,13 @@ extension ModSupportStore {
                     report.checkedMods += 1
                     do {
                         let result = try ModSupportSessionCompat.analyze(fs: library,
-                            modDirectory: SafeRelativePath(mod.folderPath), id: mod.id, name: mod.name, rewrite: false)
+                            modDirectory: SafeRelativePath(mod.folderPath), id: mod.id, name: mod.name, rewrite: false,
+                            libraryNamespaces: namespaces)
                         for key in result.overrideKeys { owners[key, default: []].insert(mod.name) }
                         let found = result.mod
                         if !found.missingFiles.isEmpty || !found.emptyBuffers.isEmpty
-                            || !found.hiddenMissingIndexBuffers.isEmpty || found.hiddenNullIndexBuffers > 0 {
+                            || !found.hiddenMissingIndexBuffers.isEmpty || found.hiddenNullIndexBuffers > 0
+                            || !found.leftOut.isEmpty || found.globalTriggers > 0 {
                             report.mods.append(found)
                         }
                     } catch is CancellationError {
@@ -153,6 +156,24 @@ extension ModSupportStore {
                 report.engineLog = logURL.flatMap { Self.readEngineLog($0, modNames: names) }
                 return report
             }
+        }
+    }
+
+    /// Namespaces of the installed package's own libraries; empty when the
+    /// package is missing or unreadable.
+    static func installedLibraryNamespaces(layout: ModSupportLayout, state: ModSupportState,
+        fs: ContainedFileSystem) -> Set<String> {
+        do {
+            guard let version = state.activeVersion,
+                let manifest = try installedManifest(layout: layout, profile: layout.profile, fs: fs,
+                    state: state, strict: false) else { return [] }
+            let payload = try payloadDirectory(for: manifest)
+            let root = try SafeRelativePath(layout.packagePath(for: version).description
+                + (payload.map { "/" + $0.description } ?? ""))
+            return ModSupportSessionCompat.libraryNamespaces(fs: fs,
+                libraries: try librariesPath(payloadRoot: root, coreName: layout.profile.coreName))
+        } catch {
+            return []
         }
     }
 

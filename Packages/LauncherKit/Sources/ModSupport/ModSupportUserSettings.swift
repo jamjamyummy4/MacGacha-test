@@ -350,6 +350,11 @@ extension ModSupportStore {
             let cache = try? SafeRelativePath(sessionPath.description + "/"
                 + (marker.payloadDirectory.map { $0 + "/" } ?? "") + "ShaderCache") {
             ModShaderCache.harvest(key: key, from: cache, layout: layout, fs: fs)
+            if let payloadRoot = try? SafeRelativePath(sessionPath.description
+                + (marker.payloadDirectory.map { "/" + $0 } ?? "")) {
+                ModCompiledShaders.harvest(key: key, payloadRoot: payloadRoot,
+                    modIDs: report?.mods.map(\.id) ?? [], layout: layout, fs: fs)
+            }
         }
         let stored = try loadStoredUserConfig(layout: layout, fs: fs)
         guard stored.revision == marker.baselineRevision else { return .superseded }

@@ -12,6 +12,9 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
     /// The kept shader cache this session was seeded from and is harvested
     /// into; nil when the cache is off.
     public var shaderCacheKey: String?
+    /// Compiled shaders put back from earlier launches (see
+    /// ModCompiledShaders); nil when the cache is off or in older reports.
+    public var compiledShaders: Int?
 
     public struct Mod: Codable, Sendable, Equatable {
         public var id: String
@@ -36,6 +39,12 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         /// 3DMigoto shows an orange warning for each one it uses; the part or
         /// message it describes is simply missing from the mod.
         public var emptyBuffers: [String] = []
+        /// INIs MacGacha left out of the launch copy, as the XXMI Launcher's
+        /// mod optimizer does: they are renamed `DISABLED_…` in the copy only.
+        public var leftOut: [LeftOut] = []
+        /// `checktextureoverride` lines that run for every shader (see
+        /// `ModINIScan.globalTriggers`). Only reported: the mod still loads.
+        public var globalTriggers = 0
 
         public init(id: String, name: String) {
             self.id = id
@@ -55,7 +64,26 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
             skippedFiles = try container.decodeIfPresent([String].self, forKey: .skippedFiles) ?? []
             cloned = try container.decodeIfPresent(Bool.self, forKey: .cloned)
             emptyBuffers = try container.decodeIfPresent([String].self, forKey: .emptyBuffers) ?? []
+            leftOut = try container.decodeIfPresent([LeftOut].self, forKey: .leftOut) ?? []
+            globalTriggers = try container.decodeIfPresent(Int.self, forKey: .globalTriggers) ?? 0
         }
+    }
+
+    public struct LeftOut: Codable, Sendable, Equatable {
+        public enum Reason: String, Codable, Sendable {
+            /// A copy of d3dx.ini shipped inside the mod.
+            case d3dxCopy
+            /// Its own copy of a library the installed package already includes.
+            case duplicateLibrary
+            /// A 3DMigoto ShaderFixes helper (help.ini, mouse.ini, upscale.ini,
+            /// 3dvision2sbs.ini) the package already provides.
+            case shaderFixesHelper
+        }
+        /// Mod-relative path of the INI.
+        public var path: String
+        public var reason: Reason
+        /// The library's namespace, for `duplicateLibrary`.
+        public var detail: String?
     }
 
     public init(mods: [Mod] = []) { self.mods = mods }
@@ -67,20 +95,27 @@ enum ModSupportSessionCompat {
     /// Report lists are capped so a mod with thousands of problems cannot grow
     /// the report without bound.
     static let maximumListedProblems = 200
+    /// ShaderFixes helpers the package already has; the XXMI Launcher
+    /// disables mods' own copies.
+    static let shaderFixesHelpers: Set<String> = ["3dvision2sbs.ini", "help.ini", "mouse.ini", "upscale.ini"]
 
     /// Rewrites the active INIs of one copied mod for D3DMetal and reports
     /// what it saw. INIs that 3DMigoto skips (a `DISABLED` file or folder name
     /// anywhere in the path) are neither changed nor reported.
     static func apply(fs: ContainedFileSystem, modDirectory: SafeRelativePath, id: String,
-        name: String) throws -> ModSessionReport.Mod {
-        try analyze(fs: fs, modDirectory: modDirectory, id: id, name: name, rewrite: true).mod
+        name: String, libraryNamespaces: Set<String> = []) throws -> ModSessionReport.Mod {
+        try analyze(fs: fs, modDirectory: modDirectory, id: id, name: name, rewrite: true,
+            libraryNamespaces: libraryNamespaces).mod
     }
 
     /// The same reading as `apply`. With `rewrite` false nothing is written,
     /// so it can check a mod in the library. Also returns the mod's
     /// texture-override keys (see `ModINIScan.overrideKeys`).
+    /// `libraryNamespaces` are the lowercased namespaces of the installed
+    /// package's own libraries.
     static func analyze(fs: ContainedFileSystem, modDirectory: SafeRelativePath, id: String,
-        name: String, rewrite: Bool) throws -> (mod: ModSessionReport.Mod, overrideKeys: Set<String>) {
+        name: String, rewrite: Bool, libraryNamespaces: Set<String> = [])
+        throws -> (mod: ModSessionReport.Mod, overrideKeys: Set<String>) {
         var mod = ModSessionReport.Mod(id: id, name: name)
         var overrideKeys: Set<String> = []
         let entries = try fs.inspectTree(at: modDirectory)
@@ -98,6 +133,14 @@ enum ModSupportSessionCompat {
             let path = try SafeRelativePath(modDirectory.description + "/" + entry.path.description)
             let data = try fs.readFile(at: path, maxBytes: ModSupportNullIndexBuffer.maximumINIBytes)
             let scan = ModINIScan(data)
+            if let leftOut = leftOutReason(scan, components: components, libraryNamespaces: libraryNamespaces) {
+                if mod.leftOut.count < maximumListedProblems {
+                    mod.leftOut.append(.init(path: entry.path.description, reason: leftOut.reason, detail: leftOut.detail))
+                }
+                if rewrite { try disable(fs: fs, path: path) }
+                continue
+            }
+            mod.globalTriggers += scan.globalTriggers
             for namespace in scan.namespaces where !mod.namespaces.contains(namespace) {
                 mod.namespaces.append(namespace)
             }
@@ -127,6 +170,51 @@ enum ModSupportSessionCompat {
             if rewrite, let updated = changes.data { try fs.writeAtomically(updated, to: path) }
         }
         return (mod, overrideKeys)
+    }
+
+    /// Why an INI is left out of the launch copy, if it is.
+    static func leftOutReason(_ scan: ModINIScan, components: [String], libraryNamespaces: Set<String>)
+        -> (reason: ModSessionReport.LeftOut.Reason, detail: String?)? {
+        if scan.looksLikeD3DXIni { return (.d3dxCopy, nil) }
+        if let namespace = scan.namespaces.first(where: { libraryNamespaces.contains($0) }) {
+            return (.duplicateLibrary, namespace)
+        }
+        if components.count >= 2, components[components.count - 2].lowercased() == "shaderfixes",
+            shaderFixesHelpers.contains(components[components.count - 1].lowercased()) {
+            return (.shaderFixesHelper, nil)
+        }
+        return nil
+    }
+
+    /// Renames an INI in a launch copy to `DISABLED_<name>`, which 3DMigoto skips.
+    private static func disable(fs: ContainedFileSystem, path: SafeRelativePath) throws {
+        let parent = path.components.dropLast().joined(separator: "/")
+        let name = path.components.last ?? ""
+        for attempt in 0..<100 {
+            let candidate = attempt == 0 ? "DISABLED_\(name)" : "DISABLED_\(attempt)_\(name)"
+            let target = try SafeRelativePath(parent.isEmpty ? candidate : parent + "/" + candidate)
+            guard try fs.itemType(at: target) == nil else { continue }
+            try fs.moveItem(at: path, to: target)
+            return
+        }
+        throw LauncherError.io("Cannot leave out a mod INI")
+    }
+
+    /// Lowercased namespaces of the INIs below a package's
+    /// `Core/<core>/Libraries` folder (empty when it has none).
+    static func libraryNamespaces(fs: ContainedFileSystem, libraries: SafeRelativePath) -> Set<String> {
+        guard (try? fs.itemType(at: libraries)) == .directory,
+            let entries = try? fs.inspectTree(at: libraries) else { return [] }
+        var result: Set<String> = []
+        for entry in entries where entry.type == .regularFile {
+            guard entry.path.components.last?.lowercased().hasSuffix(".ini") == true,
+                !entry.path.components.contains(where: { $0.lowercased().hasPrefix("disabled") }),
+                entry.size <= Int64(ModSupportNullIndexBuffer.maximumINIBytes),
+                let path = try? SafeRelativePath(libraries.description + "/" + entry.path.description),
+                let data = try? fs.readFile(at: path, maxBytes: ModSupportNullIndexBuffer.maximumINIBytes) else { continue }
+            result.formUnion(ModINIScan(data).namespaces)
+        }
+        return result
     }
 
     static func lookupKey(_ path: String) -> String {
@@ -199,6 +287,10 @@ struct ModINIScan {
         var hasData = false
         var hash: String?
         var firstIndex: String?
+        /// `checktextureoverride` lines in the section.
+        var triggers = 0
+        /// Lowercased `run =` targets.
+        var runs: [String] = []
     }
 
     var namespaces: [String] = []
@@ -211,6 +303,15 @@ struct ModINIScan {
     var overrideKeys: Set<String> = []
     /// [Resource…] buffer sections with neither `filename` nor `data` (as written).
     var emptyBufferSections: [String] = []
+    /// A copy of d3dx.ini rather than a mod INI: it has a [Loader] section or
+    /// includes the Mods folder itself. Loading one as a mod makes 3DMigoto
+    /// read the whole Mods folder again (the XXMI Launcher refuses to start
+    /// with one).
+    var looksLikeD3DXIni = false
+    /// `checktextureoverride` lines that run for every shader the game draws
+    /// with: in a [ShaderRegex…] section without a pattern, or in a command
+    /// list such a section runs. The XXMI Launcher calls these FPS killers.
+    var globalTriggers = 0
 
     init(_ data: Data) {
         var section: String?
@@ -255,14 +356,28 @@ struct ModINIScan {
                 if !hash.isEmpty { sections[section]?.hash = hash }
             } else if let section, key == "match_first_index" {
                 sections[section]?.firstIndex = value
+            } else if let section, key == "checktextureoverride", !value.isEmpty {
+                sections[section]?.triggers += 1
+            } else if let section, key == "run", !value.isEmpty {
+                sections[section]?.runs.append(value.lowercased())
+            }
+            if section == "include" {
+                let lowered = value.lowercased()
+                if key == "include_recursive" && lowered == "mods"
+                    || key == "exclude_recursive" && lowered == "disabled*" { looksLikeD3DXIni = true }
             }
             if key == "ib" {
                 let target = value.lowercased()
                 if target != "null", !indexBufferTargets.contains(target) { indexBufferTargets.append(target) }
             }
         }
+        if sections["loader"] != nil { looksLikeD3DXIni = true }
         for name in order {
             guard let info = sections[name] else { continue }
+            if name.hasPrefix("shaderregex"), !name.contains("."), sections[name + ".pattern"] == nil {
+                globalTriggers += info.triggers
+                for target in info.runs { globalTriggers += sections[target]?.triggers ?? 0 }
+            }
             if name.hasPrefix("textureoverride"), let hash = info.hash {
                 overrideKeys.insert(info.firstIndex.map { "\(hash)/\($0)" } ?? hash)
             }

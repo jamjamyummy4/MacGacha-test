@@ -114,6 +114,20 @@ struct ModCheckSheet: View {
                         problemList(mod.emptyBuffers,
                             title: String(localized: "Empty in the mod as shipped"),
                             note: String(localized: "These have no data, so 3DMigoto shows an orange warning when it uses them. The part or message they describe simply isn't in this version of the mod. Harmless."))
+                        problemList(mod.leftOut.map(leftOutText),
+                            title: String(localized: "Left out when launching"),
+                            note: String(localized: "MacGacha leaves these out of each launch's copy of the mod, as the XXMI Launcher's mod optimizer does: they would load a second d3dx.ini or a library twice. Your library isn't changed."))
+                        if mod.globalTriggers > 0 {
+                            Label {
+                                Text("\(mod.globalTriggers) texture checks run for every shader the game draws, which costs FPS. The XXMI Launcher flags mods like this; turn this one off if the game feels slow.",
+                                    comment: "Mod check detail; the argument is a count")
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } icon: {
+                                Image(systemName: "gauge.with.dots.needle.bottom.50percent")
+                                    .foregroundStyle(.orange)
+                            }
+                            .font(.caption)
+                        }
                         if mod.hiddenNullIndexBuffers > 0 {
                             Text("\(mod.hiddenNullIndexBuffers) parts hidden with ib = null are kept hidden on D3DMetal.",
                                 comment: "Mod check detail; the argument is a count")
@@ -128,6 +142,17 @@ struct ModCheckSheet: View {
                 Text("Mods")
             }
         }
+    }
+
+    private func leftOutText(_ item: ModSessionReport.LeftOut) -> String {
+        let reason: String
+        switch item.reason {
+        case .d3dxCopy: reason = String(localized: "a copy of d3dx.ini")
+        case .duplicateLibrary:
+            reason = String(localized: "the installed package already includes this library (\(item.detail ?? ""))")
+        case .shaderFixesHelper: reason = String(localized: "a 3DMigoto helper the installed package already has")
+        }
+        return item.path + " — " + reason
     }
 
     private func problemList(_ items: [String], title: String, note: String) -> some View {

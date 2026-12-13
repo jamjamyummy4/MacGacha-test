@@ -2422,6 +2422,89 @@
         }
       }
     },
+    "%lld texture checks run for every shader the game draws, which costs FPS. The XXMI Launcher flags mods like this; turn this one off if the game feels slow." : {
+      "comment" : "Mod check detail; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Texturprüfungen laufen bei jedem Shader, mit dem das Spiel zeichnet, und kosten FPS. Der XXMI Launcher markiert solche Mods; schalte diesen aus, wenn sich das Spiel langsam anfühlt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld comprobaciones de texturas se ejecutan con cada shader que dibuja el juego, lo que cuesta FPS. El XXMI Launcher señala mods así; desactiva este si el juego va lento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld vérifications de texture s’exécutent pour chaque shader que le jeu dessine, ce qui coûte des FPS. Le XXMI Launcher signale ce genre de mod ; désactivez celui-ci si le jeu semble lent."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pemeriksaan tekstur berjalan untuk setiap shader yang digambar game, sehingga mengurangi FPS. XXMI Launcher menandai mod seperti ini; nonaktifkan mod ini jika game terasa lambat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲームが描画するすべてのシェーダで%lld件のテクスチャチェックが実行され、FPSが下がります。XXMI LauncherはこのようなMODを警告します。ゲームが重く感じたらこのMODをオフにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임이 그리는 모든 셰이더마다 텍스처 검사 %lld개가 실행되어 FPS가 떨어집니다. XXMI Launcher는 이런 모드를 경고합니다. 게임이 느리게 느껴지면 이 모드를 끄세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld verificações de textura rodam em cada shader que o jogo desenha, o que custa FPS. O XXMI Launcher sinaliza mods assim; desative este se o jogo parecer lento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld проверок текстур выполняются для каждого шейдера, которым рисует игра, и снижают FPS. XXMI Launcher отмечает такие моды; выключите этот, если игра кажется медленной."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีการตรวจสอบเท็กซ์เจอร์ %lld รายการทำงานกับทุกเชเดอร์ที่เกมวาด ซึ่งทำให้ FPS ลดลง XXMI Launcher แจ้งเตือนม็อดแบบนี้ หากเกมรู้สึกช้าให้ปิดม็อดนี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld перевірок текстур виконуються для кожного шейдера, яким малює гра, і знижують FPS. XXMI Launcher позначає такі моди; вимкніть цей, якщо гра здається повільною."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lượt kiểm tra texture chạy với mọi shader mà game vẽ, làm giảm FPS. XXMI Launcher cảnh báo các mod như vậy; hãy tắt mod này nếu game có vẻ chậm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏绘制的每个着色器都会运行 %lld 项纹理检查，这会降低 FPS。XXMI Launcher 会标记此类模组；如果游戏感觉卡顿，请关闭此模组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遊戲繪製的每個著色器都會執行 %lld 項材質檢查，這會降低 FPS。XXMI Launcher 會標記此類模組；如果遊戲感覺卡頓，請關閉此模組。"
+          }
+        }
+      }
+    },
     "/etc/hosts redirects this game's servers, so it may fail to connect" : {
       "comment" : "Footer note. /etc/hosts is a file path, keep it unchanged",
       "localizations" : {
@@ -3076,6 +3159,170 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "5 นาที"
+          }
+        }
+      }
+    },
+    "a 3DMigoto helper the installed package already has" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein 3DMigoto-Hilfsmodul, das das installierte Paket bereits hat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un complemento de 3DMigoto que el paquete instalado ya tiene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un module d’aide 3DMigoto que le paquet installé contient déjà"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "helper 3DMigoto yang sudah ada di paket terpasang"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール済みのパッケージにすでにある3DMigotoの補助ファイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설치된 패키지에 이미 있는 3DMigoto 도우미"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "um auxiliar do 3DMigoto que o pacote instalado já tem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вспомогательный файл 3DMigoto, который уже есть в установленном пакете"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวช่วยของ 3DMigoto ที่แพ็กเกจที่ติดตั้งมีอยู่แล้ว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "допоміжний файл 3DMigoto, який уже є в установленому пакеті"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một tệp hỗ trợ của 3DMigoto mà gói đã cài đặt đã có"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装的软件包中已有的 3DMigoto 辅助文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安裝的套件中已有的 3DMigoto 輔助檔案"
+          }
+        }
+      }
+    },
+    "a copy of d3dx.ini" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Kopie von d3dx.ini"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "una copia de d3dx.ini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "une copie de d3dx.ini"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "salinan d3dx.ini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx.iniのコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx.ini 사본"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uma cópia do d3dx.ini"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "копия d3dx.ini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำเนาของ d3dx.ini"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "копія d3dx.ini"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một bản sao của d3dx.ini"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx.ini 的副本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d3dx.ini 的副本"
           }
         }
       }
@@ -25050,6 +25297,88 @@
         }
       }
     },
+    "Keeps 3DMigoto's shader matches and the shaders it compiles for the mod package and your mods, so later launches skip that work and the game stutters less as new areas load. Turning this off deletes the cache." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält die Shader-Zuordnungen von 3DMigoto und die Shader, die es für das Mod-Paket und deine Mods kompiliert, damit spätere Starts diese Arbeit überspringen und das Spiel beim Laden neuer Gebiete weniger ruckelt. Beim Ausschalten wird der Cache gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserva las coincidencias de shaders de 3DMigoto y los shaders que compila para el paquete de mods y tus mods, así los siguientes inicios se ahorran ese trabajo y el juego da menos tirones al cargar zonas nuevas. Al desactivarlo se elimina la caché."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserve les correspondances de shaders de 3DMigoto et les shaders qu’il compile pour le paquet de mods et vos mods : les lancements suivants évitent ce travail et le jeu saccade moins quand de nouvelles zones se chargent. Le désactiver supprime le cache."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyimpan hasil pencocokan shader 3DMigoto dan shader yang dikompilasinya untuk paket mod dan mod Anda, sehingga peluncuran berikutnya melewati pekerjaan itu dan game lebih jarang tersendat saat memuat area baru. Menonaktifkannya akan menghapus cache."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigotoのシェーダ照合結果と、MODパッケージやMODのためにコンパイルしたシェーダを保持します。次回以降の起動ではその処理を省き、新しいエリアの読み込み時のカクつきも減ります。オフにするとキャッシュは削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto의 셰이더 일치 결과와 모드 패키지 및 모드용으로 컴파일한 셰이더를 보관해, 이후 실행에서는 그 작업을 건너뛰고 새 지역을 불러올 때 끊김이 줄어듭니다. 끄면 캐시가 삭제됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda as correspondências de shaders do 3DMigoto e os shaders que ele compila para o pacote de mods e seus mods, assim os próximos inícios pulam esse trabalho e o jogo engasga menos ao carregar novas áreas. Desativar isso apaga o cache."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраняет сопоставления шейдеров 3DMigoto и шейдеры, которые он компилирует для пакета модов и ваших модов, поэтому следующие запуски пропускают эту работу, а игра меньше подтормаживает при загрузке новых мест. Выключение удаляет кэш."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก็บผลการจับคู่เชเดอร์ของ 3DMigoto และเชเดอร์ที่คอมไพล์สำหรับแพ็กเกจม็อดและม็อดของคุณไว้ การเปิดเกมครั้งต่อไปจึงข้ามงานนั้นได้ และเกมกระตุกน้อยลงเมื่อโหลดพื้นที่ใหม่ การปิดตัวเลือกนี้จะลบแคช"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігає зіставлення шейдерів 3DMigoto та шейдери, які він компілює для пакета модів і ваших модів, тож наступні запуски пропускають цю роботу, а гра менше підгальмовує під час завантаження нових місць. Вимкнення видаляє кеш."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ kết quả khớp shader của 3DMigoto và các shader mà nó biên dịch cho gói mod và các mod của bạn, nhờ đó các lần khởi chạy sau bỏ qua việc này và game ít giật hơn khi tải khu vực mới. Tắt mục này sẽ xóa bộ nhớ đệm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留 3DMigoto 的着色器匹配结果，以及它为模组包和你的模组编译的着色器，之后启动时可跳过这些工作，加载新区域时卡顿也更少。关闭此项会删除缓存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留 3DMigoto 的著色器比對結果，以及它為模組套件和你的模組編譯的著色器，之後啟動時可略過這些工作，載入新區域時卡頓也更少。關閉此項會刪除快取。"
+          }
+        }
+      }
+    },
     "Kept for now" : {
       "comment" : "A replaced dependency version that is removed after the next game session",
       "localizations" : {
@@ -25630,6 +25959,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟動工作階段會在每次遊戲結束後刪除。遊戲執行時，其工作階段與你的模組資料庫共用空間，因此這裡可能會重複計算。3DMigoto 日誌來自上一次帶模組啟動的遊戲；已儲存的設定是 MacGacha 用來保存模組開關的檔案。"
+          }
+        }
+      }
+    },
+    "Left out when launching" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Start weggelassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluidos al iniciar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclus au lancement"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikecualikan saat peluncuran"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動時に除外"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 시 제외됨"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixados de fora ao iniciar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исключено при запуске"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ถูกโหลดเมื่อเปิดเกม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виключено під час запуску"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bị bỏ qua khi khởi chạy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动时排除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟動時排除"
           }
         }
       }
@@ -27027,6 +27438,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MacGacha 正在等待下載 %@"
+          }
+        }
+      }
+    },
+    "MacGacha leaves these out of each launch's copy of the mod, as the XXMI Launcher's mod optimizer does: they would load a second d3dx.ini or a library twice. Your library isn't changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha lässt diese Dateien in der Kopie des Mods für jeden Start weg, wie es der Mod-Optimierer des XXMI Launcher tut: Sie würden eine zweite d3dx.ini oder eine Bibliothek doppelt laden. Deine Bibliothek bleibt unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha los excluye de la copia del mod de cada inicio, como hace el optimizador de mods del XXMI Launcher: cargarían un segundo d3dx.ini o una biblioteca dos veces. Tu biblioteca no se modifica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha les exclut de la copie du mod utilisée à chaque lancement, comme le fait l’optimiseur de mods du XXMI Launcher : ils chargeraient un second d3dx.ini ou une bibliothèque en double. Votre bibliothèque n’est pas modifiée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha tidak menyertakannya dalam salinan mod untuk setiap peluncuran, seperti yang dilakukan pengoptimal mod XXMI Launcher: file ini akan memuat d3dx.ini kedua atau memuat pustaka dua kali. Pustaka Anda tidak diubah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGachaは、XXMI LauncherのMODオプティマイザーと同様に、起動ごとのMODのコピーからこれらを除外します。2つ目のd3dx.iniを読み込んだり、ライブラリを二重に読み込んだりするためです。ライブラリ自体は変更されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha는 XXMI Launcher의 모드 최적화 도구처럼 실행할 때마다 만드는 모드 사본에서 이 파일들을 제외합니다. 두 번째 d3dx.ini를 불러오거나 라이브러리를 두 번 불러오기 때문입니다. 라이브러리는 변경되지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O MacGacha deixa estes arquivos fora da cópia do mod de cada início, como faz o otimizador de mods do XXMI Launcher: eles carregariam um segundo d3dx.ini ou uma biblioteca duas vezes. Sua biblioteca não é alterada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha исключает их из копии мода для каждого запуска, как это делает оптимизатор модов XXMI Launcher: иначе загрузился бы второй d3dx.ini или библиотека дважды. Ваша библиотека не меняется."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha จะไม่ใส่ไฟล์เหล่านี้ในสำเนาม็อดของการเปิดเกมแต่ละครั้ง เหมือนที่ตัวปรับแต่งม็อดของ XXMI Launcher ทำ เพราะจะโหลด d3dx.ini ชุดที่สองหรือโหลดไลบรารีซ้ำ คลังของคุณจะไม่ถูกเปลี่ยน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha виключає їх із копії мода для кожного запуску, як це робить оптимізатор модів XXMI Launcher: інакше завантажився б другий d3dx.ini або бібліотека двічі. Ваша бібліотека не змінюється."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha bỏ các tệp này khỏi bản sao mod của mỗi lần khởi chạy, giống trình tối ưu mod của XXMI Launcher: chúng sẽ tải thêm một d3dx.ini thứ hai hoặc tải một thư viện hai lần. Thư viện của bạn không bị thay đổi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha 会像 XXMI Launcher 的模组优化器一样，在每次启动的模组副本中排除这些文件：它们会加载第二个 d3dx.ini，或把某个库加载两次。你的模组库不会被更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacGacha 會像 XXMI Launcher 的模組最佳化工具一樣，在每次啟動的模組副本中排除這些檔案：它們會載入第二個 d3dx.ini，或把某個程式庫載入兩次。你的模組資料庫不會被更改。"
           }
         }
       }
@@ -29327,88 +29820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模組資料庫"
-          }
-        }
-      }
-    },
-    "Mods that patch game shaders load faster after the first launch. Turning this off deletes the cache." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mods, die Spiel-Shader verändern, laden nach dem ersten Start schneller. Beim Ausschalten wird der Cache gelöscht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los mods que modifican los shaders del juego cargan más rápido después del primer inicio. Al desactivarlo se elimina la caché."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les mods qui modifient les shaders du jeu se chargent plus vite après le premier lancement. Le désactiver supprime le cache."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mod yang menambal shader game dimuat lebih cepat setelah peluncuran pertama. Menonaktifkannya akan menghapus cache."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゲームのシェーダを変更するMODは、初回起動以降の読み込みが速くなります。オフにするとキャッシュは削除されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "게임 셰이더를 수정하는 모드는 첫 실행 이후 더 빨리 로드됩니다. 끄면 캐시가 삭제됩니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mods que alteram os shaders do jogo carregam mais rápido após o primeiro início. Desativar apaga o cache."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Моды, изменяющие шейдеры игры, загружаются быстрее после первого запуска. При отключении кэш удаляется."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ม็อดที่แก้ไขเชเดอร์ของเกมจะโหลดเร็วขึ้นหลังการเปิดเกมครั้งแรก การปิดตัวเลือกนี้จะลบแคช"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Моди, що змінюють шейдери гри, завантажуються швидше після першого запуску. Вимкнення видаляє кеш."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Các mod chỉnh sửa shader của game sẽ tải nhanh hơn sau lần khởi chạy đầu tiên. Tắt tùy chọn này sẽ xóa bộ nhớ đệm."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "修改游戏着色器的模组在首次启动后加载更快。关闭此选项会删除缓存。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "修改遊戲著色器的模組在首次啟動後載入更快。關閉此選項會刪除快取。"
           }
         }
       }
@@ -46598,6 +47009,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示器可以休眠。闔上上蓋後，此 Mac 仍會進入睡眠狀態。"
+          }
+        }
+      }
+    },
+    "the installed package already includes this library (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das installierte Paket enthält diese Bibliothek bereits (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el paquete instalado ya incluye esta biblioteca (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le paquet installé inclut déjà cette bibliothèque (%@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paket terpasang sudah menyertakan pustaka ini (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール済みのパッケージにこのライブラリはすでに含まれています（%@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설치된 패키지에 이 라이브러리가 이미 포함되어 있음(%@)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "o pacote instalado já inclui esta biblioteca (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "установленный пакет уже содержит эту библиотеку (%@)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แพ็กเกจที่ติดตั้งมีไลบรารีนี้อยู่แล้ว (%@)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "установлений пакет уже містить цю бібліотеку (%@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gói đã cài đặt đã có sẵn thư viện này (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装的软件包已包含此库（%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安裝的套件已包含此程式庫（%@）"
           }
         }
       }
