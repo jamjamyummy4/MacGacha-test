@@ -5,8 +5,9 @@
 
 Copies the tagged GIMI-Package `GIMI/` tree (`Core/`, `ShaderFixes/`,
 `d3dx.ini`) and the shared XXMI core `d3d11.dll` and `d3dcompiler_47.dll` into
-an empty output directory, then applies MacGacha's one D3DMetal compatibility
-edit:
+an empty output directory, then applies MacGacha's two compatibility edits.
+
+1. D3DMetal:
 
 TexFx's diffuse pixel-shader patch declares and writes a seventh render-target
 output (`o6`) for its red-channel (partial) transparency pass. The same shader
@@ -19,6 +20,15 @@ and unused by TexFx's composite there). TransparencyDriver.ini binds the `o6`
 copy (`ResourceFakeo6.F`/`.B`) to `o2` for that pass instead of the `o2` copy,
 so the composite reads the same data as before. The game's normal pass never
 writes `o2` differently.
+
+2. DXMT: GIMI's ShaderRegex replacements write some source operands with two
+or three swizzle letters (`${reg}.xw`, `-${ini}.yyy`). The Microsoft compiler
+always prints four, and 3DMigoto's assembler encodes a shorter one as a
+mask-mode operand, which DXMT's shader converter cannot decode: the game aborts
+at world load. Each is rewritten to the four letters it means: repeated letters
+broadcast (`.yyy` to `.yyyy`); otherwise each lane reads itself (`.xw` under a
+`.xyw` destination to `.xyxw`), the reading the surrounding code intends.
+A condition (`if_nz ${dim}.xy`) keeps its first letter.
 
 `Core/auto_update.xcmd` (an XXMI Launcher update script) is not staged. The
 result is verified against compat/xxmi/gimi-source-pins.json by the packager.
@@ -89,6 +99,93 @@ def reroute_texfx_o6(payload: Path) -> None:
     path.write_text(text, encoding="utf-8", newline="")
 
 
+# Source operands written with two or three swizzle letters. The Microsoft
+# compiler always prints four (`r0.xyxw`); 3DMigoto's assembler turns a shorter
+# one into a mask-mode source operand. D3DMetal accepts it, but DXMT's shader
+# converter cannot decode it and the game aborts when the first matching shader
+# is compiled.
+CONDITION_OPS = {"if_nz", "if_z", "breakc_nz", "breakc_z", "continuec_nz", "continuec_z",
+                 "discard_nz", "discard_z", "retc_nz", "retc_z"}
+TWO_DESTINATION_OPS = {"imul", "udiv", "umul", "sincos", "swapc", "uaddc", "usubb"}
+EXPECTED_SHORT_SWIZZLES = 26
+_INSTRUCTION = re.compile(r"^(\s*)([a-z][a-z0-9_]*(?:\([^)\s]*\))*)\s+(.*?)((?:\\n)?)\s*$")
+_SHORT_SOURCE = re.compile(r"^(-?\|?)(.*?)\.([xyzw]{2,3})(\|?)$")
+_DESTINATION_MASK = re.compile(r"\.([xyzw]{1,4})$")
+
+
+def _split_operands(text: str) -> list[str]:
+    operands, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            operands.append(text[start:i])
+            start = i + 1
+    operands.append(text[start:])
+    return operands
+
+
+def _four_letter_swizzle(letters: str, destination_mask: str) -> str:
+    if len(set(letters)) == 1:  # `.yyy` is a broadcast
+        return letters[0] * 4
+    keep = set(letters) | set(destination_mask)
+    return "".join(c if c in keep else letters[0] for c in "xyzw")
+
+
+def normalize_line(line: str) -> tuple[str, int]:
+    match = _INSTRUCTION.match(line)
+    if not match or match.group(2).startswith("dcl_"):
+        return line, 0
+    indent, opcode, body, newline = match.groups()
+    operands = _split_operands(body)
+    base = opcode.split("(")[0]
+    destinations = 0 if base in CONDITION_OPS else 2 if base in TWO_DESTINATION_OPS else 1
+    destination_mask = ""
+    if destinations:
+        mask = _DESTINATION_MASK.search(operands[0].strip())
+        destination_mask = mask.group(1) if mask else "xyzw"
+    changed = 0
+    for i in range(destinations, len(operands)):
+        lead = operands[i][: len(operands[i]) - len(operands[i].lstrip())]
+        operand = operands[i].strip()
+        short = _SHORT_SOURCE.match(operand)
+        if not short or short.group(2).startswith(("l(", "d(")):
+            continue
+        prefix, register, letters, suffix = short.groups()
+        swizzle = letters[0] if destinations == 0 else _four_letter_swizzle(letters, destination_mask)
+        operands[i] = f"{lead}{prefix}{register}.{swizzle}{suffix}"
+        changed += 1
+    if not changed:
+        return line, 0
+    return f"{indent}{opcode} {','.join(operands).strip()}{newline}", changed
+
+
+def normalize_short_source_swizzles(payload: Path) -> int:
+    total = 0
+    for path in sorted((payload / "Core").rglob("*.ini")):
+        raw = path.read_bytes()
+        text = raw.decode("utf-8-sig")
+        lines = text.split("\n")
+        section, count = "", 0
+        for i, line in enumerate(lines):
+            stripped = line.strip()
+            if stripped.startswith("["):
+                section = stripped
+                continue
+            if not section.endswith(".Replace]") or stripped.startswith(";"):
+                continue
+            lines[i], changed = normalize_line(line)
+            count += changed
+        if count:
+            path.write_text("\n".join(lines), encoding="utf-8", newline="")
+            total += count
+    if total != EXPECTED_SHORT_SWIZZLES:
+        raise StageError(f"expected {EXPECTED_SHORT_SWIZZLES} short source swizzles, found {total}")
+    return total
+
+
 def stage(gimi_dir: Path, core_dir: Path, output: Path) -> None:
     for name in ("Core", "ShaderFixes", "d3dx.ini"):
         if not (gimi_dir / name).exists():
@@ -106,6 +203,7 @@ def stage(gimi_dir: Path, core_dir: Path, output: Path) -> None:
     for name in ("d3d11.dll", "d3dcompiler_47.dll"):
         shutil.copy2(core_dir / name, output / name)
     reroute_texfx_o6(output)
+    normalize_short_source_swizzles(output)
 
 
 def main() -> int:

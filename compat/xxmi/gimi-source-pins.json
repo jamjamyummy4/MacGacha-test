@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "prerequisites": [
-    "Authentic GIMI v8.9.4 tagged source tree: Core/, ShaderFixes/ and d3dx.ini (56-file source tree incl. LICENSE/README/.github; no binary executable content). Core/auto_update.xcmd is an XXMI Launcher update script and is not packaged. Stage the payload with scripts/xxmi-gimi-payload.py, which applies the TexFx o6 edit.",
+    "Authentic GIMI v8.9.4 tagged source tree: Core/, ShaderFixes/ and d3dx.ini (56-file source tree incl. LICENSE/README/.github; no binary executable content). Core/auto_update.xcmd is an XXMI Launcher update script and is not packaged. Stage the payload with scripts/xxmi-gimi-payload.py, which applies the TexFx o6 edit and the four-letter swizzle edit.",
     "hook-runner.exe, 3dmloader.dll, payload/d3d11.dll and payload/d3dcompiler_47.dll: the same pinned shared XXMI core binaries as the ZZZ package (XXMI Libraries v1.2.3 build)."
   ],
   "package": {
     "id": "genshin-gimi",
-    "version": "8.9.4-macgacha.14",
+    "version": "8.9.4-macgacha.15",
     "gameID": "genshin",
     "targetExe": "GenshinImpact.exe",
     "supportedRuntimeBundleIDs": [
@@ -30,7 +30,7 @@
       "size": 55932,
       "sha256": "6aedb78400808a60ee53c540f2f592fb519491c6021a36eb5d2a48b4c7e91f9d"
     },
-    "versionNote": "Revisions .2 to .11 and .13 were on-device diagnostic builds and were not published. .12 removed TexFx's o6 output entirely; .14 restores its transparency pass through o2."
+    "versionNote": "Revisions .2 to .11 and .13 were on-device diagnostic builds and were not published. .12 removed TexFx's o6 output entirely; .14 restores its transparency pass through o2; .15 writes GIMI's short ShaderRegex source swizzles out to four letters for DXMT."
   },
   "verifiedBinaries": {
     "runner": {
@@ -248,7 +248,7 @@
     "sourceTreeFileCount": 56,
     "runtimeRoot": "GIMI",
     "runtimeFileCount": 51,
-    "runtimeTreeSHA256": "0dd64dd722c28f2ee7f2b7566921a50ea1248e838d6e91cc4de1e247f10b47cf"
+    "runtimeTreeSHA256": "d3ee88805942dc593116887298bc3091fa4111cea6b08e617bf3478014463784"
   },
   "runtimeFiles": {
     "Core/Debugger/Debugger.ini": {
@@ -344,8 +344,8 @@
       "sha256": "2444b2b1dd71babac39999e32ee254e04dda553c1a4c8c73147e3fd0d2b14661"
     },
     "Core/GIMI/Libraries/Offset.ini": {
-      "size": 15079,
-      "sha256": "a8ee7556a0d94b537f6cf1e3e50bf6d279c2395afb15e656bf0534cb9f1bb56a"
+      "size": 15112,
+      "sha256": "5fd47e984d8bf90b77ce0bb76034e8dacc08fab6384b842d0bc59b4ec6b67179"
     },
     "Core/GIMI/Libraries/Region.ini": {
       "size": 17710,
@@ -396,8 +396,8 @@
       "sha256": "b139df02b1193bc074747ad6616a6b3533d99606d55a30c3b79afe8956af4ee5"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/OutlinePixelShaderRegex.ini": {
-      "size": 4562,
-      "sha256": "012ec49b914e4a1f69591a5cc14609e6d7e1d8a74eaea9843ddd192c9f81b176"
+      "size": 4561,
+      "sha256": "d55846d9ef668198ba8a9e61fdaeeb3ac2bf3816359a407b99648916f1a80a64"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/TransparencyAnchors.ini": {
       "size": 2269,
