@@ -29,13 +29,20 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
     /// (`show_warnings = 0`, what the XXMI Launcher calls muting warnings).
     /// They are still written to d3d11_log.txt.
     public var muteWarnings = false
+    /// Diagnostic only, with no switch in the app: set `"exportShaders": true`
+    /// in d3dx-settings.json to have 3DMigoto write every game shader it sees
+    /// as assembly text, signatures included, into the session's ShaderCache
+    /// (`export_shaders = 1`). Thousands of files: copy them out while the
+    /// game runs, because the session's dumps are deleted when it finishes.
+    public var exportShaders = false
 
     public init(logLevel: LogLevel = .warning, shaderCache: Bool = true, hunting: Int? = nil,
-        muteWarnings: Bool = false) {
+        muteWarnings: Bool = false, exportShaders: Bool = false) {
         self.logLevel = logLevel
         self.shaderCache = shaderCache
         self.hunting = hunting
         self.muteWarnings = muteWarnings
+        self.exportShaders = exportShaders
     }
 
     public init(from decoder: Decoder) throws {
@@ -48,6 +55,7 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
         hunting = try? container.decodeIfPresent(Int.self, forKey: .hunting)
         if let value = hunting, !(0...2).contains(value) { hunting = nil }
         muteWarnings = (try? container.decode(Bool.self, forKey: .muteWarnings)) ?? false
+        exportShaders = (try? container.decode(Bool.self, forKey: .exportShaders)) ?? false
     }
 
     func validate() throws {
@@ -69,6 +77,9 @@ public struct ModD3DXSettings: Codable, Sendable, Equatable {
         // Each session starts from the package's d3dx.ini, so only muting is written.
         if muteWarnings {
             try ini.set(section: "Logging", key: "show_warnings", value: "0")
+        }
+        if exportShaders {
+            try ini.set(section: "Rendering", key: "export_shaders", value: "1")
         }
     }
 }
