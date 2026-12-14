@@ -211,7 +211,7 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     // A Detailed log cut mid-session: no log_level line, so nothing is filtered.
     var lines = (0...ModSupportStore.maximumEngineWarnings).map { "routine line \($0)" }
-    lines += ["  match_priority=11", "  allow_duplicate_hash = overrule", "Hash=000000004b21b3ba",
+    lines += ["match_priority=11", "allow_duplicate_hash = overrule", "Hash=000000004b21b3ba",
         "Unrecognised entry: endif", " - [Present] @ [\\Mods\\abc\\a.ini]",
         "Possible Mod Conflict: Duplicate TextureOverride hash=1a2b3c4d"]
     let url = root.appendingPathComponent("genshin-1.d3d11_log.txt")
@@ -225,6 +225,28 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(ModSupportStore.kind(of: "match_priority=11") == .other)
     #expect(ModSupportStore.kind(of: "If this is intentional, add a match_priority=n to suppress warning") == .conflict)
     #expect(ModSupportStore.kind(of: "Unrecognised entry: allow_duplicate_hash=overrule") == .notUnderstood)
+}
+
+@Test func aDetailedLogIsRecognisedWithoutItsLevelLine() throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    // Read from mid-session: no log_level line, but 3DMigoto's indented echo of a setting.
+    let first = [
+        "[TextureOverrideBody]",
+        "  match_priority=11",
+        "Unrecognised entry: endif",
+        " - [Present] @ [\\Mods\\abc\\a.ini]",
+        "override found for shader",
+    ]
+    let url = root.appendingPathComponent("genshin-1.d3d11_log.txt")
+    try writeFile(Data(first.joined(separator: "\n").utf8), to: url)
+    let log = try #require(ModSupportStore.readEngineLog(url, modNames: [:]))
+    #expect(log.warnings.map(\.text) == ["Unrecognised entry: endif"])
+    // A reload whose own log_level line was not read stays Detailed.
+    let reloaded = root.appendingPathComponent("genshin-2.d3d11_log.txt")
+    let lines = first + [" Reloading d3dx.ini...", "[Present]", "Shader not found: abc", "routine line"]
+    try writeFile(Data(lines.joined(separator: "\n").utf8), to: reloaded)
+    let latest = try #require(ModSupportStore.readEngineLog(reloaded, modNames: [:]))
+    #expect(latest.warnings.map(\.text) == ["Shader not found: abc"])
 }
 
 @Test func aDetailedEngineLogKeepsOnlyWarnings() throws {
@@ -258,12 +280,13 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
         "Invalid variable: $",
         "shaders\\a.hlsl(3,1): error X3000: syntax error",
     ])
-    // The same log at "Problems only" has no log_level line; then every line is a message, as before,
-    // but the paths after the start banner are not.
+    // At "Problems only" there is no log_level line and no settings echo; then every line is a
+    // message, as before, but the paths after the start banner are not.
     let plain = root.appendingPathComponent("genshin-2.d3d11_log.txt")
-    try writeFile(Data(lines.filter { !$0.contains("log_level=") }.joined(separator: "\n").utf8), to: plain)
+    let unmarked = lines.filter { !$0.contains("log_level=") && !$0.hasPrefix("  run =") }
+    try writeFile(Data(unmarked.joined(separator: "\n").utf8), to: plain)
     let all = try #require(ModSupportStore.readEngineLog(plain, modNames: ["abc": "Alpha"]))
-    #expect(all.warnings.count == 11)
+    #expect(all.warnings.count == 10)
     #expect(!all.warnings.contains { $0.text.hasPrefix("Game path") || $0.text.hasPrefix("3DMigoto path") })
 }
 

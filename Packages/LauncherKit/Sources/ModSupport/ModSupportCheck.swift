@@ -207,9 +207,13 @@ extension ModSupportStore {
     /// The log's messages, one entry per distinct message, attributed to the
     /// mods its lines name. A log too large to read whole (higher log levels)
     /// is read at its start, where the first load's warnings are, and its end,
-    /// where a later reload's are. A load at `log_level=info` or `debug`
-    /// (Detailed, Everything) also logs routine lines, unmarked; there only
-    /// messages that read like warnings are kept (`readsLikeWarning`).
+    /// where a later reload's are. At `log_level=info` or `debug` (Detailed,
+    /// Everything) 3DMigoto also logs routine lines, unmarked; there only
+    /// messages that read like warnings are kept (`readsLikeWarning`). Such a
+    /// log says so in a `log_level=` line early in each load, and echoes each
+    /// INI setting it parses as an indented `key=value` line, which it never
+    /// writes at `warning`: either one marks the log, and a reload keeps the
+    /// mark, as its own level line may fall in the part that is not read.
     /// 3DMigoto writes some messages over several lines (a duplicate hash
     /// with both sections, a syntax error with a `^` marker line); those are
     /// kept together as one message. A reload (F10) re-reads every INI and
@@ -283,7 +287,14 @@ extension ModSupportStore {
                     if !message.isEmpty { add(message) }
                     message = []
                     remaining = 0
-                    if text == "log_level=info" || text == "log_level=debug" { becomeVerbose() }
+                    if !verbose, text == "log_level=info" || text == "log_level=debug" { becomeVerbose() }
+                    continue
+                }
+                if !verbose, raw.first?.isWhitespace == true, isSettingEcho(text) {
+                    if !message.isEmpty { add(message) }
+                    message = []
+                    remaining = 0
+                    becomeVerbose()
                     continue
                 }
                 if let banner = loadBanner(text) {
@@ -296,7 +307,6 @@ extension ModSupportStore {
                         log.truncated = false
                         index = [:]
                         otherCount = 0
-                        verbose = false
                         warningLike = []
                     }
                     continue
