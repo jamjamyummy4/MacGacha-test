@@ -37,6 +37,8 @@ public struct ModUserSettingsBackup: Sendable, Equatable, Identifiable {
     public let revision: Int
     /// Size of the saved `d3dx_user.ini` in bytes.
     public let size: Int
+    /// When this version was put aside (replaced by a newer one); nil if unknown.
+    public var date: Date?
 }
 
 private struct SessionUserConfigMarker: Codable, Equatable {
@@ -155,7 +157,9 @@ extension ModSupportStore {
             let path = userConfigBackupPath(revision, layout: layout)
             guard let data = try? fs.readFile(at: path, maxBytes: ModSupportConstants.maximumSRMIUserConfigEncodedBytes),
                 let stored = try? JSONDecoder().decode(StoredUserConfig.self, from: data) else { return nil }
-            return ModUserSettingsBackup(revision: revision, size: stored.data?.count ?? 0)
+            let stamp = (try? fs.entryStamp(at: path)) ?? nil
+            return ModUserSettingsBackup(revision: revision, size: stored.data?.count ?? 0,
+                date: stamp.map { Date(timeIntervalSince1970: TimeInterval($0.mtimeSeconds)) })
         }
     }
 

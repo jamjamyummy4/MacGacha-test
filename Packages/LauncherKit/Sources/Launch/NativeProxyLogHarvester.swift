@@ -16,9 +16,12 @@ package struct NativeProxyLogHarvester: Sendable {
     package enum Status: Equatable, Sendable {
         /// Copied atomically; the byte count is the exported size.
         case exported(bytes: Int64)
+        /// Larger than `maximumBytes`: only its last part (whole lines, after a
+        /// note) was exported. `of` is the full size.
+        case exportedTail(bytes: Int64, of: Int64)
         /// Nothing was written at the name. This is normal.
         case missing
-        /// Larger than `maximumBytes`; left untouched and not exported.
+        /// Larger than `maximumSourceBytes`; left untouched and not exported.
         case tooLarge(bytes: Int64)
         /// Not a regular single-link file, or the pinned directories changed.
         case unsafe
@@ -35,6 +38,10 @@ package struct NativeProxyLogHarvester: Sendable {
 
     /// One runtime log is read into memory, so the cap is deliberately modest.
     package static let maximumBytes: Int64 = 16 << 20
+    /// Larger logs (3DMigoto at "Detailed" passes 16 MB in one session) keep
+    /// their last `maximumBytes`, where the latest load is. The claim still
+    /// hashes the whole file, so the source is capped too.
+    package static let maximumSourceBytes: Int64 = 1 << 30
 
     private let fileOps: any FileOps
     package init(fileOps: any FileOps = SystemFileOps()) { self.fileOps = fileOps }
@@ -72,14 +79,21 @@ package struct NativeProxyLogHarvester: Sendable {
             let source = try SafeRelativePath(name)
             guard let stamp = try system32.entryStamp(at: source) else { return item(.missing) }
             guard stamp.kind == UInt32(S_IFREG), stamp.links == 1 else { return item(.unsafe) }
-            guard stamp.size <= Self.maximumBytes else { return item(.tooLarge(bytes: stamp.size)) }
+            guard stamp.size <= Self.maximumSourceBytes else { return item(.tooLarge(bytes: stamp.size)) }
+            let tail = stamp.size > Self.maximumBytes
             // No-follow, single-link and size-bounded again at open time.
-            let data = try system32.withClaimedFile(at: source, maximumBytes: Self.maximumBytes) { claim in
-                try claim.readData(maxBytes: Int(Self.maximumBytes))
+            var data = try system32.withClaimedFile(at: source, maximumBytes: Self.maximumSourceBytes) { claim in
+                try tail ? claim.readTail(maxBytes: Int(Self.maximumBytes)) : claim.readData(maxBytes: Int(Self.maximumBytes))
+            }
+            if tail {
+                // Start at a whole line and say what was left out.
+                if let newline = data.firstIndex(of: 0x0A) { data = Data(data[data.index(after: newline)...]) }
+                data = Data("[MacGacha kept the last \(data.count) bytes of this \(stamp.size)-byte log]\n".utf8) + data
             }
             let destination = Self.destinationName(stem: stem, name: name)
             try logs.writeAtomically(data, to: SafeRelativePath(destination))
-            return item(.exported(bytes: Int64(data.count)), destination: destination)
+            let bytes = Int64(data.count)
+            return item(tail ? .exportedTail(bytes: bytes, of: stamp.size) : .exported(bytes: bytes), destination: destination)
         } catch LauncherError.unsafePath(_) {
             return item(.unsafe)
         } catch {

@@ -430,7 +430,7 @@ struct XXMIPanel: View {
                                 Text("No earlier versions yet").foregroundStyle(.secondary)
                             }
                             ForEach(settingsBackups) { backup in
-                                Button(String(localized: "Version \(backup.revision) (\(ByteCountFormatter.string(fromByteCount: Int64(backup.size), countStyle: .file)))")) {
+                                Button(String(localized: "Version \(backup.revision) (\(Self.backupDetail(backup)))")) {
                                     choosingBackup = false
                                     model.restoreModSupportSettings(revision: backup.revision, gameID: gameID)
                                 }
@@ -482,6 +482,13 @@ struct XXMIPanel: View {
     }
 
     // MARK: - Storage
+
+    /// "Dec 14, 2026 at 7:02 PM · 86 KB": when the version was put aside, and its size.
+    nonisolated static func backupDetail(_ backup: ModUserSettingsBackup) -> String {
+        let size = ByteCountFormatter.string(fromByteCount: Int64(backup.size), countStyle: .file)
+        guard let date = backup.date else { return size }
+        return date.formatted(date: .abbreviated, time: .shortened) + " · " + size
+    }
 
     /// "0 KB" rather than the formatter's "Zero KB" or "0 bytes"; sizes start at KB.
     nonisolated static func byteCount(_ value: Int64) -> String {

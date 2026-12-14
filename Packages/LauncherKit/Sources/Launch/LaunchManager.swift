@@ -1134,8 +1134,12 @@ public actor LaunchManager {
                 event("Native diagnostics exported", game: game, metadata: ["file": item.name, "bytes": String(bytes)])
             case .missing:
                 note(context, "\(label) not present")
+            case .exportedTail(let bytes, let total):
+                note(context, "\(label) exported as \(item.destination ?? "?") bytes=\(bytes) (the last part of \(total) bytes)")
+                event("Native diagnostics exported", game: game,
+                    metadata: ["file": item.name, "bytes": String(bytes), "truncatedFrom": String(total)])
             case .tooLarge(let bytes):
-                note(context, "\(label) not exported: larger than \(NativeProxyLogHarvester.maximumBytes) bytes (\(bytes))")
+                note(context, "\(label) not exported: larger than \(NativeProxyLogHarvester.maximumSourceBytes) bytes (\(bytes))")
                 event("Native diagnostics not exported", game: game, level: .warning, metadata: ["file": item.name, "reason": "tooLarge"])
             case .unsafe:
                 note(context, "\(label) not exported: not a regular single-link file")

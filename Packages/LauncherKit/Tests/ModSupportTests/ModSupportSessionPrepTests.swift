@@ -111,6 +111,7 @@ private func userINI(_ prepared: PreparedModLaunch) -> URL {
     let backups = try await store.userSettingsBackups()
     #expect(backups.count == 10)
     #expect(backups.map(\.revision) == Array((2...11).reversed()))
+    #expect(backups.allSatisfy { $0.date.map { abs($0.timeIntervalSinceNow) < 3600 } ?? false })
 
     try await store.restoreUserSettings(revision: 5)
     let prepared = try await launch(store, root: root)

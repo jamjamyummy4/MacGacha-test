@@ -616,7 +616,7 @@ private extension NativeFixture {
             let url = n.system32.appendingPathComponent("d3d11_log.txt")
             #expect(FileManager.default.createFile(atPath: url.path, contents: nil))
             let handle = try FileHandle(forWritingTo: url)
-            try handle.truncate(atOffset: UInt64(NativeProxyLogHarvester.maximumBytes + 1))
+            try handle.truncate(atOffset: UInt64(NativeProxyLogHarvester.maximumSourceBytes + 1))
             try handle.close()
             try n.writeRuntimeLog("ShaderUsage.txt", "small\n")
         }
@@ -626,6 +626,21 @@ private extension NativeFixture {
         let text = try await n.sessionLogText(manager)
         #expect(text.contains("native diagnostics: d3d11_log.txt not exported: larger than"))
         #expect(await events.values.contains { if case .restored(.clean) = $0 { true } else { false } })
+    }
+
+    @Test func largeLogKeepsItsLastWholeLines() async throws {
+        let n = try await NativeFixture()
+        let (manager, _) = try await run(n) {
+            var log = Data(repeating: UInt8(ascii: "a"), count: Int(NativeProxyLogHarvester.maximumBytes))
+            log.append(Data("\nlatest load\n".utf8))
+            try log.write(to: n.system32.appendingPathComponent("d3d11_log.txt"))
+        }
+        let stem = try n.sessionLog().stem
+        let exported = try #require(try n.exports()[stem + ".d3d11_log.txt"])
+        #expect(exported == "[MacGacha kept the last 12 bytes of this \(NativeProxyLogHarvester.maximumBytes + 13)-byte log]\nlatest load\n")
+        #expect(try n.system32Listing() == n.baseline)
+        let text = try await n.sessionLogText(manager)
+        #expect(text.contains("(the last part of \(NativeProxyLogHarvester.maximumBytes + 13) bytes)"))
     }
 
     @Test func harvestFailureNeverPreventsRestoration() async throws {

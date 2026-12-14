@@ -1673,6 +1673,27 @@ extension ContainedFileSystem.RegularFileClaim {
         guard fstat(descriptor, &info) == 0, ContainedFileSystem.ClaimStamp(info) == stamp, hash.finalize() == sha256 else { throw LauncherError.io("Claim changed during read") }
         return data
     }
+    /// The last `maxBytes` of the claimed file (all of it when smaller). The
+    /// claim's stamp is checked again after reading.
+    package func readTail(maxBytes: Int) throws -> Data {
+        let length = Int(min(Int64(maxBytes), stamp.size))
+        guard lseek(descriptor, off_t(stamp.size - Int64(length)), SEEK_SET) >= 0 else {
+            throw LauncherError.io("Cannot seek claimed file")
+        }
+        var data = Data(), bytes = [UInt8](repeating: 0, count: 65_536)
+        while data.count < length {
+            try Task.checkCancellation()
+            let count = bytes.withUnsafeMutableBytes { Darwin.read(descriptor, $0.baseAddress, min($0.count, length - data.count)) }
+            if count < 0 && errno == EINTR { continue }
+            guard count > 0 else { throw LauncherError.io("Claim changed during read") }
+            data.append(contentsOf: bytes.prefix(count))
+        }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, ContainedFileSystem.ClaimStamp(info) == stamp else {
+            throw LauncherError.io("Claim changed during read")
+        }
+        return data
+    }
     package func fullSync() throws { try fileSystem.fileOps.synchronize(descriptor, durable: true) }
     package func ownedIdentity() throws -> ContainedFileSystem.OwnedFileIdentity {
         var info = stat()
