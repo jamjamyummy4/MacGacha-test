@@ -320,12 +320,18 @@ extension ModSupportStore {
     }
 
     /// 3DMigoto names the file of a global section such as `[Present]` from
-    /// memory it no longer owns (`[Present] @ [嚰梟]`). A "file" of one to three
-    /// characters, none of them ASCII, is that garbage, and is left out.
+    /// memory it no longer owns (`[Present] @ [嚰梟]`, `[Present] @ [淌p]`).
+    /// A "file" of one to three characters, with no path separator or dot, at
+    /// least one of them not printable ASCII, is that garbage, and is left out.
     static func withoutGarbledNamespace(_ line: String) -> String {
         guard line.hasSuffix("]"), let at = line.range(of: " @ [", options: .backwards) else { return line }
         let name = line[at.upperBound..<line.index(before: line.endIndex)]
-        guard (1...3).contains(name.count), name.allSatisfy({ !$0.isASCII }) else { return line }
+        guard (1...3).contains(name.count), !name.contains(where: { "\\/.".contains($0) }),
+              name.contains(where: { character in
+                  guard let value = character.asciiValue else { return true }
+                  return value < 0x20 || value == 0x7F
+              })
+        else { return line }
         return String(line[..<at.lowerBound])
     }
 
