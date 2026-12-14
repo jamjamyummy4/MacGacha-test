@@ -10,6 +10,13 @@ import SwiftUI
 @main
 enum MacGachaMain {
     @MainActor static func main() {
+        #if DEBUG
+        // `-MacGachaDebugHelp YES` (see DebugCapture): print the capture guide without starting the UI.
+        if DebugCaptureOptions.current.help {
+            FileHandle.standardOutput.write(Data((DebugCaptureOptions.guide + "\n").utf8))
+            exit(EXIT_SUCCESS)
+        }
+        #endif
         guard CommandLine.arguments.contains("--macgacha-startup-smoke") else {
             MacGachaApp.main()
             return

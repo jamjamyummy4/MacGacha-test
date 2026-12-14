@@ -40,13 +40,20 @@ struct DebugCaptureTests {
         #expect(DebugCaptureOptions.guide.contains("-MacGachaDebugModCheck"))
     }
 
-    @Test func overlappingScrollStepsAreMergedOnce() {
-        var lines = ["heading: A", "text: one", "text: two"]
-        DebugCapture.merge(&lines, ["text: one", "text: two", "text: three"])
-        #expect(lines == ["heading: A", "text: one", "text: two", "text: three"])
-        DebugCapture.merge(&lines, ["text: four"])
-        #expect(lines.last == "text: four")
-        #expect(lines.count == 5)
+    @Test func overlappingScrollStepsAddEachElementOnceInReadingOrder() {
+        var text = DebugCapture.ScrolledText()
+        // First step: a heading and an entry cut off at the bottom.
+        text.add("heading: Conflicts", x: 0, y: 0)
+        text.add("text: Mod A", x: 0, y: 40)
+        text.add("group: Shown 2 times", x: 500, y: 41)
+        text.add("text: first line", x: 0, y: 60)
+        // Second step sees the same entry whole, a point off, then the next one.
+        text.add("text: Mod A", x: 0, y: 40.5)
+        text.add("text: first line", x: 0, y: 60)
+        text.add("text: second line", x: 0, y: 78)
+        text.add("text: Mod B", x: 0, y: 120)
+        #expect(text.lines == ["heading: Conflicts", "text: Mod A", "group: Shown 2 times", "text: first line",
+            "text: second line", "text: Mod B"])
     }
 }
 #endif

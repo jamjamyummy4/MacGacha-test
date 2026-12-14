@@ -68,7 +68,7 @@ The opt-in Sophon test `MACGACHA_LIVE_HI3=1` checks Windows delivery for all fiv
 ## Build and test
 
 ```bash
-scripts/bootstrap.sh          # generate MacGacha.xcodeproj from project.yml (needs xcodegen)
+scripts/bootstrap.sh          # generate MacGacha.xcodeproj from project.yml (needs xcodegen); rerun after pulling commits that add or remove files
 scripts/test.sh               # everything CI runs locally: headers, package tests, app tests, string catalog check, Release build
 swift test --package-path Packages/LauncherKit --filter <Suite>   # one package suite
 ```

@@ -95,13 +95,19 @@ struct DebugCaptureOptions: Equatable, Sendable {
           <prefix>-<screen>.txt               labels, values, headings and rows in display order
           <prefix>-manifest.json              every file, its screen, pixel size, and whether it was clipped
 
-        Text lines are "role: text" (text, heading, button, toggle, popup, ...). In Mod Check,
-        "×N" counts appear as their own text after the message. Lines under "== scrolled content"
-        come from the scrolling part of the window; lines before it are fixed (title bar, sidebar).
+        For agents: read the .txt files first; they hold everything each screen says. Open the
+        PNGs only to judge looks (borders, wrapping, colors, alignment).
+
+        Text lines are "role: text" (text, heading, button, toggle, popup, ...). Lines before
+        "== scrolled content" are the fixed parts of the window (title bar, toolbar, sidebar);
+        lines after it are the scrolling content, top to bottom, each once. In In-Game Warnings
+        a repeat count reads "Shown N times" (drawn as ×N on the right of the first line).
 
         Captures are read-only: they never save settings, change mods, write d3dx_user.ini or touch
         launch sessions. They run the real Mod Check on the user's library and latest 3DMigoto log.
-        Don't run a capture while a game is running with mods.
+        The selected game is put back before quitting; lastBackgroundID.<game> advances as on any
+        start. "active": false in the manifest means macOS kept the app in the background, so
+        selected rows are drawn in their inactive style. Don't run a capture while a game is running.
         """
 }
 
@@ -163,6 +169,8 @@ final class DebugCapture {
         var text: String?
         /// True when the screen could not be captured whole.
         var clipped = false
+        /// False when the app was in the background (inactive selection colors).
+        var active = true
         var note: String?
     }
 
@@ -184,11 +192,6 @@ final class DebugCapture {
         case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
         default: break
         }
-    }
-
-    static func printGuideAndQuit() {
-        print(DebugCaptureOptions.guide)
-        NSApp.terminate(nil)
     }
 
     /// Captures the requested screens, writes the manifest and quits.
@@ -223,8 +226,27 @@ final class DebugCapture {
                 try? data.write(to: URL(fileURLWithPath: prefix + "-manifest.json"))
             }
             restoreSelection()
-            NSApp.terminate(nil)
+            await Self.quit()
         }
+    }
+
+    /// An open sheet (Mod Check) keeps `terminate` from completing, so close
+    /// sheets first. If the app still hasn't quit, exit: a capture saves nothing.
+    private static func quit() async {
+        for window in NSApp.windows {
+            while let sheet = window.attachedSheet { window.endSheet(sheet) }
+        }
+        try? await Task.sleep(for: .milliseconds(500))
+        NSApp.terminate(nil)
+        try? await Task.sleep(for: .seconds(10))
+        UserDefaults.standard.synchronize()
+        exit(EXIT_SUCCESS)
+    }
+
+    /// Brings the app forward so selections draw in their active colors.
+    private static func activate(_ window: NSWindow) {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
     }
 
     private func restoreSelection() {
@@ -279,47 +301,89 @@ final class DebugCapture {
             screen.note = "no window to capture"
             return screen
         }
+        Self.activate(window)
         let base = prefix + "-" + name
-        var fixed: [String] = []
-        var scrolled: [String] = []
         guard options.full, let scrollView = Self.mainScrollView(in: window.contentView ?? NSView()),
             let document = scrollView.documentView else {
             try? await Task.sleep(for: .milliseconds(400))
+            screen.active = NSApp.isActive
             if let file = Self.snapshot(window, to: base + ".png") { screen.files.append(file) }
-            if options.dumpText { fixed = Self.texts(in: window).map(\.line) }
+            let fixed = options.dumpText ? Self.texts(in: window, scrollView: nil).map(\.line) : []
             screen.text = writeText(name: name, fixed: fixed, scrolled: [], base: base)
             return screen
         }
         let clip = scrollView.contentView
-        func move(to offset: CGFloat) {
-            let maximum = max(0, document.bounds.height - clip.bounds.height)
-            let clamped = min(max(0, offset), maximum)
-            clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: document.isFlipped ? clamped : maximum - clamped))
+        let insets = clip.contentInsets
+        /// How far the content can scroll, counting the insets under the title bar and toolbar.
+        func range() -> CGFloat { max(0, document.bounds.height + insets.top + insets.bottom - clip.bounds.height) }
+        /// Scrolls to `offset` points below the very top of the content; returns where it ended up.
+        func move(to offset: CGFloat) -> CGFloat {
+            let clamped = min(max(0, offset), range())
+            let y = document.isFlipped ? clamped - insets.top : range() - clamped - insets.bottom
+            clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
             scrollView.reflectScrolledClipView(clip)
+            return clamped
         }
-        move(to: 0)
-        var offset: CGFloat = 0
+        var offset = move(to: 0)
+        var fixed: [String] = []
+        var scrolled = ScrolledText()
         var step = 1
         while true {
             try? await Task.sleep(for: .milliseconds(450))
+            if step == 1 { screen.active = NSApp.isActive }
             if let file = Self.snapshot(window, to: "\(base)-\(step).png") { screen.files.append(file) }
             if options.dumpText {
-                let region = window.convertToScreen(scrollView.convert(scrollView.bounds, to: nil))
-                let all = Self.texts(in: window)
-                if step == 1 { fixed = all.filter { !region.contains($0.center) }.map(\.line) }
-                Self.merge(&scrolled, all.filter { region.contains($0.center) }.map(\.line))
+                let visible = window.convertToScreen(document.convert(clip.documentVisibleRect, to: nil))
+                for item in Self.texts(in: window, scrollView: scrollView) {
+                    if item.inScroll {
+                        guard item.frame.intersects(visible) else { continue }
+                        let topLeft = document.convert(
+                            window.convertPoint(fromScreen: NSPoint(x: item.frame.minX, y: item.frame.maxY)), from: nil)
+                        let y = document.isFlipped ? topLeft.y : document.bounds.height - topLeft.y
+                        scrolled.add(item.line, x: topLeft.x, y: y)
+                    } else if step == 1, item.frame.isEmpty || item.frame.intersects(window.frame) {
+                        if fixed.last != item.line { fixed.append(item.line) }
+                    }
+                }
             }
-            let visible = clip.bounds.height
-            let maximum = max(0, document.bounds.height - visible)
-            if offset >= maximum { break }
+            if offset >= range() - 1 { break }
             guard step < 40 else { screen.clipped = true; screen.note = "stopped after 40 scroll steps"; break }
-            offset += max(80, visible - 60)
-            move(to: offset)
+            let visibleHeight = clip.bounds.height - insets.top - insets.bottom
+            offset = move(to: offset + max(80, visibleHeight - 60))
             step += 1
         }
-        move(to: 0)
-        screen.text = writeText(name: name, fixed: fixed, scrolled: scrolled, base: base)
+        _ = move(to: 0)
+        screen.text = writeText(name: name, fixed: fixed, scrolled: scrolled.lines, base: base)
         return screen
+    }
+
+    /// Text gathered across scroll steps, keyed by where it sits in the content,
+    /// so overlapping steps add each element once, in reading order.
+    struct ScrolledText {
+        private var items: [(line: String, x: CGFloat, y: CGFloat, order: Int)] = []
+
+        mutating func add(_ line: String, x: CGFloat, y: CGFloat) {
+            guard !items.contains(where: { $0.line == line && abs($0.x - x) < 4 && abs($0.y - y) < 4 }) else { return }
+            items.append((line, x, y, items.count))
+        }
+
+        /// Top to bottom; elements whose tops are within 6 points form one line,
+        /// kept in the order they were first seen (the accessibility order).
+        var lines: [String] {
+            let sorted = items.sorted { ($0.y, $0.order) < ($1.y, $1.order) }
+            var result: [String] = []
+            var row: [(line: String, order: Int)] = []
+            var rowTop = -CGFloat.infinity
+            for item in sorted {
+                if item.y - rowTop > 6 {
+                    result += row.sorted { $0.order < $1.order }.map(\.line)
+                    row = []
+                    rowTop = item.y
+                }
+                row.append((item.line, item.order))
+            }
+            return result + row.sorted { $0.order < $1.order }.map(\.line)
+        }
     }
 
     private static func snapshot(_ window: NSWindow, to path: String) -> File? {
@@ -342,50 +406,64 @@ final class DebugCapture {
         return path
     }
 
-    /// Appends `next` to `lines`, skipping the part that repeats the end of
-    /// `lines` (consecutive scroll steps overlap).
-    nonisolated static func merge(_ lines: inout [String], _ next: [String]) {
-        var overlap = min(lines.count, next.count)
-        while overlap > 0, Array(lines.suffix(overlap)) != Array(next.prefix(overlap)) { overlap -= 1 }
-        lines += next.dropFirst(overlap)
-    }
-
     // MARK: - Text
 
     struct TextItem {
         var line: String
-        var center: NSPoint
+        /// In screen coordinates.
+        var frame: NSRect
+        /// Inside the scroll view being captured.
+        var inScroll: Bool
     }
 
-    /// Every accessibility element with text, in tree order.
-    static func texts(in window: NSWindow) -> [TextItem] {
+    /// Every accessibility element with text, in tree order. Scroll bars are skipped.
+    static func texts(in window: NSWindow, scrollView: NSScrollView?) -> [TextItem] {
         var items: [TextItem] = []
-        var last = ""
-        func visit(_ object: NSObject, depth: Int) {
-            guard depth < 80 else { return }
+        var visited = Set<ObjectIdentifier>()
+        let scrollFrame = scrollView.flatMap { view in view.window.map { $0.convertToScreen(view.convert(view.bounds, to: nil)) } }
+        var matchedScroll = false
+        func visit(_ object: NSObject, depth: Int, inScroll: Bool) {
+            guard depth < 80, visited.insert(ObjectIdentifier(object)).inserted else { return }
             let role = string(object, "accessibilityRole") ?? ""
+            if role == "AXScrollBar" || role == "AXValueIndicator" { return }
+            let frame = object.responds(to: NSSelectorFromString("accessibilityFrame"))
+                ? (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero : .zero
+            var inScroll = inScroll
+            if !inScroll, let scrollView, let scrollFrame,
+                object === scrollView || (role == "AXScrollArea" && Self.isClose(frame, scrollFrame)) {
+                inScroll = true
+                matchedScroll = true
+            }
             var parts: [String] = []
             for key in ["accessibilityTitle", "accessibilityLabel", "accessibilityValue"] {
                 if let text = string(object, key)?.trimmingCharacters(in: .whitespacesAndNewlines),
                     !text.isEmpty, !parts.contains(text) { parts.append(text) }
             }
             if !parts.isEmpty, role != "AXWindow" {
-                let line = "\(roleName(role)): \(parts.joined(separator: " | "))"
-                if line != last {
-                    let frame = object.responds(to: NSSelectorFromString("accessibilityFrame"))
-                        ? (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero : .zero
-                    items.append(TextItem(line: line, center: NSPoint(x: frame.midX, y: frame.midY)))
-                    last = line
+                let text = parts.joined(separator: " | ").replacingOccurrences(of: "\u{200B}", with: "")
+                items.append(TextItem(line: "\(roleName(role)): \(text)", frame: frame, inScroll: inScroll))
+            }
+            // Outlines and tables (the sidebar) may list their rows separately from their children.
+            for key in ["accessibilityChildren", "accessibilityRows"] {
+                guard object.responds(to: NSSelectorFromString(key)),
+                    let children = object.value(forKey: key) as? [Any] else { continue }
+                for child in children {
+                    if let child = child as? NSObject { visit(child, depth: depth + 1, inScroll: inScroll) }
                 }
             }
-            guard object.responds(to: NSSelectorFromString("accessibilityChildren")),
-                let children = object.value(forKey: "accessibilityChildren") as? [Any] else { return }
-            for child in children {
-                if let child = child as? NSObject { visit(child, depth: depth + 1) }
+        }
+        visit(window, depth: 0, inScroll: false)
+        // If the scroll view wasn't found in the accessibility tree, fall back to geometry.
+        if let scrollFrame, !matchedScroll {
+            for index in items.indices where scrollFrame.contains(NSPoint(x: items[index].frame.midX, y: items[index].frame.midY)) {
+                items[index].inScroll = true
             }
         }
-        visit(window, depth: 0)
         return items
+    }
+
+    private static func isClose(_ a: NSRect, _ b: NSRect) -> Bool {
+        abs(a.minX - b.minX) < 6 && abs(a.minY - b.minY) < 6 && abs(a.width - b.width) < 6 && abs(a.height - b.height) < 6
     }
 
     private static func string(_ object: NSObject, _ key: String) -> String? {

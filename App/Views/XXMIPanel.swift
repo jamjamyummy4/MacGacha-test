@@ -18,6 +18,7 @@ struct XXMIPanel: View {
     @State private var isDropTargeted = false
     @State private var settingsBackups: [ModUserSettingsBackup] = []
     @State private var checkingMods = false
+    @State private var choosingBackup = false
     @State private var storage: ModStorageUsage?
 
     private var game: LauncherGame {
@@ -419,18 +420,23 @@ struct XXMIPanel: View {
     private var savedSettingsSection: some View {
         Section {
             HStack(spacing: 8) {
-                Menu("Restore Saved Mod Settings") {
-                    if settingsBackups.isEmpty {
-                        Text("No earlier versions yet")
-                    }
-                    ForEach(settingsBackups) { backup in
-                        Button(String(localized: "Version \(backup.revision) (\(ByteCountFormatter.string(fromByteCount: Int64(backup.size), countStyle: .file)))")) {
-                            model.restoreModSupportSettings(revision: backup.revision, gameID: gameID)
+                // A button with a popover rather than a Menu: a Menu in a Form draws
+                // borderless, unlike the buttons beside it.
+                Button("Restore Saved Mod Settings") { choosingBackup = true }
+                    .popover(isPresented: $choosingBackup, arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if settingsBackups.isEmpty {
+                                Text("No earlier versions yet").foregroundStyle(.secondary)
+                            }
+                            ForEach(settingsBackups) { backup in
+                                Button(String(localized: "Version \(backup.revision) (\(ByteCountFormatter.string(fromByteCount: Int64(backup.size), countStyle: .file)))")) {
+                                    choosingBackup = false
+                                    model.restoreModSupportSettings(revision: backup.revision, gameID: gameID)
+                                }
+                            }
                         }
+                        .padding(12)
                     }
-                }
-                .menuStyle(.button)
-                .fixedSize()
                 Button("Import d3dx_user.ini…") { chooseUserSettings() }
                 Button("Show Saved Settings") { model.revealModSupportSettings(gameID: gameID) }
                 Spacer()
@@ -476,10 +482,11 @@ struct XXMIPanel: View {
 
     // MARK: - Storage
 
-    /// "0 KB" rather than the formatter's "Zero KB".
-    static func byteCount(_ value: Int64) -> String {
+    /// "0 KB" rather than the formatter's "Zero KB" or "0 bytes"; sizes start at KB.
+    nonisolated static func byteCount(_ value: Int64) -> String {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
+        formatter.allowedUnits = [.useKB, .useMB, .useGB, .useTB]
         formatter.allowsNonnumericFormatting = false
         return formatter.string(fromByteCount: value)
     }

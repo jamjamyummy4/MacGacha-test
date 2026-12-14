@@ -265,10 +265,6 @@ struct RootView: View {
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
         let capture = DebugCaptureOptions.current
-        if capture.help {
-            DebugCapture.printGuideAndQuit()
-            return
-        }
         DebugCapture.applyColorScheme(capture)
         DebugCapture.shared.rememberSelection()
         if let id = defaults.string(forKey: "MacGachaDebugGame"),

@@ -277,11 +277,11 @@ struct ModCheckSheet: View {
                 Section {
                     ForEach(row.1, id: \.self) { item in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.primary)
+                            Text(Self.wrappable(item.primary))
                                 .font(.system(.callout, design: .monospaced))
                                 .fixedSize(horizontal: false, vertical: true)
                             if let detail = item.detail {
-                                Text(detail)
+                                Text(Self.wrappable(detail))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -331,15 +331,31 @@ struct ModCheckSheet: View {
         let (ini, section) = splitEntry(entry)
         let declared = ini.isEmpty ? nil
             : String(localized: "Declared in \(ini)", comment: "Mod check; the argument is an INI file path")
-        let effect = isMeshBuffer(section)
+        let effect = Self.isMeshBuffer(section)
             ? String(localized: "Mesh data: this part isn't drawn.")
             : String(localized: "Probably a message or setting: harmless.")
         return FileRow(primary: section, detail: [declared, effect].compactMap { $0 }.joined(separator: " · "))
     }
 
-    /// Resource names mods give the buffers a part is drawn from.
-    private func isMeshBuffer(_ section: String) -> Bool {
-        let name = section.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+    /// Long INI paths and section names wrap after `\` and `/` (a zero-width
+    /// space) rather than being hyphenated inside a name.
+    nonisolated static func wrappable(_ text: String) -> String {
+        var result = ""
+        for character in text {
+            result.append(character)
+            if character == "\\" || character == "/" { result.append("\u{200B}") }
+        }
+        return result
+    }
+
+    /// Resource names mods give the buffers a part is drawn from. Merged mods
+    /// number their copies (`ResourceFaruzanDressIB.0`), so a `.N` suffix is ignored.
+    nonisolated static func isMeshBuffer(_ section: String) -> Bool {
+        var name = section.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+        if let dot = name.lastIndex(of: "."), name.index(after: dot) < name.endIndex,
+            name[name.index(after: dot)...].allSatisfy({ $0.isASCII && $0.isNumber }) {
+            name = String(name[..<dot])
+        }
         return ["position", "blend", "texcoord", "vertex"].contains { name.contains($0) }
             || ["ib", "vb", "vb0", "vb1", "vb2", "vb3"].contains { name.hasSuffix($0) }
     }
@@ -517,10 +533,10 @@ private struct EngineWarningRow: View {
                 if !warning.modNames.isEmpty {
                     Text(warning.modNames.joined(separator: ", ")).font(.callout.weight(.semibold))
                 }
-                Text(warning.text)
+                Text(ModCheckSheet.wrappable(warning.text))
                     .font(.system(.caption, design: .monospaced))
                 ForEach(Array(warning.details.enumerated()), id: \.offset) { _, line in
-                    Text(line)
+                    Text(ModCheckSheet.wrappable(line))
                         .font(.system(.caption2, design: .monospaced))
                         .foregroundStyle(.secondary)
                 }
@@ -536,6 +552,8 @@ private struct EngineWarningRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .help(Text("Shown \(warning.count) times", comment: "Tooltip; the argument is a count"))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Shown \(warning.count) times", comment: "Tooltip; the argument is a count"))
             }
         }
         .padding(.vertical, 2)
