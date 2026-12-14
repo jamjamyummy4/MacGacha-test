@@ -208,7 +208,8 @@ extension ModSupportStore {
     /// entry per distinct message, attributed to the mods its lines name.
     /// 3DMigoto writes some messages over several lines (a duplicate hash
     /// with both sections, a syntax error with a `^` marker line); those are
-    /// kept together as one message.
+    /// kept together as one message. A reload (F10) re-reads every INI and
+    /// logs its warnings again, so only the latest load is counted.
     static func readEngineLog(_ url: URL, modNames: [String: String]) -> ModEngineLog? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
@@ -236,6 +237,18 @@ extension ModSupportStore {
         for raw in lines {
             let text = raw.trimmingCharacters(in: .whitespaces)
             guard !text.isEmpty else { continue }
+            if let banner = loadBanner(text) {
+                // Banner lines end the open message and aren't messages themselves.
+                if !message.isEmpty { add(message) }
+                message = []
+                remaining = 0
+                if banner == .newLoad {
+                    log.warnings = []
+                    log.truncated = false
+                    index = [:]
+                }
+                continue
+            }
             if remaining > 0, let first = message.first, continues(first, with: text) {
                 message.append(text)
                 remaining -= 1
@@ -247,6 +260,17 @@ extension ModSupportStore {
         }
         if !message.isEmpty { add(message) }
         return log
+    }
+
+    enum LoadBanner { case separator, newLoad }
+
+    /// 3DMigoto's start and reload banners: a rule of dashes, " Reloading
+    /// d3dx.ini..." and "D3D11 DLL starting init - …".
+    static func loadBanner(_ line: String) -> LoadBanner? {
+        if line.count >= 10, line.allSatisfy({ $0 == "-" || $0 == "=" }) { return .separator }
+        let lowered = line.lowercased()
+        if lowered.hasPrefix("reloading d3dx.ini") || lowered.contains("dll starting init") { return .newLoad }
+        return nil
     }
 
     /// How many lines may follow a message's first line as part of it.

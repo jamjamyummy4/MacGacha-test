@@ -173,6 +173,26 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(log.warnings.map(\.count) == [2, 1, 1, 1, 1, 1])
     #expect(log.warnings.map(\.kind) == [.conflict, .notUnderstood, .notUnderstood, .missingReference, .other, .notUnderstood])
     #expect(log.warnings[5].details == ["[Present]"])
+    // A reload logs every INI warning again; only the latest load counts, and the banner isn't a message.
+    let reloaded = root.appendingPathComponent("genshin-2.d3d11_log.txt")
+    try writeFile(Data(([
+        "D3D11 DLL starting init - v 0.0.0.0 - Mon Dec 14 19:20:00 2026",
+        "Unknown global variable: $old",
+        "Scope unbalanced",
+        " - [\\Mods\\abc\\a.ini]",
+        "",
+        "------------------------------------------------------------------------------------------------------",
+        " Reloading d3dx.ini...",
+        "------------------------------------------------------------------------------------------------------",
+        "",
+        "D3D11 DLL starting init - v 0.0.0.0 - Mon Dec 14 19:26:18 2026",
+        "Scope unbalanced",
+        " - [\\Mods\\abc\\a.ini]",
+    ]).joined(separator: "\n").utf8), to: reloaded)
+    let latest = try #require(ModSupportStore.readEngineLog(reloaded, modNames: ["abc": "Alpha"]))
+    #expect(latest.warnings.map(\.text) == ["Scope unbalanced"])
+    #expect(latest.warnings.map(\.count) == [1])
+    #expect(latest.warnings[0].details == ["[\\Mods\\abc\\a.ini]"])
     #expect(ModSupportStore.withoutGarbledNamespace("[Present] @ [\\Mods\\胡桃\\a.ini]") == "[Present] @ [\\Mods\\胡桃\\a.ini]")
     #expect(log.warnings[0].modNames == ["Alpha", "Delta"])
     #expect(log.warnings[0].details == ["[\\Mods\\abc\\a.ini\\TextureOverrideBody]", "[\\Mods\\def\\b.ini\\TextureOverrideBody]"])

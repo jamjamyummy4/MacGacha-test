@@ -173,6 +173,8 @@ final class DebugCapture {
         var clipped = false
         /// False when the app was in the background (inactive selection colors).
         var active = true
+        /// Points at the top of later scroll steps copied from the first (title bar, toolbar).
+        var titleBand: Double?
         var note: String?
     }
 
@@ -325,11 +327,13 @@ final class DebugCapture {
             scrollView.reflectScrolledClipView(clip)
             return clamped
         }
-        /// Window area above the scrolled content (title bar, toolbar), in points.
+        /// Window area above the scrolled content, in points: everything above
+        /// the clip view plus its top inset (the title bar and toolbar it scrolls under).
         func topBand() -> CGFloat {
-            guard let document, let clip else { return 0 }
-            let visible = frameView.convert(document.convert(clip.documentVisibleRect, to: nil), from: nil)
-            return max(0, frameView.bounds.height - visible.maxY)
+            guard let clip else { return 0 }
+            let clipFrame = frameView.convert(clip.bounds, from: clip)
+            let clipTop = frameView.isFlipped ? frameView.bounds.height - clipFrame.minY : clipFrame.maxY
+            return min(frameView.bounds.height, max(0, frameView.bounds.height - clipTop + insets.top))
         }
         var offset = move(to: 0)
         var fixed: [String] = []
@@ -338,7 +342,10 @@ final class DebugCapture {
         var step = 1
         while true {
             try? await Task.sleep(for: .milliseconds(450))
-            if step == 1 { screen.active = NSApp.isActive }
+            if step == 1 {
+                screen.active = NSApp.isActive
+                if options.full, scrollView != nil { screen.titleBand = Double(topBand()) }
+            }
             // Captures don't draw the title bar's blur, so content scrolled under it would show
             // sharply; later steps reuse the first step's band, where nothing is under it yet.
             let band = step == 1 ? nil : firstImage.map { (image: $0, points: topBand()) }
