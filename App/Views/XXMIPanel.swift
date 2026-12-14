@@ -55,6 +55,12 @@ struct XXMIPanel: View {
         .sheet(isPresented: $checkingMods) {
             ModCheckSheet(gameID: gameID)
         }
+        #if DEBUG
+        // `-MacGachaDebugModCheck` (see DebugCapture).
+        .onChange(of: DebugCapture.shared.openModCheck, initial: true) { _, open in
+            if open { checkingMods = true }
+        }
+        #endif
         .sheet(item: $pendingRemoval) { mod in
             RemoveModSheet(mod: mod) { deletingFiles in
                 model.removeModSupport(mod.id, deletingFiles: deletingFiles, gameID: gameID)

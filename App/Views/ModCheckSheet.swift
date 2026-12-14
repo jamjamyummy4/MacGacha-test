@@ -17,7 +17,7 @@ struct ModCheckSheet: View {
     @State private var failure: String?
     @State private var problems: [String] = []
     @State private var checking = false
-    @State private var showsOtherLines = false
+    @State private var showsOtherLines = ModCheckSheet.startsExpanded
     @State private var page: Page? = .summary
 
     enum Page: Hashable, CaseIterable {
@@ -86,6 +86,21 @@ struct ModCheckSheet: View {
         }
         .frame(minWidth: 820, idealWidth: 900, minHeight: 540, idealHeight: 660)
         .task { await run() }
+        #if DEBUG
+        // `-MacGachaDebugModCheck` (see DebugCapture).
+        .onChange(of: DebugCapture.shared.modCheckPage, initial: true) { _, selected in
+            if let selected { page = selected }
+        }
+        #endif
+    }
+
+    /// `-MacGachaDebugExpand YES` opens the "Other lines" list in Debug builds.
+    nonisolated private static var startsExpanded: Bool {
+        #if DEBUG
+        DebugCaptureOptions.current.expand
+        #else
+        false
+        #endif
     }
 
     private func run() async {
@@ -96,6 +111,9 @@ struct ModCheckSheet: View {
         }
         problems = await model.recentModSupportProblems()
         checking = false
+        #if DEBUG
+        DebugCapture.shared.modCheckFinished = true
+        #endif
     }
 
     /// Every icon gets the same width, so the titles line up.

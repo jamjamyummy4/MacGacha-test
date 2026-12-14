@@ -264,6 +264,13 @@ struct RootView: View {
     /// or `-MacGachaDebugSettings YES`) opens a state directly, for screenshots without clicking through the UI.
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
+        let capture = DebugCaptureOptions.current
+        if capture.help {
+            DebugCapture.printGuideAndQuit()
+            return
+        }
+        DebugCapture.applyColorScheme(capture)
+        DebugCapture.shared.rememberSelection()
         if let id = defaults.string(forKey: "MacGachaDebugGame"),
             model.launcherCards.contains(where: { $0.id == id }) || GameDefinition.find(id)?.region == model.region {
             model.rememberHonkaiServer(for: id)
@@ -272,8 +279,14 @@ struct RootView: View {
         if let name = defaults.string(forKey: "MacGachaDebugPanel") {
             panel = Panel(rawValue: name)
         }
+        // Mod Check opens from the XXMI panel.
+        if !capture.modCheckPages.isEmpty { panel = .xxmi }
         if defaults.bool(forKey: "MacGachaDebugSettings") { openSettings() }
-        if let path = defaults.string(forKey: "MacGachaDebugSnapshot") { Self.snapshotWindows(to: path) }
+        if capture.isAutomated {
+            DebugCapture.shared.start(game: selectedID)
+        } else if let path = defaults.string(forKey: "MacGachaDebugSnapshot") {
+            Self.snapshotWindows(to: path)
+        }
         guard GameDefinition.find(selectedID) != nil else { return }
         switch defaults.string(forKey: "MacGachaDebugSheet") {
         case "install": gameSheet = .install(selectedID)
