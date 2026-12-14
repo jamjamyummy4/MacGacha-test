@@ -500,9 +500,12 @@ public actor LaunchManager {
             // The provider runs only after the prefix's idle preflight, so no
             // Wine helper can be armed while MacGacha is still preparing it.
             moddedAttempt = injectionAllowed && injectionPreparation != nil
+            if moddedAttempt { stage = .mods; events.yield(.stage(stage)); note(context, "stage mods") }
             let injection = injectionAllowed ? try await prepareInjection(game: game, settings: settings, bundle: bundle,
                 prefix: prefix, context: context) : nil
             moddedAttempt = injection != nil
+            // What follows (overrides, copies, hidden files) is Wine preparation again.
+            stage = .prepare
             // Still idle: no helper has started. Mods OFF (and a recovery retry)
             // also reconciles so that overrides this app owns are removed;
             // unowned OFF makes no Wine call.

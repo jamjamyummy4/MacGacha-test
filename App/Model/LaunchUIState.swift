@@ -69,6 +69,7 @@ struct LaunchFailureInfo: Sendable, Equatable {
             String(localized: "\(gameName) couldn't reach its servers. School or work Wi-Fi may be blocking them", comment: "Launch failure; the argument is the game's name")
         case .watch: String(localized: "\(gameName) closed during startup", comment: "The argument is the game's name")
         case .prepare, .snapshot: String(localized: "Couldn't prepare Wine for \(gameName)", comment: "The argument is the game's name")
+        case .mods: String(localized: "Couldn't copy the mods for \(gameName)", comment: "The argument is the game's name")
         case .proxy: String(localized: "Couldn't start the network helper for \(gameName)", comment: "The argument is the game's name")
         case .spawn, .restore, .report: String(localized: "\(gameName) couldn't start", comment: "The argument is the game's name")
         }

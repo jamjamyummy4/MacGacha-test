@@ -4,7 +4,9 @@ import Foundation
 import LauncherCore
 
 public enum LaunchStage: String, Sendable {
-    case preflight, lock, snapshot, prepare, proxy, spawn, watch, restore, report
+    /// `mods`: copying and checking the enabled mods into the launch's session
+    /// (only when mods are on). Wine preparation is `prepare`, before it.
+    case preflight, lock, snapshot, prepare, mods, proxy, spawn, watch, restore, report
 }
 
 /// A likely reason the game closed before its window appeared.

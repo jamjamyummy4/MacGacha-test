@@ -423,9 +423,10 @@ struct GameFooter: View {
             switch stage {
             case .preflight, .lock, .snapshot: return String(localized: "Checking \(model.editionDisplayName(game))…", comment: "Launch status; the argument is the game's name")
             case .prepare: return String(localized: "Preparing Wine…")
+            case .mods: return String(localized: "Copying your mods into the game…", comment: "Launch status while enabled mods are copied and checked")
             case .proxy, .spawn: return String(localized: "Starting \(model.editionDisplayName(game))…", comment: "Launch status; the argument is the game's name")
             case .watch: return String(localized: "Waiting for the game window…")
-            case .restore, .report: return String(localized: "Restoring game files…")
+            case .restore, .report: return String(localized: "The game closed — putting its files back…", comment: "Launch status after the game quits, while hidden files are restored")
             }
         case .running, .ready:
             if let note { return note }

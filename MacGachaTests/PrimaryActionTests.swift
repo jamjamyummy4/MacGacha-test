@@ -57,7 +57,7 @@ struct PrimaryActionTests {
     }
 
     @Test func launchStagesAreLaunching() {
-        let stages: [LaunchStage] = [.preflight, .lock, .snapshot, .prepare, .proxy, .spawn, .watch, .restore, .report]
+        let stages: [LaunchStage] = [.preflight, .lock, .snapshot, .prepare, .mods, .proxy, .spawn, .watch, .restore, .report]
         for stage in stages {
             #expect(PrimaryAction.resolve(GameState(status: .installed(tag: "1")), runtimesReady: true,
                 launch: .starting(stage)) == .launching)
