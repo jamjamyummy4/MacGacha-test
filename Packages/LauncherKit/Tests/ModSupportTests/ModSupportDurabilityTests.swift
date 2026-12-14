@@ -17,17 +17,20 @@ import Testing
     #expect(try await store.snapshot().installedVersion == fixtureVersion)
 }
 
-@Test func zipImportExtractsTheStagedArchiveAfterTheExternalSourceDisappears() async throws {
+@Test func zipImportExtractsInProcessFromTheStagedCopy() async throws {
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     let source = root.appendingPathComponent("zip-source-\(UUID().uuidString)", isDirectory: true)
     try writeFile(Data("[TextureOverride]\nzip = 1\n".utf8),
         to: source.appendingPathComponent("Staged Mod/mod.ini"))
     let archive = root.appendingPathComponent("staged-mod-\(UUID().uuidString).zip")
     try makeZip(source: source, archive: archive)
+    let original = try Data(contentsOf: archive)
+    // Mod archives never go through ditto or another external tool.
     let runner = MutatingArchiveSourceRunner(source: archive)
     let store = ModSupportStore(paths: appPaths(root), runner: runner)
     try await store.importMod(from: archive)
-    #expect(!FileManager.default.fileExists(atPath: archive.path))
+    #expect(!runner.ranDitto)
+    #expect(try Data(contentsOf: archive) == original)
     #expect(try await store.snapshot().mods.map(\.name) == ["Staged Mod"])
 }
 
@@ -126,6 +129,8 @@ private final class MutatingArchiveSourceRunner: ProcessRunner {
     private let mutated = Mutex(false)
 
     init(source: URL) { self.source = source }
+
+    var ranDitto: Bool { mutated.withLock { $0 } }
 
     func run(_ executable: URL, arguments: [String], environment: [String: String],
         currentDirectory: URL?) async throws -> ProcessResult {

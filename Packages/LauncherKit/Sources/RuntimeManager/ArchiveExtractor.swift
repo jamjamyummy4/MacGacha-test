@@ -104,10 +104,12 @@ public struct ArchiveExtractor: Sendable {
         }
     }
 
-    /// A RAR or 7-Zip mod archive. Only files and folders are accepted (no
-    /// links), and every entry is written by this process through the
+    /// A ZIP, RAR or 7-Zip mod archive. Only files and folders are accepted
+    /// (no links), and every entry is written by this process through the
     /// contained target, never by an external tool. The same limits and name
-    /// checks as other archives apply.
+    /// checks as other archives apply. macOS `__MACOSX`/`._` entries come out
+    /// as plain files for the caller to remove; `ditto` would apply them as
+    /// metadata and fails when an archive holds both forms of one.
     public func extractModArchive(_ archive: URL, into dir: URL) async throws {
         do {
             try await BlockingIO.run {
@@ -115,6 +117,10 @@ public struct ArchiveExtractor: Sendable {
                 let archiveFS = try ContainedFileSystem(root: archive.deletingLastPathComponent())
                 let handle = try archiveFS.openForReading(at: SafeRelativePath(archive.lastPathComponent))
                 defer { try? handle.close() }
+                if archive.pathExtension.lowercased() == "zip" {
+                    try ZIPDirectory.validate(handle, maxEntries: maxEntries)
+                    try handle.seek(toOffset: 0)
+                }
                 let fs = try ContainedFileSystem(root: dir.deletingLastPathComponent())
                 let target = try SafeRelativePath(dir.lastPathComponent)
                 let entries = try Self.scan(handle, format: .zip, limit: maxExpandedBytes, maxEntries: maxEntries,
@@ -175,7 +181,8 @@ public struct ArchiveExtractor: Sendable {
         guard let reader = archive_read_new() else { throw LauncherError.io("Cannot initialize archive reader") }
         defer { archive_read_free(reader) }
         if modArchive {
-            // RAR (4 and 5) and 7-Zip, read by the system libarchive.
+            // ZIP, RAR (4 and 5) and 7-Zip, read by the system libarchive.
+            archive_read_support_format_zip(reader)
             archive_read_support_format_rar(reader)
             archive_read_support_format_rar5(reader)
             archive_read_support_format_7zip(reader)
@@ -230,7 +237,7 @@ public struct ArchiveExtractor: Sendable {
                 kind = .hardlink(hardlinkTarget)
             } else {
                 switch archive_entry_filetype(entry) {
-                case 0 where format == .zip && !modArchive: kind = path.utf8.last == 47 ? .directory : .file
+                case 0 where format == .zip: kind = path.utf8.last == 47 ? .directory : .file
                 case S_IFREG: kind = .file
                 case S_IFDIR: kind = .directory
                 case S_IFLNK:

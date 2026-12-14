@@ -244,6 +244,17 @@ private func mod(named name: String, in store: ModSupportStore) async throws -> 
     await #expect(throws: (any Error).self) { try await store.importMod(from: other) }
 }
 
+@Test func archivesAreNamedByTheirWrapperUnlessItIsOnlyACharacter() {
+    let name = { (wrappers: [String]) in
+        ModSupportStore.importedModName(archiveName: "firefly_maid_v2", wrappers: wrappers, coreName: "SRMI")
+    }
+    #expect(name([]) == "firefly_maid_v2")
+    #expect(name(["Firefly"]) == "firefly_maid_v2")
+    #expect(name(["Pack", "firefly"]) == "firefly_maid_v2")
+    #expect(name(["Firefly Maid"]) == "Firefly Maid")
+    #expect(name(["Firefly", "Maid Dress"]) == "Maid Dress")
+}
+
 @Test func agentPlansKeepOnlyWellFormedEditsForTheAskedMods() throws {
     let answer = """
         Here is the plan:

@@ -109,10 +109,11 @@ enum ModManagerPreferences {
         }
     }
 
-    /// Applies edits as one change that can be undone. Invalid edits from
-    /// the sorter or agent are left out and reported.
+    /// Applies edits as one change that can be undone. Not strict by
+    /// default: an edit that can't be made (a name already taken) is left
+    /// out and its reason shown, rather than a generic error.
     func applyModLibraryEdits(_ edits: [ModLibraryEdit], kind: ModLibraryChange.Kind, subject: String = "",
-        strict: Bool = true, gameID: String) {
+        strict: Bool = false, gameID: String) {
         guard !edits.isEmpty else { return }
         runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
             let result = try await store.applyLibraryEdits(edits, kind: kind, subject: subject, strict: strict)
@@ -156,11 +157,15 @@ enum ModManagerPreferences {
             answer = try await ClaudeCodeAgent.run(briefing)
         case .api:
             guard let key = ClaudeAPIKeychain.load() else {
-                throw LauncherError.io(String(localized: "Add your Claude API key first."))
+                throw ModAgentError(String(localized: "Add your Claude API key first."))
             }
             answer = try await ClaudeAPIAgent.run(briefing, key: key, model: model)
         }
-        return try ModAgentPlan.parse(answer, allowedModIDs: Set(request.modIDs))
+        do {
+            return try ModAgentPlan.parse(answer, allowedModIDs: Set(request.modIDs))
+        } catch {
+            throw ModAgentError.unreadablePlan
+        }
     }
 }
 

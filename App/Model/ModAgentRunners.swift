@@ -29,7 +29,7 @@ enum ClaudeCodeAgent {
 
     static func run(_ briefing: ModAgentBriefing) async throws -> String {
         guard let executable = locate() else {
-            throw LauncherError.io(String(localized: "Claude Code isn't installed where MacGacha looks. Install it, or set its path in Mod Manager's agent settings."))
+            throw ModAgentError(String(localized: "Claude Code isn't installed where MacGacha looks. Install it, or set its path in Mod Manager's agent settings."))
         }
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("MacGacha-Agent-\(UUID().uuidString)", isDirectory: true)
@@ -91,14 +91,14 @@ enum ClaudeCodeAgent {
         if let object = try? JSONSerialization.jsonObject(with: result.output) as? [String: Any] {
             let answer = object["result"] as? String ?? ""
             if object["is_error"] as? Bool == true || result.status != 0 {
-                throw LauncherError.io(String(localized: "Claude Code stopped with an error: \(String(answer.prefix(300)))",
+                throw ModAgentError(String(localized: "Claude Code stopped with an error: \(String(answer.prefix(300)))",
                     comment: "Mod agent error; the argument is Claude Code's message"))
             }
             return answer
         }
         guard result.status == 0 else {
             let detail = String(decoding: result.errors.suffix(400), as: UTF8.self)
-            throw LauncherError.io(String(localized: "Claude Code stopped with an error: \(detail)",
+            throw ModAgentError(String(localized: "Claude Code stopped with an error: \(detail)",
                 comment: "Mod agent error; the argument is Claude Code's message"))
         }
         return text
@@ -160,23 +160,35 @@ enum ClaudeAPIAgent {
         guard status == 200 else {
             let message = ((object["error"] as? [String: Any])?["message"] as? String) ?? "HTTP \(status)"
             if status == 401 {
-                throw LauncherError.io(String(localized: "The Claude API key was refused. Check it in the agent settings."))
+                throw ModAgentError(String(localized: "The Claude API key was refused. Check it in the agent settings."))
             }
-            throw LauncherError.io(String(localized: "The Claude API returned an error: \(message)",
+            throw ModAgentError(String(localized: "The Claude API returned an error: \(message)",
                 comment: "Mod agent error; the argument is the API's message"))
         }
         switch object["stop_reason"] as? String {
         case "refusal":
-            throw LauncherError.io(String(localized: "Claude declined this request. Try fewer mods or different instructions."))
+            throw ModAgentError(String(localized: "Claude declined this request. Try fewer mods or different instructions."))
         case "max_tokens":
-            throw LauncherError.io(String(localized: "The plan was too long. Select fewer mods and try again."))
+            throw ModAgentError(String(localized: "The plan was too long. Select fewer mods and try again."))
         default:
             break
         }
         let blocks = object["content"] as? [[String: Any]] ?? []
         let text = blocks.filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined()
-        guard !text.isEmpty else { throw LauncherError.io("The agent's answer wasn't a plan MacGacha can read") }
+        guard !text.isEmpty else { throw ModAgentError.unreadablePlan }
         return text
+    }
+}
+
+/// An agent failure worded for the user. (`LauncherError.io` would be
+/// shown as a generic file-access message.)
+struct ModAgentError: Error, Equatable {
+    let message: String
+
+    init(_ message: String) { self.message = message }
+
+    static var unreadablePlan: ModAgentError {
+        ModAgentError(String(localized: "Claude's answer wasn't a plan MacGacha can read. Try again, or with fewer mods."))
     }
 }
 

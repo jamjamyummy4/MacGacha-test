@@ -55,7 +55,7 @@ struct ModSupportLayout: Sendable {
     let sessions: URL
     let staging: URL
     private let versionsPath: String
-    private let gamePath: String
+    let gamePath: String
     private let sessionsPath: String
     private let stagingRootPath: String
 

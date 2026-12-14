@@ -321,7 +321,7 @@ private func liveLeftovers(_ root: URL) -> [String] {
         try await store.importMod(from: makeModFolder(root: root, name: "Body"))
         try await store.importMod(from: makeModFolder(root: root, name: "Hair"))
         let prepared = try await prepare(store, root: root)
-        let mods = await store.snapshot().mods
+        let mods = try await store.snapshot().mods
         let body = try #require(mods.first { $0.name == "Body" })
         let hair = try #require(mods.first { $0.name == "Hair" })
         // Marks only the session copies, so a reused copy keeps its mark.

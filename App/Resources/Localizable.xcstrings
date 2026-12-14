@@ -13362,6 +13362,88 @@
         }
       }
     },
+    "Claude's answer wasn't a plan MacGacha can read. Try again, or with fewer mods." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudes Antwort war kein Plan, den MacGacha lesen kann. Versuche es erneut oder mit weniger Mods."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta de Claude no era un plan que MacGacha pueda leer. Inténtalo de nuevo o con menos mods."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de Claude n’était pas un plan lisible par MacGacha. Réessayez, ou avec moins de mods."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jawaban Claude bukan rencana yang bisa dibaca MacGacha. Coba lagi, atau dengan lebih sedikit mod."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeの回答はMacGachaが読める計画ではありませんでした。もう一度、またはMODを減らしてお試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude의 답변이 MacGacha가 읽을 수 있는 계획이 아니었습니다. 다시 시도하거나 모드 수를 줄여 보세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta do Claude não era um plano que o MacGacha consiga ler. Tente de novo, ou com menos mods."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ Claude не был планом, который может прочитать MacGacha. Попробуйте снова или с меньшим числом модов."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำตอบของ Claude ไม่ใช่แผนที่ MacGacha อ่านได้ ลองอีกครั้ง หรือใช้ม็อดน้อยลง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відповідь Claude не була планом, який може прочитати MacGacha. Спробуйте знову або з меншою кількістю модів."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu trả lời của Claude không phải kế hoạch MacGacha đọc được. Hãy thử lại, hoặc với ít mod hơn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 的回答不是 MacGacha 能读取的计划。请重试，或减少模组数量。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 的回答不是 MacGacha 能讀取的計畫。請重試，或減少模組數量。"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "de" : {
@@ -16240,6 +16322,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將模組拖到側邊欄中的檔案夾以整理，或將新模組拖放到這裡。"
+          }
+        }
+      }
+    },
+    "Drop folders or archives to import mods" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner oder Archive ablegen, um Mods zu importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suelta carpetas o archivos comprimidos para importar mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déposez des dossiers ou des archives pour importer des mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letakkan folder atau arsip untuk mengimpor mod"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダやアーカイブをドロップしてMODをインポート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더나 압축 파일을 놓아 모드 가져오기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solte pastas ou arquivos compactados para importar mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите папки или архивы, чтобы импортировать моды"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วางโฟลเดอร์หรือไฟล์บีบอัดเพื่อนำเข้าม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетягніть папки або архіви, щоб імпортувати моди"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thả thư mục hoặc tệp nén để nhập mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖放文件夹或压缩包以导入模组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖放檔案夾或壓縮檔以匯入模組"
           }
         }
       }

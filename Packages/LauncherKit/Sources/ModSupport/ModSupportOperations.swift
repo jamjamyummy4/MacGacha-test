@@ -138,6 +138,16 @@ extension ModSupportStore {
         return (path, wrappers)
     }
 
+    /// An archive's mod is named after the folder it is wrapped in, as its
+    /// author named it, unless that folder is only a character's name
+    /// ("Firefly"); then, and for unwrapped archives, after the archive.
+    static func importedModName(archiveName: String, wrappers: [String], coreName: String) -> String {
+        guard let inner = wrappers.last else { return archiveName }
+        let words = ModCharacterCatalog.words(inner)
+        let bare = ModCharacterCatalog.characters(forCoreName: coreName).contains { $0.spellings.contains(words) }
+        return bare ? archiveName : inner
+    }
+
     /// Removes macOS's `__MACOSX` folders, `._` resource-fork files and
     /// `.DS_Store` files from a staged import. 3DMigoto would read a
     /// `._name.ini` as a broken INI. True when anything was removed.
@@ -190,8 +200,8 @@ extension ModSupportStore {
                 to: fs, destinationDirectory: staged, limit: .mod, executables: .skip).scan
             guard scan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }
             let removed = try removeMacMetadata(in: fs, at: staged)
-            // The mod keeps the name it was imported under; wrapper folders
-            // (often the character's name) are kept in `origin` for sorting.
+            // A folder keeps the name it was imported under; wrapper folders
+            // inside it are kept in `origin` for sorting.
             let root = try modRoot(in: fs, at: staged)
             wrappers = root.wrappers
             if root.path != staged || removed {
@@ -217,18 +227,14 @@ extension ModSupportStore {
             let extractor = ArchiveExtractor(runner: runner,
                 maxExpandedBytes: ModSupportConstants.maximumModBytes,
                 maxEntries: ModSupportConstants.maximumModFiles)
-            if fileExtension == "zip" {
-                try await extractor.extract(archivePath.resolved(against: layout.root), format: .zip,
-                    into: extracted.resolved(against: layout.root))
-            } else {
-                try await extractor.extractModArchive(archivePath.resolved(against: layout.root),
-                    into: extracted.resolved(against: layout.root))
-            }
+            try await extractor.extractModArchive(archivePath.resolved(against: layout.root),
+                into: extracted.resolved(against: layout.root))
             _ = try removeMacMetadata(in: fs, at: extracted)
             let root = try modRoot(in: fs, at: extracted)
             wrappers = root.wrappers
             modPath = root.path
-            name = source.deletingPathExtension().lastPathComponent
+            name = importedModName(archiveName: source.deletingPathExtension().lastPathComponent,
+                wrappers: root.wrappers, coreName: layout.profile.coreName)
             let scan = try ModSupportFileSystem.scanTree(fs, root: modPath, validateModContent: true,
                 limit: .mod, executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }

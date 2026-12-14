@@ -178,7 +178,7 @@ struct ModAgentSheet: View {
                 phase = .review(plan)
             } catch {
                 guard !Task.isCancelled else { return }
-                phase = .failed(launcherError(error).userMessage)
+                phase = .failed((error as? ModAgentError)?.message ?? launcherError(error).userMessage)
             }
         }
         phase = .running(task)
