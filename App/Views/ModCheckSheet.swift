@@ -27,9 +27,9 @@ struct ModCheckSheet: View {
             switch self {
             case .summary: String(localized: "Summary")
             case .duplicates: String(localized: "Duplicate Parts")
-            case .missing: String(localized: "Missing files")
+            case .missing: String(localized: "Missing Files")
             case .empty: String(localized: "Empty Buffers")
-            case .leftOut: String(localized: "Left out when launching")
+            case .leftOut: String(localized: "Left Out When Launching")
             case .slow: String(localized: "Slow Mods")
             case .hidden: String(localized: "Hidden Parts")
             case .warnings: String(localized: "In-Game Warnings")
@@ -67,7 +67,7 @@ struct ModCheckSheet: View {
             Divider()
             HStack(spacing: 0) {
                 List(Page.allCases, id: \.self, selection: $page) { item in
-                    Label(item.title, systemImage: item.symbol)
+                    pageLabel(item)
                         .badge(count(item))
                 }
                 .listStyle(.sidebar)
@@ -96,6 +96,15 @@ struct ModCheckSheet: View {
         }
         problems = await model.recentModSupportProblems()
         checking = false
+    }
+
+    /// Every icon gets the same width, so the titles line up.
+    private func pageLabel(_ item: Page) -> some View {
+        Label {
+            Text(item.title)
+        } icon: {
+            Image(systemName: item.symbol).frame(width: 22)
+        }
     }
 
     // MARK: - Counts
@@ -128,13 +137,13 @@ struct ModCheckSheet: View {
         case .duplicates: duplicatesPage
         case .missing:
             filesPage(intro: String(localized: "The mod names these files, but they aren't in its folder. A part that needs one may be missing in game; index buffers are hidden instead of drawn broken."),
-                rows: mods.map { ($0.name, $0.missingFiles) })
+                itemsLabel: String(localized: "Files"), rows: mods.map { ($0.name, $0.missingFiles.map(missingFileRow)) })
         case .empty:
             filesPage(intro: String(localized: "These have no data, so 3DMigoto shows an orange warning when it uses them. The part or message they describe simply isn't in this version of the mod. Harmless."),
-                rows: mods.map { ($0.name, $0.emptyBuffers) })
+                itemsLabel: String(localized: "Buffers"), rows: mods.map { ($0.name, $0.emptyBuffers.map(emptyBufferRow)) })
         case .leftOut:
             filesPage(intro: String(localized: "MacGacha leaves these out of each launch's copy of the mod, as the XXMI Launcher's mod optimizer does: they would load a second d3dx.ini or a library twice. Your library isn't changed."),
-                rows: mods.map { ($0.name, $0.leftOut.map(leftOutText)) })
+                itemsLabel: String(localized: "Files"), rows: mods.map { ($0.name, $0.leftOut.map(leftOutRow)) })
         case .slow: slowPage
         case .hidden: hiddenPage
         case .warnings: warningsPage
@@ -166,13 +175,18 @@ struct ModCheckSheet: View {
                 ForEach(Page.allCases.filter { $0 != .summary }, id: \.self) { item in
                     Button { page = item } label: {
                         LabeledContent {
-                            if count(item) == 0 {
-                                Image(systemName: "checkmark").foregroundStyle(.secondary)
-                            } else {
-                                Text(count(item), format: .number).monospacedDigit()
+                            HStack(spacing: 10) {
+                                if count(item) == 0 {
+                                    Image(systemName: "checkmark").foregroundStyle(.secondary)
+                                } else {
+                                    Text(count(item), format: .number).monospacedDigit()
+                                }
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
                             }
                         } label: {
-                            Label(item.title, systemImage: item.symbol)
+                            pageLabel(item)
                         }
                         .contentShape(Rectangle())
                     }
@@ -218,26 +232,91 @@ struct ModCheckSheet: View {
         }
     }
 
+    /// One listed file: what it is, and where it's named or what it does.
+    private struct FileRow: Hashable {
+        var primary: String
+        var detail: String?
+    }
+
     @ViewBuilder
-    private func filesPage(intro text: String, rows: [(String, [String])]) -> some View {
-        intro(text)
+    private func filesPage(intro text: String, itemsLabel: String, rows: [(String, [FileRow])]) -> some View {
         let affected = rows.filter { !$0.1.isEmpty }
+        Section {
+            Text(text)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !affected.isEmpty {
+                LabeledContent("Mods") { Text(affected.count, format: .number).monospacedDigit() }
+                LabeledContent(itemsLabel) {
+                    Text(affected.reduce(0) { $0 + $1.1.count }, format: .number).monospacedDigit()
+                }
+            }
+        }
         if affected.isEmpty {
             nothingHere
         } else {
             ForEach(Array(affected.enumerated()), id: \.offset) { _, row in
                 Section {
                     ForEach(row.1, id: \.self) { item in
-                        Text(item)
-                            .font(.system(.caption, design: .monospaced))
-                            .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.primary)
+                                .font(.system(.callout, design: .monospaced))
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let detail = item.detail {
+                                Text(detail)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .textSelection(.enabled)
+                        .padding(.vertical, 1)
                     }
                 } header: {
                     Text(row.0)
                 }
             }
         }
+    }
+
+    /// Splits a report entry ("folder/mod.ini: rest") into the INI and the rest.
+    private func splitEntry(_ entry: String) -> (ini: String, rest: String) {
+        guard let range = entry.range(of: ": ") else { return ("", entry) }
+        return (String(entry[..<range.lowerBound]), String(entry[range.upperBound...]))
+    }
+
+    /// Mods write paths Windows-style (`.\Body\Dress.ib`); show them as the
+    /// rest of the page does.
+    private func displayPath(_ path: String) -> String {
+        var path = path.replacingOccurrences(of: "\\", with: "/")
+        while path.hasPrefix("./") { path.removeFirst(2) }
+        return path
+    }
+
+    private func missingFileRow(_ entry: String) -> FileRow {
+        let (ini, file) = splitEntry(entry)
+        let path = displayPath(file)
+        let effect: String?
+        switch (path as NSString).pathExtension.lowercased() {
+        case "ib": effect = String(localized: "Index buffer: this part isn't drawn.")
+        case "buf", "vb", "vb0", "vb1", "vb2", "vb3": effect = String(localized: "Mesh data: this part may be missing or look broken.")
+        case "dds", "png", "jpg", "jpeg", "tga", "bmp":
+            effect = String(localized: "Texture: this part may look wrong or keep the game's own texture.")
+        default: effect = nil
+        }
+        let named = ini.isEmpty ? nil : String(localized: "Named in \(ini)", comment: "Mod check; the argument is an INI file path")
+        let detail = [named, effect].compactMap { $0 }.joined(separator: " · ")
+        return FileRow(primary: path, detail: detail.isEmpty ? nil : detail)
+    }
+
+    private func emptyBufferRow(_ entry: String) -> FileRow {
+        let (ini, section) = splitEntry(entry)
+        return FileRow(primary: section,
+            detail: ini.isEmpty ? nil : String(localized: "Declared in \(ini)", comment: "Mod check; the argument is an INI file path"))
+    }
+
+    private func leftOutRow(_ item: ModSessionReport.LeftOut) -> FileRow {
+        FileRow(primary: item.path, detail: leftOutReason(item))
     }
 
     @ViewBuilder
@@ -283,15 +362,13 @@ struct ModCheckSheet: View {
         }
     }
 
-    private func leftOutText(_ item: ModSessionReport.LeftOut) -> String {
-        let reason: String
+    private func leftOutReason(_ item: ModSessionReport.LeftOut) -> String {
         switch item.reason {
-        case .d3dxCopy: reason = String(localized: "a copy of d3dx.ini")
+        case .d3dxCopy: String(localized: "a copy of d3dx.ini")
         case .duplicateLibrary:
-            reason = String(localized: "the installed package already includes this library (\(item.detail ?? ""))")
-        case .shaderFixesHelper: reason = String(localized: "a 3DMigoto helper the installed package already has")
+            String(localized: "the installed package already includes this library (\(item.detail ?? ""))")
+        case .shaderFixesHelper: String(localized: "a 3DMigoto helper the installed package already has")
         }
-        return item.path + " — " + reason
     }
 
     @ViewBuilder
