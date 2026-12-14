@@ -204,8 +204,10 @@ extension ModSupportStore {
             .sorted { $0.shared != $1.shared ? $0.shared > $1.shared : $0.id < $1.id }
     }
 
-    /// The last part of the log (it can be large at higher log levels), one
-    /// entry per distinct message, attributed to the mods its lines name.
+    /// The log's messages, one entry per distinct message, attributed to the
+    /// mods its lines name. A log too large to read whole (higher log levels)
+    /// is read at its start, where the first load's warnings are, and its end,
+    /// where a later reload's are.
     /// 3DMigoto writes some messages over several lines (a duplicate hash
     /// with both sections, a syntax error with a `^` marker line); those are
     /// kept together as one message. A reload (F10) re-reads every INI and
@@ -214,14 +216,23 @@ extension ModSupportStore {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard let size = try? handle.seekToEnd() else { return nil }
-        let start = size > UInt64(maximumEngineLogBytes) ? size - UInt64(maximumEngineLogBytes) : 0
-        guard (try? handle.seek(toOffset: start)) != nil,
-            let data = try? handle.read(upToCount: maximumEngineLogBytes) else { return nil }
+        let part = UInt64(maximumEngineLogBytes)
+        let whole = size <= 2 * part
+        guard (try? handle.seek(toOffset: 0)) != nil,
+            let head = try? handle.read(upToCount: Int(whole ? size : part)) else { return nil }
+        var parts = [String(decoding: head, as: UTF8.self).split(whereSeparator: \.isNewline)]
+        if !whole {
+            guard (try? handle.seek(toOffset: size - part)) != nil,
+                let tail = try? handle.read(upToCount: Int(part)) else { return nil }
+            var end = String(decoding: tail, as: UTF8.self).split(whereSeparator: \.isNewline)
+            // Each part may be cut inside a line.
+            if !parts[0].isEmpty { parts[0].removeLast() }
+            if !end.isEmpty { end.removeFirst() }
+            parts.append(end)
+        }
         let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         var log = ModEngineLog(url: url, date: date, warnings: [])
         var index: [String: Int] = [:]
-        var lines = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
-        if start > 0, !lines.isEmpty { lines.removeFirst() } // a partial first line
         func add(_ message: [String]) {
             let warning = engineWarning(message, modNames: modNames)
             if let position = index[warning.id] {
@@ -234,29 +245,35 @@ extension ModSupportStore {
         }
         var message: [String] = []
         var remaining = 0
-        for raw in lines {
-            let text = raw.trimmingCharacters(in: .whitespaces)
-            guard !text.isEmpty else { continue }
-            if let banner = loadBanner(text) {
-                // Banner lines end the open message and aren't messages themselves.
-                if !message.isEmpty { add(message) }
-                message = []
-                remaining = 0
-                if banner == .newLoad {
-                    log.warnings = []
-                    log.truncated = false
-                    index = [:]
-                }
-                continue
-            }
-            if remaining > 0, let first = message.first, continues(first, with: text) {
-                message.append(text)
-                remaining -= 1
-                continue
-            }
+        for lines in parts {
+            // A message never continues across the part that was not read.
             if !message.isEmpty { add(message) }
-            message = [text]
-            remaining = continuationLines(after: text)
+            message = []
+            remaining = 0
+            for raw in lines {
+                let text = raw.trimmingCharacters(in: .whitespaces)
+                guard !text.isEmpty else { continue }
+                if let banner = loadBanner(text) {
+                    // Banner lines end the open message and aren't messages themselves.
+                    if !message.isEmpty { add(message) }
+                    message = []
+                    remaining = 0
+                    if banner == .newLoad {
+                        log.warnings = []
+                        log.truncated = false
+                        index = [:]
+                    }
+                    continue
+                }
+                if remaining > 0, let first = message.first, continues(first, with: text) {
+                    message.append(text)
+                    remaining -= 1
+                    continue
+                }
+                if !message.isEmpty { add(message) }
+                message = [text]
+                remaining = continuationLines(after: text)
+            }
         }
         if !message.isEmpty { add(message) }
         return log
@@ -266,10 +283,11 @@ extension ModSupportStore {
 
     /// 3DMigoto's start and reload banners: a rule of dashes, " Reloading
     /// d3dx.ini...", "D3D11 DLL starting init - …" and status lines such as
-    /// "> Reloaded config in 1.805s".
+    /// "> Reloaded config in 1.805s"; also MacGacha's notes in a shortened
+    /// export ("[MacGacha left out N bytes here]").
     static func loadBanner(_ line: String) -> LoadBanner? {
         if line.count >= 10, line.allSatisfy({ $0 == "-" || $0 == "=" }) { return .separator }
-        if line.hasPrefix(">") { return .separator }
+        if line.hasPrefix(">") || line.hasPrefix("[MacGacha ") { return .separator }
         let lowered = line.lowercased()
         if lowered.hasPrefix("reloading d3dx.ini") || lowered.contains("dll starting init") { return .newLoad }
         return nil

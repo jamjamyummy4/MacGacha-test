@@ -1673,11 +1673,12 @@ extension ContainedFileSystem.RegularFileClaim {
         guard fstat(descriptor, &info) == 0, ContainedFileSystem.ClaimStamp(info) == stamp, hash.finalize() == sha256 else { throw LauncherError.io("Claim changed during read") }
         return data
     }
-    /// The last `maxBytes` of the claimed file (all of it when smaller). The
-    /// claim's stamp is checked again after reading.
-    package func readTail(maxBytes: Int) throws -> Data {
-        let length = Int(min(Int64(maxBytes), stamp.size))
-        guard lseek(descriptor, off_t(stamp.size - Int64(length)), SEEK_SET) >= 0 else {
+    /// Up to `count` bytes of the claimed file from `offset` (fewer near its
+    /// end). The claim's stamp is checked again after reading.
+    package func readBytes(at offset: Int64, count: Int) throws -> Data {
+        guard offset >= 0, offset <= stamp.size else { throw LauncherError.io("Cannot seek claimed file") }
+        let length = Int(min(Int64(max(count, 0)), stamp.size - offset))
+        guard lseek(descriptor, off_t(offset), SEEK_SET) >= 0 else {
             throw LauncherError.io("Cannot seek claimed file")
         }
         var data = Data(), bytes = [UInt8](repeating: 0, count: 65_536)

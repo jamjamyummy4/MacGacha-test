@@ -206,3 +206,22 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(log.warnings[3].details == ["Syntax Error in `post` command: `$info = $creditinfo`", "[Present] @ [\\Mods\\def\\b.ini]"])
     #expect(log.warnings[3].modNames == ["Delta"])
 }
+
+@Test func aLargeEngineLogIsReadAtItsStartAndEnd() throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    var data = Data([
+        "D3D11 DLL starting init - v 0.0.0.0 - Mon Dec 14 19:20:00 2026",
+        "Unknown global variable: $early",
+        " - [Present] @ [\\Mods\\abc\\a.ini]",
+        "",
+    ].joined(separator: "\n").utf8)
+    let fillerText = "filler " + String(repeating: "x", count: 192)
+    let filler = Data((fillerText + "\n").utf8)
+    while data.count <= 2 * ModSupportStore.maximumEngineLogBytes { data.append(filler) }
+    data.append(Data("[MacGacha left out 5 bytes here]\nUnknown global variable: $late\n - [Present] @ [\\Mods\\def\\b.ini]\n".utf8))
+    let url = root.appendingPathComponent("genshin-1.d3d11_log.txt")
+    try writeFile(data, to: url)
+    let log = try #require(ModSupportStore.readEngineLog(url, modNames: ["abc": "Alpha", "def": "Delta"]))
+    #expect(log.warnings.map(\.text) == ["Unknown global variable: $early", fillerText, "Unknown global variable: $late"])
+    #expect(log.warnings.map(\.modNames) == [["Alpha"], [], ["Delta"]])
+}

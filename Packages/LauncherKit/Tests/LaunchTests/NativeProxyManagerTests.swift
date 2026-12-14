@@ -628,19 +628,22 @@ private extension NativeFixture {
         #expect(await events.values.contains { if case .restored(.clean) = $0 { true } else { false } })
     }
 
-    @Test func largeLogKeepsItsLastWholeLines() async throws {
+    @Test func largeLogKeepsItsFirstAndLastWholeLines() async throws {
         let n = try await NativeFixture()
+        let total = NativeProxyLogHarvester.maximumBytes + 24
         let (manager, _) = try await run(n) {
-            var log = Data(repeating: UInt8(ascii: "a"), count: Int(NativeProxyLogHarvester.maximumBytes))
+            var log = Data("first load\n".utf8)
+            log.append(Data(repeating: UInt8(ascii: "a"), count: Int(NativeProxyLogHarvester.maximumBytes)))
             log.append(Data("\nlatest load\n".utf8))
             try log.write(to: n.system32.appendingPathComponent("d3d11_log.txt"))
         }
         let stem = try n.sessionLog().stem
         let exported = try #require(try n.exports()[stem + ".d3d11_log.txt"])
-        #expect(exported == "[MacGacha kept the last 12 bytes of this \(NativeProxyLogHarvester.maximumBytes + 13)-byte log]\nlatest load\n")
+        #expect(exported == "[MacGacha kept the first 11 and the last 12 bytes of this \(total)-byte log]\nfirst load\n"
+            + "[MacGacha left out \(total - 23) bytes here]\nlatest load\n")
         #expect(try n.system32Listing() == n.baseline)
         let text = try await n.sessionLogText(manager)
-        #expect(text.contains("(the last part of \(NativeProxyLogHarvester.maximumBytes + 13) bytes)"))
+        #expect(text.contains("(the start and end of \(total) bytes)"))
     }
 
     @Test func harvestFailureNeverPreventsRestoration() async throws {

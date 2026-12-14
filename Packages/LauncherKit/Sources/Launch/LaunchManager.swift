@@ -1134,8 +1134,8 @@ public actor LaunchManager {
                 event("Native diagnostics exported", game: game, metadata: ["file": item.name, "bytes": String(bytes)])
             case .missing:
                 note(context, "\(label) not present")
-            case .exportedTail(let bytes, let total):
-                note(context, "\(label) exported as \(item.destination ?? "?") bytes=\(bytes) (the last part of \(total) bytes)")
+            case .exportedEnds(let bytes, let total):
+                note(context, "\(label) exported as \(item.destination ?? "?") bytes=\(bytes) (the start and end of \(total) bytes)")
                 event("Native diagnostics exported", game: game,
                     metadata: ["file": item.name, "bytes": String(bytes), "truncatedFrom": String(total)])
             case .tooLarge(let bytes):
