@@ -126,6 +126,7 @@ private let shapesINI = [
     let old = #"{"schemaVersion":1,"mods":[{"id":"a","name":"A"}]}"#
     let report = try JSONDecoder().decode(ModSessionReport.self, from: Data(old.utf8))
     #expect(report.runtimeBundleID == nil)
+    #expect(report.timing == nil)
     #expect(report.mods.first?.dxmtVertexBufferCopies == [])
     #expect(report.mods.first?.dxmtSwizzles == 0)
 }

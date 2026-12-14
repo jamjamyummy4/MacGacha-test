@@ -9,13 +9,13 @@ struct DebugCaptureTests {
     @Test func captureArgumentsAreParsed() {
         let options = DebugCaptureOptions.parse(["MacGacha", "-MacGachaDebugGame", "genshin",
             "-MacGachaDebugPanel", "xxmi", "-MacGachaDebugModCheck", "missing, Warnings,nonsense",
-            "-MacGachaDebugExpand", "YES", "-MacGachaDebugColorScheme", "Dark",
+            "-MacGachaDebugExpand", "YES", "-MacGachaDebugRestoreMenu", "yes", "-MacGachaDebugColorScheme", "Dark",
             "-MacGachaDebugSnapshot", "/tmp/ui/shot", "-MacGachaDebugSnapshotFull", "true",
             "-MacGachaDebugDumpText", "1"])
         #expect(options.game == "genshin")
         #expect(options.panel == "xxmi")
         #expect(options.modCheckPages == [.missing, .warnings])
-        #expect(options.expand && options.full && options.dumpText && !options.help)
+        #expect(options.expand && options.restoreMenu && options.full && options.dumpText && !options.help)
         #expect(options.colorScheme == "dark")
         #expect(options.snapshotPath == "/tmp/ui/shot")
         #expect(options.isAutomated)

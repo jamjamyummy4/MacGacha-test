@@ -8,7 +8,7 @@ usage() {
     cat <<'EOF'
 usage: scripts/capture-ui.sh [options] [genshin|starrail|zzz|all] <output-dir>
 
-Captures the XXMI panel and every Mod Check page for each game (default: genshin
+Captures the XXMI panel, its Restore Saved Mod Settings list and every Mod Check page for each game (default: genshin
 and starrail) with the Debug app, then prints the manifests. Read-only: nothing
 is saved or changed. A running MacGacha is quit first and reopened afterwards;
 the script refuses to run while a game is running.
@@ -95,7 +95,7 @@ status=0
 for game in $games; do
     args=(-MacGachaDebugGame "$game" -MacGachaDebugPanel xxmi -MacGachaDebugModCheck "$pages"
         -MacGachaDebugSnapshot "$out/$game" -MacGachaDebugSnapshotFull YES -MacGachaDebugDumpText YES
-        -MacGachaDebugExpand YES)
+        -MacGachaDebugExpand YES -MacGachaDebugRestoreMenu YES)
     [[ -n "$appearance" ]] && args+=(-MacGachaDebugColorScheme "$appearance")
     [[ -n "$language" ]] && args+=(-AppleLanguages "($language)")
     printf 'capture-ui: %s…\n' "$game"

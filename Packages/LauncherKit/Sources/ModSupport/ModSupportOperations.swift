@@ -243,6 +243,9 @@ extension ModSupportStore {
         try fs.createDirectory(at: modsPath)
         var report = ModSessionReport()
         report.runtimeBundleID = runtimeBundleID
+        let clock = ContinuousClock()
+        var timing = ModSessionReport.Timing()
+        var checks: [(name: String, seconds: Double)] = []
         // 3DMigoto skips a DISABLED… folder, so such a mod never loads.
         for mod in state.mods where mod.enabled && !isDisabledByName(mod.folderPath) {
             let sourcePath = try SafeRelativePath(mod.folderPath)
@@ -250,18 +253,27 @@ extension ModSupportStore {
                 throw LauncherError.io("An enabled mod is missing")
             }
             let destination = try SafeRelativePath(modsPath.description + "/" + mod.id)
+            let copyStart = clock.now
             // A clone shares the library's blocks: no data is written for it.
             let (scan, cloned) = try ModSupportFileSystem.cloneOrCopyContents(from: library,
                 sourceDirectory: sourcePath, to: fs, destinationDirectory: destination, limit: .mod,
                 executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
+            let checkStart = clock.now
+            timing.copySeconds += ModSessionReport.Timing.seconds(checkStart - copyStart)
             // Only this session's copy changes; see ModSupportSessionCompat.
             var compat = try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
                 id: mod.id, name: mod.name, libraryNamespaces: libraryNamespaces, dxmt: dxmt)
+            let checkSeconds = ModSessionReport.Timing.seconds(clock.now - checkStart)
+            timing.checkSeconds += checkSeconds
+            checks.append((mod.name, checkSeconds))
             compat.skippedFiles = Array(scan.skipped.prefix(ModSupportSessionCompat.maximumListedProblems))
             compat.cloned = cloned
             report.mods.append(compat)
         }
+        timing.slowestChecks = checks.sorted { $0.seconds > $1.seconds }.prefix(5)
+            .map { "\($0.name): \(String(format: "%.3f", $0.seconds)) s" }
+        report.timing = timing
         return report
     }
 

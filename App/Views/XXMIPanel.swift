@@ -61,6 +61,7 @@ struct XXMIPanel: View {
         .onChange(of: DebugCapture.shared.openModCheck, initial: true) { _, open in
             if open { checkingMods = true }
         }
+        .onChange(of: DebugCapture.shared.openRestoreMenu) { _, open in choosingBackup = open }
         #endif
         .sheet(item: $pendingRemoval) { mod in
             RemoveModSheet(mod: mod) { deletingFiles in

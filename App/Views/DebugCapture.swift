@@ -22,6 +22,9 @@ struct DebugCaptureOptions: Equatable, Sendable {
     var modCheckPages: [ModCheckSheet.Page] = []
     /// Expand every disclosure group before capture (`-MacGachaDebugExpand YES`).
     var expand = false
+    /// Open the XXMI panel's Restore Saved Mod Settings list and capture it,
+    /// without restoring anything (`-MacGachaDebugRestoreMenu YES`).
+    var restoreMenu = false
     /// `light` or `dark` (`-MacGachaDebugColorScheme`); nil keeps the system's.
     var colorScheme: String?
     /// Output path prefix (`-MacGachaDebugSnapshot /dir/name`).
@@ -52,6 +55,7 @@ struct DebugCaptureOptions: Equatable, Sendable {
         options.panel = value("MacGachaDebugPanel")
         options.modCheckPages = value("MacGachaDebugModCheck").map(ModCheckSheet.Page.debugPages) ?? []
         options.expand = flag("MacGachaDebugExpand")
+        options.restoreMenu = flag("MacGachaDebugRestoreMenu")
         options.colorScheme = value("MacGachaDebugColorScheme").map { $0.lowercased() }
             .flatMap { ["light", "dark"].contains($0) ? $0 : nil }
         options.snapshotPath = value("MacGachaDebugSnapshot")
@@ -64,7 +68,7 @@ struct DebugCaptureOptions: Equatable, Sendable {
     /// The capture driver runs (and quits afterwards) when a snapshot path is
     /// given with a full capture, a text export or Mod Check pages.
     var isAutomated: Bool {
-        snapshotPath != nil && (full || dumpText || !modCheckPages.isEmpty)
+        snapshotPath != nil && (full || dumpText || restoreMenu || !modCheckPages.isEmpty)
     }
 
     static let guide = """
@@ -82,6 +86,8 @@ struct DebugCaptureOptions: Equatable, Sendable {
           -MacGachaDebugModCheck <pages>     open Mod Check (implies the xxmi panel) on a page, a comma list or all:
                                              \(ModCheckSheet.Page.allCases.map(\.debugName).joined(separator: ", "))
           -MacGachaDebugExpand YES           expand disclosure groups (e.g. "Other lines")
+          -MacGachaDebugRestoreMenu YES      also open the XXMI panel's Restore Saved Mod Settings list
+                                             (captured as <prefix>-xxmi-restore; nothing is restored)
           -MacGachaDebugColorScheme <mode>   light or dark (not saved)
           -AppleLanguages "(de)"             app language for this run only (standard macOS argument)
           -MacGachaDebugSnapshot <prefix>    output path prefix; required for capture
@@ -147,6 +153,8 @@ final class DebugCapture {
     var modCheckPage: ModCheckSheet.Page?
     /// Set by Mod Check once its first check has finished.
     var modCheckFinished = false
+    /// XXMIPanel shows its Restore Saved Mod Settings list while this is true.
+    var openRestoreMenu = false
     @ObservationIgnored private var savedSelection: String??
     @ObservationIgnored private var started = false
 
@@ -206,8 +214,11 @@ final class DebugCapture {
             try? await Task.sleep(for: .seconds(4))
             var manifest = Manifest(game: game, colorScheme: options.colorScheme ?? "system",
                 languages: Locale.preferredLanguages)
-            if options.panel == "xxmi" || !options.modCheckPages.isEmpty {
+            if options.panel == "xxmi" || !options.modCheckPages.isEmpty || options.restoreMenu {
                 manifest.screens.append(await capture(name: "xxmi-\(game)", prefix: prefix))
+            }
+            if options.restoreMenu {
+                manifest.screens.append(await captureRestoreMenu(prefix: prefix))
             }
             if !options.modCheckPages.isEmpty {
                 openModCheck = true
@@ -233,6 +244,34 @@ final class DebugCapture {
             restoreSelection()
             await Self.quit()
         }
+    }
+
+    /// Opens the Restore Saved Mod Settings list (a popover, so its own
+    /// window), captures it and closes it again. Nothing is clicked.
+    private func captureRestoreMenu(prefix: String) async -> Screen {
+        var screen = Screen(name: "xxmi-restore")
+        // The button is in the last section; bring it into view so the popover has an anchor.
+        if let window = Self.frontWindow(), let scrollView = Self.mainScrollView(in: window.contentView ?? NSView()),
+            let document = scrollView.documentView {
+            document.scroll(NSPoint(x: 0, y: document.isFlipped ? document.bounds.height : 0))
+            scrollView.reflectScrolledClipView(scrollView.contentView)
+        }
+        try? await Task.sleep(for: .milliseconds(500))
+        openRestoreMenu = true
+        try? await Task.sleep(for: .seconds(1))
+        let popover = NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+        if let popover, let view = popover.contentView?.superview ?? popover.contentView {
+            let base = prefix + "-" + screen.name
+            if let shot = Self.snapshot(view, to: base + ".png", topBand: nil) { screen.files.append(shot.file) }
+            let lines = options.dumpText ? Self.texts(in: popover, scrollView: nil).map(\.line) : []
+            screen.text = writeText(name: screen.name, fixed: lines, scrolled: [], base: base)
+        } else {
+            screen.clipped = true
+            screen.note = "the Restore Saved Mod Settings list did not open"
+        }
+        openRestoreMenu = false
+        try? await Task.sleep(for: .milliseconds(500))
+        return screen
     }
 
     /// An open sheet (Mod Check) keeps `terminate` from completing, so close

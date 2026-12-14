@@ -18,6 +18,23 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
     /// The runtime bundle the session was prepared for; a live apply uses it
     /// to rewrite the new copies the same way. Nil in older reports.
     public var runtimeBundleID: String?
+    /// How long preparing the mods took; nil in older reports.
+    public var timing: Timing?
+
+    public struct Timing: Codable, Sendable, Equatable {
+        /// Cloning (or copying) the enabled mods into the session.
+        public var copySeconds: Double = 0
+        /// The compatibility pass over their INIs and shaders.
+        public var checkSeconds: Double = 0
+        /// The mods whose pass took longest, slowest first ("name: 0.123 s").
+        public var slowestChecks: [String] = []
+
+        public init() {}
+
+        static func seconds(_ duration: Duration) -> Double {
+            Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+        }
+    }
 
     public struct Mod: Codable, Sendable, Equatable {
         public var id: String
