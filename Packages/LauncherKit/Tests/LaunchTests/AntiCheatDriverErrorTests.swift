@@ -50,22 +50,25 @@ struct AntiCheatDriverErrorTests {
     @Test(arguments: ["globaldp-prod-os01.starrails.com", "sdk.mihoyo.com", "dispatch.yuanshen.com"])
     func genshinDriverErrorUsesOnlyRelevantRedirects(host: String) async throws {
         let (note, reported) = try await genshinDriverFailure(hosts: [host])
-        #expect(reported.cause == (host == "globaldp-prod-os01.starrails.com" ? .antiCheatOffline : .hostsFileRedirect))
+        let otherGame = host == "globaldp-prod-os01.starrails.com"
+        #expect(reported.cause == (otherGame ? .antiCheatOffline : .hostsFileRedirect))
         #expect(reported.diagnosis?.reason == .network)
-        #expect(note.entries.map(\.host) == [host])
+        // Another game's redirect can't affect Genshin, so it isn't shown.
+        #expect(note?.entries.map(\.host) == (otherGame ? nil : [host]))
         #expect(reported.hostsFileRedirects == note)
     }
 
     @Test func genshinLaunchDisplaysRelevantRedirectBeforeTruncation() async throws {
         let other = (0..<64).map { "a\($0).starrails.com" }
         let genshin = "z.yuanshen.com"
-        let (note, failure) = try await genshinDriverFailure(hosts: other + [genshin])
+        let (found, failure) = try await genshinDriverFailure(hosts: other + [genshin])
+        let note = try #require(found)
         #expect(note.entries.map(\.host) == [genshin] + other.sorted().prefix(63))
         #expect(note.totalCount == 65)
         #expect(failure.hostsFileRedirects == note)
     }
 
-    private func genshinDriverFailure(hosts: [String]) async throws -> (HostsFileRedirects, LaunchFailure) {
+    private func genshinDriverFailure(hosts: [String]) async throws -> (HostsFileRedirects?, LaunchFailure) {
         let f = try await ManagerFixture.make()
         let game = try #require(GameDefinition.find("genshin"))
         let file = f.temp.url.appendingPathComponent("hosts")
@@ -93,7 +96,7 @@ struct AntiCheatDriverErrorTests {
             default: break
             }
         }
-        return try (#require(note), #require(failure))
+        return try (note, #require(failure))
     }
 
     @Test func staleDriverErrorLeavesCauseUnknownDespiteRedirects() async throws {

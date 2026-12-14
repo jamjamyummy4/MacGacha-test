@@ -32,6 +32,7 @@ import LauncherCore
             return HostsFileInspector.inspect(contents: Data("""
                 0.0.0.0 globaldp-prod-os01.starrails.com.
                 2001:db8::1 globaldp-prod-cn01.juequling.com
+                :: sdk.mihoyo.com
                 :: log-upload.mihoyo.com
                 """.utf8), prioritizing: family)
         })
@@ -52,7 +53,8 @@ import LauncherCore
         let failure = try #require(result.compactMap { if case .failed(let failure) = $0 { failure } else { nil } }.first)
         let matches = try #require(notes.first)
         #expect(notes.count == 1)
-        #expect(matches.entries.map(\.host) == ["globaldp-prod-os01.starrails.com", "log-upload.mihoyo.com", "globaldp-prod-cn01.juequling.com"])
+        // log-upload is telemetry only, and not counted.
+        #expect(matches.entries.map(\.host) == ["globaldp-prod-os01.starrails.com", "sdk.mihoyo.com", "globaldp-prod-cn01.juequling.com"])
         #expect(matches.totalCount == 3)
         #expect(failure.stage == .watch)
         #expect(failure.cause == nil)
@@ -94,7 +96,7 @@ import LauncherCore
     @Test func redirectsDoNotTurnAnExitAfterReadyIntoFailure() async throws {
         let f = try await ManagerFixture.make(), events = ManagerEvents()
         let manager = f.manager(inspectHostsFile: { family in
-            HostsFileInspector.inspect(contents: Data(":: log-upload.mihoyo.com".utf8), prioritizing: family)
+            HostsFileInspector.inspect(contents: Data(":: sdk.mihoyo.com".utf8), prioritizing: family)
         })
         let consumer = await f.consume(manager, events: events)
         await events.waitForRunning()

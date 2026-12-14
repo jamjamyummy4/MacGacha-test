@@ -23,13 +23,27 @@ struct HostsFileInspectorTests {
         #expect(result.entries == [
             .init(host: "globaldp-prod-cn01.juequling.com", address: "0.0.0.0"),
             .init(host: "honkaiimpact3.com", address: "2001:db8::1"),
-            .init(host: "log-upload.mihoyo.com", address: "::"),
             .init(host: "mihoyo.com", address: "0.0.0.0"),
             .init(host: "sdk.hoyoverse.com", address: "::"),
             .init(host: "service.starrails.com", address: "192.0.2.1"),
             .init(host: "valid.hoyolab.com", address: "0.0.0.0")
         ])
-        #expect(result.totalCount == 7)
+        #expect(result.totalCount == 6)
+    }
+
+    @Test func telemetryBlockListsAreNotRedirects() throws {
+        let contents = """
+            0.0.0.0 log-upload-os.hoyoverse.com log-upload.mihoyo.com overseauspider.yuanshen.com
+            0.0.0.0 public-data-api.mihoyo.com sg-public-data-api.hoyoverse.com uspider.yuanshen.com
+            0.0.0.0 apm-log-upload-os.hoyoverse.com globaldp-prod-cn01.juequling.com
+            """
+        let result = try #require(HostsFileInspector.inspect(contents: Data(contents.utf8)))
+        #expect(result.entries == [.init(host: "globaldp-prod-cn01.juequling.com", address: "0.0.0.0")])
+        // A Zenless Zone Zero name doesn't concern Genshin.
+        #expect(!result.hasMatch(for: .genshin))
+        #expect(result.hasMatch(for: .zzz))
+        #expect(!HostsFileInspector.isTelemetryOnly("sdk-os-static.hoyoverse.com"))
+        #expect(!HostsFileInspector.isTelemetryOnly("dispatchosglobal.yuanshen.com"))
     }
 
     @Test(arguments: ["globaldp-prod-os01.starrails.com", "globaldp-prod-cn01.bhsr.com"])

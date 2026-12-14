@@ -70,7 +70,7 @@ public struct HostsFileInspector: Sendable {
             guard fields.count > 1, let address = fields.first, isIPAddress(address) else { continue }
             let listedAddress = String(address)
             for field in fields.dropFirst() {
-                guard let host = normalizedHost(field), matches[host] == nil,
+                guard let host = normalizedHost(field), matches[host] == nil, !isTelemetryOnly(host),
                       let scope = PublisherScope(host: host) else { continue }
                 matches[host] = (listedAddress, family.map { scope.applies(to: $0) } ?? false)
                 scopes.insert(scope)
@@ -81,6 +81,14 @@ public struct HostsFileInspector: Sendable {
             return lhs.key < rhs.key
         }.prefix(maxEntries).map { HostsFileRedirects.Entry(host: $0.key, address: $0.value.address) }
         return HostsFileRedirects(entries: entries, totalCount: matches.count, scopes: scopes)
+    }
+
+    /// Crash-log, analytics and data-collection names that privacy block
+    /// lists redirect on purpose. The games log in and play without them, so
+    /// redirecting them is not a connection problem.
+    package static func isTelemetryOnly(_ host: String) -> Bool {
+        let label = host.prefix { $0 != "." }
+        return label.contains("log-upload") || label.hasSuffix("uspider") || label.hasSuffix("public-data-api")
     }
 
     private static func isIPAddress(_ field: Substring) -> Bool {

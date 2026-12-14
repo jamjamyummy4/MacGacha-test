@@ -331,7 +331,8 @@ public actor LaunchManager {
                 return (settings, global, refused)
             }
             event("Launch started", game: game.id, metadata: ["backend": settings.backend.rawValue])
-            if let matches = await inspectHostsFile(game.family), matches.totalCount > 0 {
+            // Only names this game (or every game) uses: another game's redirects can't affect it.
+            if let matches = await inspectHostsFile(game.family), matches.hasMatch(for: game.family) {
                 hostsFileRedirects = matches
                 eventLog.post(.warning, "launch", "Hosts file redirects detected", metadata: ["count": String(matches.totalCount)])
                 events.yield(.note(.hostsFileRedirects(matches)))
