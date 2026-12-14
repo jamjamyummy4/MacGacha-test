@@ -136,6 +136,22 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(log.warnings.map(\.modNames) == [["Escoffier"], ["Yelan"], []])
 }
 
+@Test func sectionsNamedByNamespaceAreTracedToTheirMod() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await checkStore(root)
+    _ = try await addMod(store, root: root, name: "Swap Lock Toggle",
+        ini: "namespace = SwapLock\n[TextureOverrideBody]\nhash = 1\n")
+    _ = try await addMod(store, root: root, name: "Plain", ini: "[TextureOverrideBody]\nhash = 2\n")
+    let text = ["Unrecognised entry: post $locked", " - [Present] @ [SwapLock]",
+        "Unrecognised entry: post $info", " - [Present] @ [Elsewhere]"].joined(separator: "\r\n")
+    let logs = appPaths(root).root.appendingPathComponent("Logs")
+    try writeFile(Data(text.utf8), to: logs.appendingPathComponent("starrail-20261213-211442.d3d11_log.txt"))
+
+    let log = try #require(try await store.checkMods().engineLog)
+    #expect(log.warnings.map(\.text) == ["Unrecognised entry: post $locked", "Unrecognised entry: post $info"])
+    #expect(log.warnings.map(\.modNames) == [["Swap Lock Toggle"], []])
+}
+
 @Test func storageSizesCoverTheGamesOwnFolders() async throws {
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     let store = try await checkStore(root)

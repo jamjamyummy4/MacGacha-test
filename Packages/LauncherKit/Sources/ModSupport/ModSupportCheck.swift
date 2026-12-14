@@ -146,6 +146,7 @@ extension ModSupportStore {
                 let namespaces = Self.installedLibraryNamespaces(layout: layout, state: state, fs: fs)
                 var report = ModCheckReport()
                 var owners: [String: Set<String>] = [:]
+                var namespaceOwners: [String: [String]] = [:]
                 let enabled = state.mods.filter { $0.enabled && !isDisabledByName($0.folderPath) }
                     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 for mod in enabled {
@@ -156,6 +157,10 @@ extension ModSupportStore {
                             modDirectory: SafeRelativePath(mod.folderPath), id: mod.id, name: mod.name, rewrite: false,
                             libraryNamespaces: namespaces)
                         for key in result.overrideKeys { owners[key, default: []].insert(mod.name) }
+                        for namespace in result.mod.namespaces
+                            where namespaceOwners[namespace.lowercased()]?.contains(mod.name) != true {
+                            namespaceOwners[namespace.lowercased(), default: []].append(mod.name)
+                        }
                         let found = result.mod
                         if !found.missingFiles.isEmpty || !found.emptyBuffers.isEmpty
                             || !found.hiddenMissingIndexBuffers.isEmpty || found.hiddenNullIndexBuffers > 0
@@ -174,6 +179,7 @@ extension ModSupportStore {
                 report.engineLog = logURL.flatMap { Self.readEngineLog($0, modNames: names) }
                 if var log = report.engineLog {
                     Self.attributeMissingFiles(in: &log, mods: report.mods)
+                    Self.attributeNamespaces(in: &log, owners: namespaceOwners)
                     report.engineLog = log
                 }
                 return report
@@ -443,6 +449,24 @@ extension ModSupportStore {
             for mod in missing where !names.contains(mod.name)
                 && mod.files.contains(where: { file in failedPath == file || failedPath.hasSuffix("\\" + file) }) {
                 names.append(mod.name)
+            }
+            log.warnings[index].modNames = names
+        }
+    }
+
+    /// 3DMigoto writes a section's namespace where it would write its file
+    /// when the INI declares one (`[Present] @ [SwapLock]`). A message naming
+    /// no mod goes to the mods whose INIs declare a namespace it names so.
+    static func attributeNamespaces(in log: inout ModEngineLog, owners: [String: [String]]) {
+        guard !owners.isEmpty else { return }
+        for index in log.warnings.indices where log.warnings[index].modNames.isEmpty {
+            let warning = log.warnings[index]
+            var names: [String] = []
+            for line in [warning.text] + warning.details {
+                guard line.hasSuffix("]"), let at = line.range(of: " @ [", options: .backwards) else { continue }
+                let namespace = line[at.upperBound..<line.index(before: line.endIndex)]
+                    .trimmingCharacters(in: .whitespaces).lowercased()
+                for name in owners[namespace] ?? [] where !names.contains(name) { names.append(name) }
             }
             log.warnings[index].modNames = names
         }
