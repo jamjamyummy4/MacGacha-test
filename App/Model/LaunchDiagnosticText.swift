@@ -71,6 +71,7 @@ enum LaunchDiagnosticText {
         let old = previous.settings, new = attempted.settings
         add("backend", String(localized: "Graphics"), backendName(old.backend), backendName(new.backend))
         add("retina", String(localized: "Retina resolution"), flag(old.retina), flag(new.retina))
+        add("metalFX", String(localized: "MetalFX upscaling"), flag(old.metalFXUpscaling), flag(new.metalFXUpscaling))
         add("frameLimit", String(localized: "Frame limit"), old.frameLimit?.formatted() ?? String(localized: "Off"), new.frameLimit?.formatted() ?? String(localized: "Off"))
         add("directX12", String(localized: "DirectX 12"), flag(old.directX12), flag(new.directX12))
         add("patches", String(localized: "Compatibility patches"), flag(old.compatibilityPatches), flag(new.compatibilityPatches))

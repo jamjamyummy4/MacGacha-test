@@ -125,6 +125,15 @@ import TestSupport
         let encoded = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any])
         #expect(encoded["unlockFPS"] as? Bool == false && encoded["unlockTarget"] as? Int == 120)
     }
+    @Test func metalFXUpscalingIsOffUnlessSaved() throws {
+        var settings = try JSONDecoder().decode(LaunchSettings.self, from: Data(#"{"backend":"dxmt"}"#.utf8))
+        #expect(!settings.metalFXUpscaling)
+        settings.metalFXUpscaling = true
+        let data = try JSONEncoder().encode(settings)
+        let encoded = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(encoded["metalFXUpscaling"] as? Bool == true)
+        #expect(try JSONDecoder().decode(LaunchSettings.self, from: data) == settings)
+    }
     @Test func unlockSettingsRoundTrip() throws {
         var settings = LaunchSettings.defaults(for: "genshin-cn")
         settings.unlockFPS = true; settings.unlockTarget = 360

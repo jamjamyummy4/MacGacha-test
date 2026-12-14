@@ -65,17 +65,21 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
     public var metalHUDSize: MetalHUDSize
     public var unlockFPS: Bool
     public var unlockTarget: Int
+    /// DXMT's MetalFX spatial upscaler (see `MetalFXUpscaling`). Off by default.
+    public var metalFXUpscaling: Bool
 
     public init(backend: RuntimeBackend, retina: Bool, frameLimit: Int?, directX12: Bool, compatibilityPatches: Bool, display: DisplayChoice? = nil,
         unlockFPS: Bool = false, unlockTarget: Int = 120, surroundSound: Bool = false, metalHUD: Bool = false,
         metalHUDContents: MetalHUDContents = .standard, metalHUDElements: [MetalHUDElement] = [.fps, .frameinterval, .gputime],
-        metalHUDPosition: MetalHUDPosition = .topRight, metalHUDSize: MetalHUDSize = .standard) {
+        metalHUDPosition: MetalHUDPosition = .topRight, metalHUDSize: MetalHUDSize = .standard,
+        metalFXUpscaling: Bool = false) {
         self.backend = backend; self.retina = retina; self.frameLimit = frameLimit
         self.directX12 = directX12; self.compatibilityPatches = compatibilityPatches; self.display = display
         self.unlockFPS = unlockFPS; self.unlockTarget = unlockTarget; self.surroundSound = surroundSound
         self.metalHUD = metalHUD
         self.metalHUDContents = metalHUDContents; self.metalHUDElements = metalHUDElements
         self.metalHUDPosition = metalHUDPosition; self.metalHUDSize = metalHUDSize
+        self.metalFXUpscaling = metalFXUpscaling
     }
 
     public static func defaults(for game: String) -> Self {
@@ -84,7 +88,7 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: CodingKey { case backend, retina, frameLimit, directX12, compatibilityPatches, display, unlockFPS, unlockTarget, surroundSound, metalHUD,
-        metalHUDContents, metalHUDElements, metalHUDPosition, metalHUDSize }
+        metalHUDContents, metalHUDElements, metalHUDPosition, metalHUDSize, metalFXUpscaling }
     // The store supplies the game so absent fields get that game's defaults.
     // A standalone decoder uses the shared defaults (60 FPS, DirectX 12 off).
     static let gameKey = CodingUserInfoKey(rawValue: "MacGacha.launchSettings.game")!
@@ -111,6 +115,7 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
         metalHUDSize = MetalHUDSize(rawValue: try c.decodeIfPresent(String.self, forKey: .metalHUDSize) ?? "") ?? defaults.metalHUDSize
         unlockFPS = try c.decodeIfPresent(Bool.self, forKey: .unlockFPS) ?? defaults.unlockFPS
         unlockTarget = try c.decodeIfPresent(Int.self, forKey: .unlockTarget) ?? defaults.unlockTarget
+        metalFXUpscaling = try c.decodeIfPresent(Bool.self, forKey: .metalFXUpscaling) ?? defaults.metalFXUpscaling
         try validate(for: decoder.userInfo[Self.gameKey] as? String)
     }
 
@@ -128,6 +133,7 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
         try c.encode(metalHUDPosition, forKey: .metalHUDPosition)
         try c.encode(metalHUDSize, forKey: .metalHUDSize)
         try c.encode(unlockFPS, forKey: .unlockFPS); try c.encode(unlockTarget, forKey: .unlockTarget)
+        try c.encode(metalFXUpscaling, forKey: .metalFXUpscaling)
     }
 
     public func validate(for game: String? = nil) throws {

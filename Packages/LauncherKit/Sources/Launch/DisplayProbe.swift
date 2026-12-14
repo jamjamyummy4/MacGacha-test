@@ -4,11 +4,25 @@ import ColorSync
 import CoreGraphics
 import Foundation
 
+/// A display's current size in points, which is how Wine sees it with
+/// Retina resolution off, and how many pixels it has per point.
+public struct DisplayPointSize: Sendable, Equatable, Hashable {
+    public let width: Int
+    public let height: Int
+    /// 2 on Retina screens, 1 on most external ones.
+    public let scale: Double
+    public init(width: Int, height: Int, scale: Double) { self.width = width; self.height = height; self.scale = scale }
+}
+
 public struct ConnectedDisplay: Sendable, Equatable, Hashable {
     public let id: String
     public let name: String
     public let isMain: Bool
-    public init(id: String, name: String, isMain: Bool) { self.id = id; self.name = name; self.isMain = isMain }
+    /// nil when CoreGraphics did not report the display's mode.
+    public let pointSize: DisplayPointSize?
+    public init(id: String, name: String, isMain: Bool, pointSize: DisplayPointSize? = nil) {
+        self.id = id; self.name = name; self.isMain = isMain; self.pointSize = pointSize
+    }
 }
 
 public protocol DisplayProbe: Sendable {
@@ -48,9 +62,21 @@ public struct SystemDisplayProbe: DisplayProbe {
             if mirrors { continue }
             guard let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue(),
                 let name = CFUUIDCreateString(nil, uuid) else { return [] }
-            candidates.append((ConnectedDisplay(id: name as String, name: "", isMain: id == main), false))
+            candidates.append((ConnectedDisplay(id: name as String, name: "", isMain: id == main,
+                pointSize: pointSize(of: id)), false))
         }
         return candidates
+    }
+
+    private static func pointSize(of id: CGDirectDisplayID) -> DisplayPointSize? {
+        let bounds = CGDisplayBounds(id)
+        guard let mode = CGDisplayCopyDisplayMode(id), bounds.width >= 1, bounds.height >= 1,
+              bounds.width <= 100_000, bounds.height <= 100_000 else { return nil }
+        // A rotated display swaps its bounds but not its mode's pixel size.
+        let pixels = Double(max(mode.pixelWidth, mode.pixelHeight))
+        let points = Double(max(bounds.width, bounds.height))
+        return DisplayPointSize(width: Int(bounds.width.rounded()), height: Int(bounds.height.rounded()),
+            scale: pixels / points)
     }
 
     /// Stable partition: preserve CoreGraphics order among the non-main displays.

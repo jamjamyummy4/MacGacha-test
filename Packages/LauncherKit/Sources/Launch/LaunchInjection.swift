@@ -207,7 +207,8 @@ enum LaunchInjection {
                 currentDirectory: launch.currentDirectory, hidden: launch.hidden, copyIfPresent: launch.copyIfPresent,
                 blockedHosts: launch.blockedHosts, preparation: launch.preparation,
                 requiredComponents: launch.requiredComponents, componentCopies: launch.componentCopies,
-                displayFallback: launch.displayFallback, fpsInjector: launch.fpsInjector)
+                displayFallback: launch.displayFallback, fpsInjector: launch.fpsInjector,
+                metalFXUpscale: launch.metalFXUpscale)
         }
 
         /// Native loading keeps the resolved command byte-for-byte unchanged. The

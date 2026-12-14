@@ -400,9 +400,11 @@ public actor LaunchManager {
                 event("Game Mode skipped; using normal Wine", game: game.id,
                     metadata: ["reason": globalSettings.gameModeEnabled ? "helperUnavailable" : "disabled"])
             }
+            let previewDisplays = displayProbe.connectedDisplays()
             var previewChoice = try LaunchResolver.resolve(recipe: recipe, settings: settings, installRoot: installRoot, prefix: prefix,
                 wineBinary: bundle.wineBinary, proxyPort: 0, componentRoots: selection.componentRoots, baseEnvironment: baseEnvironment,
-                runtimeBundleID: selection.runtimeProfileID, displays: displayProbe.connectedDisplays().map(\.id), gameModeRuntime: helper, gameModeEnabled: globalSettings.gameModeEnabled,
+                runtimeBundleID: selection.runtimeProfileID, displays: previewDisplays.map(\.id),
+                displaySizes: LaunchResolver.pointSizes(previewDisplays), gameModeRuntime: helper, gameModeEnabled: globalSettings.gameModeEnabled,
                 genshinFpsRiskAcknowledged: globalSettings.genshinFpsRiskAcknowledged, operatingSystemVersion: operatingSystemVersion)
             stage = .lock; events.yield(.stage(stage))
             let (lock, pin) = try await BlockingIO.run {
@@ -530,15 +532,23 @@ public actor LaunchManager {
             }
             context.proxy = try await proxyFactory(preview.blockedHosts, logger)
             context.session.proxyPort = context.proxy?.port
-            let displays = displayProbe.connectedDisplays().map(\.id)
+            let connected = displayProbe.connectedDisplays()
+            let displays = connected.map(\.id)
             let resolved = try LaunchResolver.resolve(recipe: recipe, settings: settings, installRoot: installRoot, prefix: prefix,
-                wineBinary: bundle.wineBinary, proxyPort: context.proxy!.port, componentRoots: selection.componentRoots, baseEnvironment: baseEnvironment, runtimeBundleID: selection.runtimeProfileID, displays: displays, gameModeRuntime: helper, gameModeEnabled: globalSettings.gameModeEnabled,
+                wineBinary: bundle.wineBinary, proxyPort: context.proxy!.port, componentRoots: selection.componentRoots, baseEnvironment: baseEnvironment, runtimeBundleID: selection.runtimeProfileID, displays: displays,
+                displaySizes: LaunchResolver.pointSizes(connected), gameModeRuntime: helper, gameModeEnabled: globalSettings.gameModeEnabled,
                 genshinFpsRiskAcknowledged: globalSettings.genshinFpsRiskAcknowledged, operatingSystemVersion: operatingSystemVersion)
             context.fpsInjector = resolved.fpsInjector // Fresh launches only; reattachment never resolves a command.
             if !displays.isEmpty {
                 let selection = resolved.displayFallback ? "fallback" : (settings.display == nil ? "main" : "chosen")
                 note(context, "display=\(selection)")
                 event("Display selected", game: game.id, metadata: ["display": selection])
+            }
+            if settings.metalFXUpscaling, settings.backend == .dxmt, MetalFXUpscaling.applies(to: game.id) {
+                // "unavailable": no display size, or a screen with no more pixels than points.
+                note(context, "metalfx=" + (resolved.metalFXUpscale.map {
+                    "\($0.width)x\($0.height) x\(MetalFXUpscaling.factor($0))"
+                } ?? "unavailable"))
             }
             let processLaunch: ResolvedLaunch
             let expectedGamePath = WinePath.windowsPath(for: recipe.executable.resolved(against: installRoot))

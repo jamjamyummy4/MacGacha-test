@@ -15,6 +15,12 @@ struct GameSettingsSheet: View {
     @State private var customFpsTarget = false
     @State private var confirmingPrefixReset = false
 
+    /// MetalFX upscaling will be used, so Retina resolution is turned off for the launch.
+    private var upscaling: Bool {
+        let value = settings.wrappedValue
+        return value.metalFXUpscaling && value.backend == .dxmt && MetalFXUpscaling.applies(to: game.id)
+    }
+
     private var settings: Binding<LaunchSettings> {
         Binding(
             get: { model.launchSettings(for: game.id) },
@@ -230,11 +236,27 @@ struct GameSettingsSheet: View {
                     .foregroundStyle(.secondary)
                 }
                 Section {
+                    if MetalFXUpscaling.applies(to: game.id) {
+                        Toggle("MetalFX upscaling", isOn: settings.metalFXUpscaling)
+                            .disabled(settings.wrappedValue.backend != .dxmt)
+                    }
                     Toggle("Retina resolution", isOn: settings.retina)
+                        .disabled(upscaling)
                 } footer: {
-                    Text("Sharper, but much heavier on the GPU.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if MetalFXUpscaling.applies(to: game.id) {
+                            if settings.wrappedValue.backend != .dxmt {
+                                Text("MetalFX upscaling needs DXMT graphics.")
+                            } else if upscaling {
+                                Text("The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed. Retina resolution stays off while this is on.")
+                            } else {
+                                Text("Faster: the game draws at half resolution and MetalFX sharpens it to the screen's full resolution.")
+                            }
+                        }
+                        Text("Sharper, but much heavier on the GPU.")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 Section {
                     Toggle("Compatibility patches", isOn: settings.compatibilityPatches)

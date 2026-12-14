@@ -30,6 +30,8 @@ public struct ResolvedLaunch: Equatable, Sendable {
     public let componentCopies: [LaunchComponentCopy]
     public let displayFallback: Bool
     public let fpsInjector: ResolvedFpsInjector?
+    /// The display DXMT's MetalFX upscaler outputs to, when it is on.
+    public var metalFXUpscale: DisplayPointSize? = nil
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.executable == rhs.executable && lhs.arguments == rhs.arguments && lhs.environment == rhs.environment
@@ -37,10 +39,18 @@ public struct ResolvedLaunch: Equatable, Sendable {
             && lhs.copyIfPresent.elementsEqual(rhs.copyIfPresent, by: { $0.source == $1.source && $0.toSystem32 == $1.toSystem32 })
             && lhs.blockedHosts == rhs.blockedHosts && lhs.preparation == rhs.preparation && lhs.requiredComponents == rhs.requiredComponents
             && lhs.componentCopies == rhs.componentCopies && lhs.displayFallback == rhs.displayFallback && lhs.fpsInjector == rhs.fpsInjector
+            && lhs.metalFXUpscale == rhs.metalFXUpscale
     }
 }
 
 public enum LaunchResolver {
+    /// Each display's size by ID, for `resolve(displaySizes:)`.
+    public static func pointSizes(_ displays: [ConnectedDisplay]) -> [String: DisplayPointSize] {
+        var sizes: [String: DisplayPointSize] = [:]
+        for display in displays { if let size = display.pointSize { sizes[display.id] = size } }
+        return sizes
+    }
+
     /// Both editions store graphics settings under their own registry key (see `StarRailFrameRate`).
     public static func offersStarRailUnlock(_ game: String) -> Bool { GameDefinition.find(game)?.family == .starrail }
 
@@ -67,7 +77,7 @@ public enum LaunchResolver {
     }
     public static func resolve(recipe: LaunchRecipe, settings: LaunchSettings, installRoot: URL, prefix: URL,
         wineBinary: URL, proxyPort: UInt16, componentRoots: [ComponentKind: URL], baseEnvironment: [String: String],
-        runtimeBundleID: String? = nil, displays: [String] = [],
+        runtimeBundleID: String? = nil, displays: [String] = [], displaySizes: [String: DisplayPointSize] = [:],
         gameModeRuntime: GameModeRuntime? = nil, gameModeEnabled: Bool = true,
         genshinFpsRiskAcknowledged: Bool = false,
         operatingSystemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) throws -> ResolvedLaunch {
@@ -105,13 +115,18 @@ public enum LaunchResolver {
             }
         }
         var displayFallback = false
+        var gameDisplay: String?
         if !displays.isEmpty {
             let selected = settings.display.flatMap { choice in
                 displays.firstIndex { $0.caseInsensitiveCompare(choice.id) == .orderedSame }
             }
             displayFallback = settings.display != nil && selected == nil
+            gameDisplay = displays[selected ?? 0]
             arguments.append(contentsOf: ["-monitor", String((selected ?? 0) + 1)])
         }
+        let upscale = MetalFXUpscaling.target(settings: settings, game: recipe.game,
+            display: gameDisplay.flatMap { displaySizes[$0] })
+        if let upscale { arguments.append(contentsOf: MetalFXUpscaling.arguments(upscale)) }
         if recipe.supportsDirectX12 && settings.directX12 && settings.backend == .d3dmetal {
             arguments.append("-use-d3d12")
         }
@@ -162,6 +177,10 @@ public enum LaunchResolver {
             environment["GST_PLUGIN_FEATURE_RANK"] = "atdec:MAX,avdec_h264:MAX"
             var config: [String] = []
             if let limit = settings.frameLimit { config.append("d3d11.preferredMaxFrameRate=\(limit)") }
+            if let upscale {
+                environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"] = "1"
+                config.append("d3d11.metalSpatialUpscaleFactor=\(MetalFXUpscaling.factor(upscale))")
+            }
             if starRail {
                 config.append(contentsOf: ["dxgi.customVendorId=10de", "dxgi.customDeviceId=2684"])
                 environment["DXMT_ENABLE_NVEXT"] = "1"
@@ -180,7 +199,7 @@ public enum LaunchResolver {
             currentDirectory: installRoot, hidden: settings.compatibilityPatches ? recipe.hidden : [],
             copyIfPresent: settings.compatibilityPatches ? recipe.copyIfPresent : [],
             blockedHosts: settings.compatibilityPatches ? recipe.blockedHosts : [],
-            preparation: PreparationRequest(retina: settings.retina, steamShim: steamShim,
+            preparation: PreparationRequest(retina: settings.retina && upscale == nil, steamShim: steamShim,
                 dxmtExtras: dxmt ? (["winemetal.dll"] + (starRail ? ["nvngx.dll"] : [])) : [], nvidiaKeys: dxmt && starRail,
                 crypt32Native: requiredComponents.contains(.crypt32Fix),
                 starRailFrameRate: offersStarRailUnlock(recipe.game) ? (settings.unlockFPS ? .unlock120 : .restore) : nil,
@@ -188,7 +207,8 @@ public enum LaunchResolver {
                 windowsVersion: definition.flatMap { [.genshin, .zzz, .honkaiImpact, .petitPlanet].contains($0.family) ? .win11 : nil },
                 webViewRenderReset: definition.flatMap { $0.family == .zzz && $0.region == .mainlandChina ? $0.region : nil },
                 wpfSoftwareRendering: definition?.family == .genshin),
-            requiredComponents: requiredComponents, componentCopies: componentCopies, displayFallback: displayFallback, fpsInjector: fpsInjector)
+            requiredComponents: requiredComponents, componentCopies: componentCopies, displayFallback: displayFallback, fpsInjector: fpsInjector,
+            metalFXUpscale: upscale)
     }
 
     private static func requiredRoot(_ kind: ComponentKind, in roots: [ComponentKind: URL]) throws -> URL {

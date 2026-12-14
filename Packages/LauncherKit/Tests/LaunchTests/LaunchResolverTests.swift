@@ -143,6 +143,56 @@ func onlyGenshinEditionsRequireWPFSoftwareRendering(backend: RuntimeBackend, com
     #expect(config.contains("dxgi.customVendorId=10de;dxgi.customDeviceId=2684") == (game == "starrail"))
 }
 
+private let retinaScreen = DisplayPointSize(width: 1512, height: 982, scale: 2)
+
+private func resolveUpscaled(_ game: String, backend: RuntimeBackend = .dxmt, retina: Bool = true,
+    display: DisplayPointSize? = retinaScreen, upscaling: Bool = true) throws -> ResolvedLaunch {
+    var settings = LaunchSettings.defaults(for: game)
+    settings.backend = backend; settings.retina = retina; settings.metalFXUpscaling = upscaling
+    let main = "00000000-0000-0000-0000-000000000001"
+    return try LaunchResolver.resolve(recipe: #require(Recipes.recipe(for: game)), settings: settings,
+        installRoot: installRoot, prefix: prefix, wineBinary: wine, proxyPort: 12345,
+        componentRoots: roots, baseEnvironment: [:], displays: [main, "00000000-0000-0000-0000-000000000002"],
+        displaySizes: display.map { [main: $0] } ?? [:])
+}
+
+@Test(arguments: ["genshin", "genshin-cn"]) func metalFXUpscalingFillsTheScreenAtHalfResolution(game: String) throws {
+    let value = try resolveUpscaled(game)
+    #expect(value.metalFXUpscale == retinaScreen)
+    #expect(value.environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"] == "1")
+    #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.metalSpatialUpscaleFactor=2.00") == true)
+    #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.preferredMaxFrameRate=60") == true)
+    // Retina would make DXMT's output 4x the window; it is off for this launch only.
+    #expect(!value.preparation.retina)
+    let tail = Array(value.arguments.suffix(9))
+    #expect(tail == ["-monitor", "1", "-screen-fullscreen", "0", "-popupwindow",
+        "-screen-width", "1512", "-screen-height", "982"])
+}
+
+@Test func metalFXUpscalingUsesTheScreensOwnScale() throws {
+    let value = try resolveUpscaled("genshin", display: DisplayPointSize(width: 1280, height: 720, scale: 1.5))
+    #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.metalSpatialUpscaleFactor=1.50") == true)
+    #expect(Array(value.arguments.suffix(4)) == ["-screen-width", "1280", "-screen-height", "720"])
+}
+
+@Test func metalFXUpscalingIsLeftOutWhereItCantWork() throws {
+    var cases: [ResolvedLaunch] = []
+    cases.append(try resolveUpscaled("genshin", upscaling: false))
+    cases.append(try resolveUpscaled("genshin", backend: .d3dmetal))
+    cases.append(try resolveUpscaled("starrail"))
+    cases.append(try resolveUpscaled("zzz"))
+    // No more pixels than points, or no size: nothing to gain, nothing to size the window by.
+    cases.append(try resolveUpscaled("genshin", display: DisplayPointSize(width: 1920, height: 1080, scale: 1)))
+    cases.append(try resolveUpscaled("genshin", display: nil))
+    for value in cases {
+        #expect(value.metalFXUpscale == nil)
+        #expect(value.environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"] == nil)
+        #expect(value.environment["DXMT_CONFIG"]?.contains("metalSpatialUpscaleFactor") != true)
+        #expect(!value.arguments.contains("-popupwindow"))
+        #expect(value.preparation.retina)
+    }
+}
+
 @Test(arguments: ["genshin", "starrail", "zzz"], [RuntimeBackend.dxmt, .d3dmetal]) func patchesOffIsDirectLaunch(game: String, backend: RuntimeBackend) throws {
     var settings = LaunchSettings.defaults(for: game); settings.compatibilityPatches = false; settings.backend = backend; settings.frameLimit = 30
     let value = try resolve(game, settings: settings, components: [:])

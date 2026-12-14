@@ -17309,6 +17309,88 @@
         }
       }
     },
+    "Faster: the game draws at half resolution and MetalFX sharpens it to the screen's full resolution." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneller: Das Spiel zeichnet mit halber Auflösung, und MetalFX schärft das Bild auf die volle Auflösung des Bildschirms."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más rápido: el juego se dibuja a la mitad de resolución y MetalFX lo lleva a la resolución completa de la pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus rapide : le jeu s'affiche en demi-résolution et MetalFX l'affine jusqu'à la pleine résolution de l'écran."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lebih cepat: game digambar pada setengah resolusi dan MetalFX mempertajamnya ke resolusi penuh layar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高速化：ゲームを半分の解像度で描画し、MetalFXが画面本来の解像度まで鮮明にします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 빠름: 게임을 절반 해상도로 그리고 MetalFX가 화면의 최대 해상도로 선명하게 높입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais rápido: o jogo é desenhado em metade da resolução e o MetalFX o deixa nítido na resolução total da tela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Быстрее: игра рисуется в половинном разрешении, а MetalFX повышает чёткость до полного разрешения экрана."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เร็วขึ้น: เกมจะวาดภาพที่ความละเอียดครึ่งหนึ่ง และ MetalFX จะทำให้คมชัดจนถึงความละเอียดเต็มของหน้าจอ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Швидше: гра малює в половинній роздільності, а MetalFX підвищує чіткість до повної роздільності екрана."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhanh hơn: trò chơi vẽ ở một nửa độ phân giải và MetalFX làm sắc nét lên độ phân giải đầy đủ của màn hình."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更流畅：游戏以一半分辨率绘制，再由 MetalFX 锐化到屏幕的完整分辨率。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更流暢：遊戲以一半解析度繪製，再由 MetalFX 銳化至螢幕的完整解析度。"
+          }
+        }
+      }
+    },
     "Files" : {
       "localizations" : {
         "de" : {
@@ -30149,6 +30231,170 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metal HUD"
+          }
+        }
+      }
+    },
+    "MetalFX upscaling" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX-Hochskalierung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escalado MetalFX"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à l'échelle MetalFX"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peningkatan skala MetalFX"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFXアップスケーリング"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 업스케일링"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upscaling MetalFX"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Масштабирование MetalFX"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การอัปสเกล MetalFX"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Масштабування MetalFX"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nâng độ phân giải MetalFX"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 超分辨率"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 超解析度"
+          }
+        }
+      }
+    },
+    "MetalFX upscaling needs DXMT graphics." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX-Hochskalierung erfordert DXMT als Grafik."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El escalado MetalFX requiere gráficos DXMT."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La mise à l'échelle MetalFX nécessite les graphismes DXMT."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peningkatan skala MetalFX memerlukan grafis DXMT."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFXアップスケーリングには、グラフィックスでDXMTを選ぶ必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 업스케일링을 사용하려면 그래픽을 DXMT로 설정해야 합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O upscaling MetalFX requer gráficos DXMT."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для масштабирования MetalFX нужна графика DXMT."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การอัปสเกล MetalFX ต้องใช้กราฟิก DXMT"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для масштабування MetalFX потрібна графіка DXMT."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nâng độ phân giải MetalFX cần đồ họa DXMT."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 超分辨率需要使用 DXMT 图形。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 超解析度需要使用 DXMT 圖形。"
           }
         }
       }
@@ -48734,6 +48980,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示器可以休眠。闔上上蓋後，此 Mac 仍會進入睡眠狀態。"
+          }
+        }
+      }
+    },
+    "The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed. Retina resolution stays off while this is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel zeichnet mit halber Auflösung in einem randlosen Fenster, das den Bildschirm füllt, und MetalFX schärft das Bild auf die volle Auflösung des Bildschirms. Lass den Anzeigemodus im Spiel auf „Fenster“. Die Retina-Auflösung bleibt aus, solange dies aktiv ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego se dibuja a la mitad de resolución en una ventana sin bordes que ocupa toda la pantalla, y MetalFX la lleva a la resolución completa de la pantalla. Deja el modo de pantalla del juego en Ventana. La resolución Retina permanece desactivada mientras esto esté activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu s'affiche en demi-résolution dans une fenêtre sans bordure qui remplit l'écran, et MetalFX l'affine jusqu'à la pleine résolution de l'écran. Laissez le mode d'affichage du jeu sur Fenêtré. La résolution Retina reste désactivée tant que cette option est active."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game digambar pada setengah resolusi dalam jendela tanpa bingkai yang memenuhi layar, lalu MetalFX mempertajamnya ke resolusi penuh layar. Biarkan mode tampilan game pada Berjendela. Resolusi Retina tetap mati selama opsi ini aktif."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲームは画面いっぱいの枠なしウインドウに半分の解像度で描画され、MetalFXが画面本来の解像度まで鮮明にします。ゲーム内の表示モードは「ウインドウ」のままにしてください。オンの間、Retina解像度はオフのままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임은 화면을 채우는 테두리 없는 창에서 절반 해상도로 그려지고, MetalFX가 화면의 최대 해상도로 선명하게 높입니다. 게임의 디스플레이 모드는 창 모드로 두세요. 이 옵션이 켜져 있는 동안 Retina 해상도는 꺼집니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O jogo é desenhado em metade da resolução numa janela sem bordas que preenche a tela, e o MetalFX o deixa nítido na resolução total da tela. Deixe o modo de exibição do jogo em Janela. A resolução Retina fica desativada enquanto isto estiver ativado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игра рисуется в половинном разрешении в окне без рамки на весь экран, а MetalFX повышает чёткость до полного разрешения экрана. Оставьте в игре режим экрана «В окне». Пока это включено, разрешение Retina остаётся выключенным."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกมจะวาดภาพที่ความละเอียดครึ่งหนึ่งในหน้าต่างไร้ขอบที่เต็มหน้าจอ และ MetalFX จะทำให้คมชัดจนถึงความละเอียดเต็มของหน้าจอ ให้ตั้งโหมดการแสดงผลในเกมเป็นแบบหน้าต่าง ความละเอียด Retina จะปิดอยู่ตลอดเวลาที่เปิดตัวเลือกนี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гра малює в половинній роздільності у вікні без рамки на весь екран, а MetalFX підвищує чіткість до повної роздільності екрана. Залиште в грі режим екрана «У вікні». Поки це ввімкнено, роздільність Retina вимкнена."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trò chơi vẽ ở một nửa độ phân giải trong một cửa sổ không viền phủ kín màn hình, và MetalFX làm sắc nét lên độ phân giải đầy đủ của màn hình. Hãy để chế độ hiển thị trong trò chơi ở Cửa sổ. Độ phân giải Retina luôn tắt khi tùy chọn này bật."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏在铺满屏幕的无边框窗口中以一半分辨率绘制，再由 MetalFX 锐化到屏幕的完整分辨率。请将游戏内的显示模式保持为“窗口”。开启时 Retina 分辨率保持关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遊戲在填滿螢幕的無邊框視窗中以一半解析度繪製，再由 MetalFX 銳化至螢幕的完整解析度。請將遊戲內的顯示模式保持為「視窗」。開啟時 Retina 解析度保持關閉。"
           }
         }
       }
