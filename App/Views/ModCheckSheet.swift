@@ -139,7 +139,7 @@ struct ModCheckSheet: View {
             filesPage(intro: String(localized: "The mod names these files, but they aren't in its folder. A part that needs one may be missing in game; index buffers are hidden instead of drawn broken."),
                 itemsLabel: String(localized: "Files"), rows: mods.map { ($0.name, $0.missingFiles.map(missingFileRow)) })
         case .empty:
-            filesPage(intro: String(localized: "These have no data, so 3DMigoto shows an orange warning when it uses them. The part or message they describe simply isn't in this version of the mod. Harmless."),
+            filesPage(intro: String(localized: "These have no data, so 3DMigoto shows an orange warning when it uses them. Most hold a message or setting the mod left out, which is harmless; an empty mesh buffer means that part isn't drawn."),
                 itemsLabel: String(localized: "Buffers"), rows: mods.map { ($0.name, $0.emptyBuffers.map(emptyBufferRow)) })
         case .leftOut:
             filesPage(intro: String(localized: "MacGacha leaves these out of each launch's copy of the mod, as the XXMI Launcher's mod optimizer does: they would load a second d3dx.ini or a library twice. Your library isn't changed."),
@@ -311,8 +311,19 @@ struct ModCheckSheet: View {
 
     private func emptyBufferRow(_ entry: String) -> FileRow {
         let (ini, section) = splitEntry(entry)
-        return FileRow(primary: section,
-            detail: ini.isEmpty ? nil : String(localized: "Declared in \(ini)", comment: "Mod check; the argument is an INI file path"))
+        let declared = ini.isEmpty ? nil
+            : String(localized: "Declared in \(ini)", comment: "Mod check; the argument is an INI file path")
+        let effect = isMeshBuffer(section)
+            ? String(localized: "Mesh data: this part isn't drawn.")
+            : String(localized: "Probably a message or setting: harmless.")
+        return FileRow(primary: section, detail: [declared, effect].compactMap { $0 }.joined(separator: " · "))
+    }
+
+    /// Resource names mods give the buffers a part is drawn from.
+    private func isMeshBuffer(_ section: String) -> Bool {
+        let name = section.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return ["position", "blend", "texcoord", "vertex"].contains { name.contains($0) }
+            || ["ib", "vb", "vb0", "vb1", "vb2", "vb3"].contains { name.hasSuffix($0) }
     }
 
     private func leftOutRow(_ item: ModSessionReport.LeftOut) -> FileRow {
@@ -378,6 +389,12 @@ struct ModCheckSheet: View {
             Text("These are the orange messages shown in game, grouped by kind. Muting warnings hides them in game; they're still listed here.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let log, !log.warnings.isEmpty {
+                LabeledContent("Messages") { Text(knownWarnings.count, format: .number).monospacedDigit() }
+                LabeledContent("Times shown") {
+                    Text(knownWarnings.reduce(0) { $0 + $1.count }, format: .number).monospacedDigit()
+                }
+            }
             if let log {
                 if log.truncated {
                     Text("Only the first lines are shown. Open the log to see all of it.")
@@ -410,6 +427,9 @@ struct ModCheckSheet: View {
             warningGroup(log.warnings.filter { $0.kind == .missingReference },
                 title: String(localized: "Missing References"),
                 explanation: String(localized: "The mod uses something from another mod or helper that isn't loaded, often a credits or toggle-help add-on. Usually harmless; install the helper from the mod's download page to fix it."))
+            warningGroup(log.warnings.filter { $0.kind == .notUnderstood },
+                title: String(localized: "Lines 3DMigoto Doesn't Understand"),
+                explanation: String(localized: "A typo in the mod, a command from a newer 3DMigoto, or a section written twice. 3DMigoto skips the line, so the toggle or effect it belongs to may not work."))
             warningGroup(log.warnings.filter { $0.kind == .resourceFailed },
                 title: String(localized: "Resources That Failed to Load"),
                 explanation: String(localized: "Usually a buffer the mod shipped empty. That part or message is missing from the mod itself; harmless."))
@@ -430,11 +450,12 @@ struct ModCheckSheet: View {
     private func warningGroup(_ warnings: [ModEngineWarning], title: String, explanation: String) -> some View {
         if !warnings.isEmpty {
             Section {
+                Text(explanation)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 ForEach(warnings) { warning in EngineWarningRow(warning: warning) }
             } header: {
                 Text(title)
-            } footer: {
-                Text(explanation)
             }
         }
     }
@@ -473,25 +494,31 @@ private struct EngineWarningRow: View {
     let warning: ModEngineWarning
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline) {
-                if let name = warning.modName {
-                    Text(name).font(.callout.weight(.semibold))
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 3) {
+                if !warning.modNames.isEmpty {
+                    Text(warning.modNames.joined(separator: ", ")).font(.callout.weight(.semibold))
                 }
-                Spacer()
-                if warning.count > 1 {
-                    HStack(spacing: 1) {
-                        Image(systemName: "multiply").imageScale(.small)
-                        Text(warning.count, format: .number).monospacedDigit()
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(warning.text)
+                    .font(.system(.caption, design: .monospaced))
+                ForEach(Array(warning.details.enumerated()), id: \.offset) { _, line in
+                    Text(line)
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundStyle(.secondary)
                 }
             }
-            Text(warning.text)
-                .font(.system(.caption, design: .monospaced))
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            if warning.count > 1 {
+                HStack(spacing: 1) {
+                    Image(systemName: "multiply").imageScale(.small)
+                    Text(warning.count, format: .number).monospacedDigit()
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .help(Text("Shown \(warning.count) times", comment: "Tooltip; the argument is a count"))
+            }
         }
         .padding(.vertical, 2)
     }

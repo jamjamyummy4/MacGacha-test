@@ -2999,88 +2999,6 @@
         }
       }
     },
-    "3DMigoto's hunting mode, for mod makers. Leave it at the package default otherwise." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Hunting-Modus von 3DMigoto für Mod-Ersteller. Sonst beim Paketstandard lassen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El modo hunting de 3DMigoto, para creadores de mods. Si no, déjalo en el valor predeterminado del paquete."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le mode hunting de 3DMigoto, pour les créateurs de mods. Sinon, laissez la valeur par défaut du paquet."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode hunting 3DMigoto, untuk pembuat mod. Selain itu, biarkan pada bawaan paket."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOD制作者向けの3DMigotoハンティングモードです。それ以外の場合はパッケージの既定値のままにしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모드 제작자를 위한 3DMigoto의 헌팅 모드입니다. 그 외에는 패키지 기본값으로 두세요."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O modo hunting do 3DMigoto, para criadores de mods. Caso contrário, deixe no padrão do pacote."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Режим hunting в 3DMigoto для авторов модов. В остальных случаях оставьте значение по умолчанию пакета."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โหมด hunting ของ 3DMigoto สำหรับผู้สร้างม็อด หากไม่ใช่ ให้ใช้ค่าเริ่มต้นของแพ็กเกจ"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Режим hunting у 3DMigoto для авторів модів. В інших випадках залиште типове значення пакета."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chế độ hunting của 3DMigoto, dành cho người làm mod. Nếu không, hãy để mặc định của gói."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3DMigoto 的 hunting 模式，供模组作者使用。其他情况下请保持软件包默认值。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3DMigoto 的 hunting 模式，供模組作者使用。其他情況下請保持套件預設值。"
-          }
-        }
-      }
-    },
     "5 minutes" : {
       "localizations" : {
         "de" : {
@@ -3897,6 +3815,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所需的工具未能完成。詳情請查看診斷資訊。"
+          }
+        }
+      }
+    },
+    "A typo in the mod, a command from a newer 3DMigoto, or a section written twice. 3DMigoto skips the line, so the toggle or effect it belongs to may not work." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Tippfehler im Mod, ein Befehl aus einer neueren 3DMigoto-Version oder ein doppelt geschriebener Abschnitt. 3DMigoto überspringt die Zeile, daher funktioniert der zugehörige Schalter oder Effekt eventuell nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un error de escritura en el mod, un comando de un 3DMigoto más reciente o una sección escrita dos veces. 3DMigoto omite la línea, así que el interruptor o efecto al que pertenece puede no funcionar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une faute de frappe dans le mod, une commande d'un 3DMigoto plus récent ou une section écrite deux fois. 3DMigoto ignore la ligne, donc l'option ou l'effet auquel elle appartient peut ne pas fonctionner."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salah ketik di mod, perintah dari 3DMigoto yang lebih baru, atau bagian yang ditulis dua kali. 3DMigoto melewati baris itu, jadi toggle atau efek yang terkait mungkin tidak berfungsi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MODの書き間違い、新しい3DMigoto向けのコマンド、または二重に書かれたセクションです。3DMigotoはその行を飛ばすため、関連する切り替えや効果が動かないことがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드의 오타, 더 새로운 3DMigoto용 명령, 또는 두 번 작성된 섹션입니다. 3DMigoto가 그 줄을 건너뛰므로 해당 토글이나 효과가 작동하지 않을 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um erro de digitação no mod, um comando de um 3DMigoto mais novo ou uma seção escrita duas vezes. O 3DMigoto ignora a linha, então a opção ou o efeito a que ela pertence pode não funcionar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опечатка в моде, команда из более новой версии 3DMigoto или раздел, записанный дважды. 3DMigoto пропускает строку, поэтому связанный переключатель или эффект может не работать."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พิมพ์ผิดในม็อด คำสั่งจาก 3DMigoto รุ่นใหม่กว่า หรือส่วนที่เขียนซ้ำสองครั้ง 3DMigoto จะข้ามบรรทัดนั้น ตัวสลับหรือเอฟเฟกต์ที่เกี่ยวข้องจึงอาจไม่ทำงาน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помилка в моді, команда з новішої версії 3DMigoto або розділ, записаний двічі. 3DMigoto пропускає рядок, тож пов'язаний перемикач чи ефект може не працювати."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lỗi gõ trong mod, lệnh của 3DMigoto mới hơn, hoặc một phần bị viết hai lần. 3DMigoto bỏ qua dòng đó nên công tắc hoặc hiệu ứng liên quan có thể không hoạt động."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模组中的笔误、较新版本 3DMigoto 的命令，或重复写了两次的段落。3DMigoto 会跳过这一行，所以它所属的开关或效果可能无法使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模組中的筆誤、較新版本 3DMigoto 的命令，或重複寫了兩次的段落。3DMigoto 會跳過這一行，所以它所屬的開關或效果可能無法使用。"
           }
         }
       }
@@ -21095,6 +21095,88 @@
         }
       }
     },
+    "Hunting is a 3DMigoto tool for mod makers: its keys highlight and skip the game's shaders and buffers to find their hashes. On turns those keys on; \"Off until toggled in game\" keeps them off until its own key is pressed. For playing, Off or the package default is best." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting ist ein 3DMigoto-Werkzeug für Mod-Ersteller: Seine Tasten markieren und überspringen Shader und Puffer des Spiels, um deren Hashes zu finden. „Ein“ aktiviert diese Tasten; „Aus, bis im Spiel umgeschaltet“ lässt sie aus, bis die eigene Taste gedrückt wird. Zum Spielen ist „Aus“ oder der Paketstandard am besten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting es una herramienta de 3DMigoto para creadores de mods: sus teclas resaltan y omiten los shaders y búferes del juego para encontrar sus hashes. «Activado» habilita esas teclas; «Desactivado hasta activarlo en el juego» las mantiene apagadas hasta pulsar su propia tecla. Para jugar, lo mejor es «Desactivado» o el predeterminado del paquete."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hunting est un outil de 3DMigoto pour les créateurs de mods : ses touches mettent en évidence et ignorent les shaders et tampons du jeu pour trouver leurs hashs. « Activé » active ces touches ; « Désactivé jusqu’à activation en jeu » les laisse désactivées jusqu'à ce que sa propre touche soit pressée. Pour jouer, « Désactivé » ou la valeur par défaut du paquet est préférable."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting adalah alat 3DMigoto untuk pembuat mod: tombolnya menyorot dan melewati shader serta buffer game untuk menemukan hash-nya. \"Aktif\" menyalakan tombol tersebut; \"Nonaktif sampai diaktifkan di game\" mematikannya sampai tombolnya sendiri ditekan. Untuk bermain, Nonaktif atau bawaan paket adalah yang terbaik."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハンティングはMOD制作者向けの3DMigotoの機能で、キー操作でゲームのシェーダーやバッファを強調表示・スキップしてハッシュを調べます。「オン」でそのキーが有効になり、「ゲーム内で切り替えるまでオフ」は専用キーを押すまで無効のままです。プレイには「オフ」かパッケージの既定値がおすすめです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "헌팅은 모드 제작자를 위한 3DMigoto 도구로, 키를 눌러 게임의 셰이더와 버퍼를 강조하거나 건너뛰며 해시를 찾습니다. '켜짐'은 이 키를 활성화하고, '게임에서 전환할 때까지 끔'은 전용 키를 누를 때까지 꺼 둡니다. 플레이할 때는 '끔'이나 패키지 기본값이 가장 좋습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting é uma ferramenta do 3DMigoto para criadores de mods: suas teclas destacam e ignoram shaders e buffers do jogo para encontrar seus hashes. \"Ativado\" liga essas teclas; \"Desativado até ativar no jogo\" as mantém desligadas até que a própria tecla seja pressionada. Para jogar, Desativado ou o padrão do pacote é o melhor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting — инструмент 3DMigoto для авторов модов: его клавиши подсвечивают и пропускают шейдеры и буферы игры, чтобы найти их хеши. «Вкл.» включает эти клавиши; «Выкл., пока не включено в игре» оставляет их выключенными до нажатия собственной клавиши. Для игры лучше всего «Выкл.» или значение по умолчанию пакета."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting เป็นเครื่องมือของ 3DMigoto สำหรับผู้สร้างม็อด ปุ่มของมันจะไฮไลต์และข้ามเชเดอร์และบัฟเฟอร์ของเกมเพื่อหาแฮช \"เปิด\" จะเปิดใช้ปุ่มเหล่านั้น ส่วน \"ปิดจนกว่าจะสลับในเกม\" จะปิดไว้จนกว่าจะกดปุ่มของมันเอง สำหรับการเล่นเกม แนะนำ \"ปิด\" หรือค่าเริ่มต้นของแพ็กเกจ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting — інструмент 3DMigoto для авторів модів: його клавіші підсвічують і пропускають шейдери та буфери гри, щоб знайти їхні хеші. «Увімк.» вмикає ці клавіші; «Вимк., доки не ввімкнено у грі» залишає їх вимкненими, доки не натиснуто власну клавішу. Для гри найкраще «Вимк.» або типове значення пакета."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting là công cụ của 3DMigoto dành cho người làm mod: các phím của nó làm nổi bật và bỏ qua shader và bộ đệm của game để tìm mã hash. \"Bật\" kích hoạt các phím đó; \"Tắt cho đến khi bật trong game\" giữ chúng tắt cho đến khi nhấn phím riêng. Khi chơi, nên chọn Tắt hoặc mặc định của gói."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting 是 3DMigoto 为模组作者提供的工具：它的按键可以高亮并跳过游戏的着色器和缓冲区，以找出它们的哈希。“开”会启用这些按键；“关闭，直到在游戏中切换”会保持关闭，直到按下它自己的按键。正常游玩时，选择“关”或软件包默认即可。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hunting 是 3DMigoto 為模組作者提供的工具：它的按鍵可以醒目提示並跳過遊戲的著色器和緩衝區，以找出它們的雜湊。「開啟」會啟用這些按鍵；「關閉，直到在遊戲中切換」會保持關閉，直到按下它自己的按鍵。一般遊玩時，選擇「關閉」或套件預設即可。"
+          }
+        }
+      }
+    },
     "Idle time" : {
       "localizations" : {
         "de" : {
@@ -27033,6 +27115,88 @@
         }
       }
     },
+    "Lines 3DMigoto Doesn't Understand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen, die 3DMigoto nicht versteht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líneas que 3DMigoto no entiende"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lignes que 3DMigoto ne comprend pas"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baris yang Tidak Dipahami 3DMigoto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigotoが解釈できない行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto가 이해하지 못하는 줄"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linhas que o 3DMigoto Não Entende"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строки, которые 3DMigoto не понимает"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัดที่ 3DMigoto ไม่เข้าใจ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рядки, які 3DMigoto не розуміє"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dòng 3DMigoto không hiểu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto 无法识别的行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DMigoto 無法識別的行"
+          }
+        }
+      }
+    },
     "Loading" : {
       "localizations" : {
         "de" : {
@@ -29661,6 +29825,88 @@
         }
       }
     },
+    "Mesh data: this part isn't drawn." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelldaten: Dieser Teil wird nicht gezeichnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de malla: esta parte no se dibuja."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données de maillage : cet élément n'est pas dessiné."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data mesh: bagian ini tidak digambar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッシュデータ：このパーツは描画されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시 데이터: 이 부분은 그려지지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados de malha: esta parte não é desenhada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные сетки: эта часть не отрисовывается."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อมูลเมช: ส่วนนี้จะไม่ถูกวาด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дані сітки: ця частина не малюється."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dữ liệu lưới: phần này không được vẽ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网格数据：此部位不会被绘制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網格資料：此部位不會被繪製。"
+          }
+        }
+      }
+    },
     "Mesh data: this part may be missing or look broken." : {
       "localizations" : {
         "de" : {
@@ -29739,6 +29985,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "網格資料：此部位可能缺失或顯示異常。"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensajes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повідомлення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thông báo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訊息"
           }
         }
       }
@@ -37799,6 +38127,88 @@
         }
       }
     },
+    "Probably a message or setting: harmless." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vermutlich eine Meldung oder Einstellung: harmlos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probablemente un mensaje o ajuste: inofensivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probablement un message ou un réglage : sans conséquence."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kemungkinan pesan atau pengaturan: tidak berbahaya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おそらくメッセージか設定：無害です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아마 메시지나 설정: 무해합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provavelmente uma mensagem ou configuração: inofensivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вероятно, сообщение или настройка: безвредно."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "น่าจะเป็นข้อความหรือการตั้งค่า: ไม่เป็นอันตราย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імовірно, повідомлення чи налаштування: нешкідливо."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có lẽ là thông báo hoặc thiết lập: vô hại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能是消息或设置：无害。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能是訊息或設定：無害。"
+          }
+        }
+      }
+    },
     "Problems only" : {
       "localizations" : {
         "de" : {
@@ -45038,6 +45448,89 @@
         }
       }
     },
+    "Shown %lld times" : {
+      "comment" : "Tooltip; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-mal angezeigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrado %lld veces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiché %lld fois"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditampilkan %lld kali"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 回表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld번 표시됨"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exibido %lld vezes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано %lld раз"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดง %lld ครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано %lld разів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hiển thị %lld lần"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示了 %lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示了 %lld 次"
+          }
+        }
+      }
+    },
     "Shows the frame rate, frame time and GPU load over the game from the next launch." : {
       "localizations" : {
         "de" : {
@@ -51776,84 +52269,84 @@
         }
       }
     },
-    "These have no data, so 3DMigoto shows an orange warning when it uses them. The part or message they describe simply isn't in this version of the mod. Harmless." : {
+    "These have no data, so 3DMigoto shows an orange warning when it uses them. Most hold a message or setting the mod left out, which is harmless; an empty mesh buffer means that part isn't drawn." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese enthalten keine Daten, daher zeigt 3DMigoto eine orangefarbene Warnung, wenn es sie verwendet. Der Teil oder die Meldung, die sie beschreiben, ist in dieser Version des Mods einfach nicht enthalten. Harmlos."
+            "value" : "Diese enthalten keine Daten, daher zeigt 3DMigoto eine orangefarbene Warnung, wenn es sie verwendet. Meist ist es eine Meldung oder Einstellung, die der Mod weggelassen hat – harmlos; ein leerer Modellpuffer bedeutet, dass dieser Teil nicht gezeichnet wird."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No tienen datos, así que 3DMigoto muestra una advertencia naranja al usarlos. La parte o el mensaje que describen simplemente no está en esta versión del mod. Inofensivo."
+            "value" : "No tienen datos, así que 3DMigoto muestra una advertencia naranja cuando los usa. La mayoría guardan un mensaje o ajuste que el mod omitió, lo cual es inofensivo; un búfer de malla vacío significa que esa parte no se dibuja."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ils ne contiennent aucune donnée, donc 3DMigoto affiche un avertissement orange lorsqu’il les utilise. L’élément ou le message qu’ils décrivent n’existe tout simplement pas dans cette version du mod. Sans danger."
+            "value" : "Ils ne contiennent aucune donnée, donc 3DMigoto affiche un avertissement orange quand il les utilise. La plupart contiennent un message ou un réglage que le mod a omis, sans conséquence ; un tampon de maillage vide signifie que cet élément n'est pas dessiné."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ini tidak berisi data, jadi 3DMigoto menampilkan peringatan oranye saat memakainya. Bagian atau pesan yang dijelaskannya memang tidak ada di versi mod ini. Tidak berbahaya."
+            "value" : "Ini tidak berisi data, jadi 3DMigoto menampilkan peringatan oranye saat memakainya. Kebanyakan berisi pesan atau pengaturan yang tidak disertakan mod, jadi tidak berbahaya; buffer mesh yang kosong berarti bagian itu tidak digambar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これらにはデータがないため、3DMigotoは使用時にオレンジ色の警告を表示します。これらが表すパーツやメッセージは、このバージョンのMODには含まれていないだけです。問題ありません。"
+            "value" : "データがないため、3DMigotoが使うときにオレンジ色の警告が表示されます。多くはMODが省いたメッセージや設定で無害ですが、空のメッシュバッファの場合はそのパーツが描画されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "데이터가 없어서 3DMigoto가 사용할 때 주황색 경고를 표시합니다. 해당 부분이나 메시지가 이 버전의 모드에 들어 있지 않을 뿐입니다. 무해합니다."
+            "value" : "데이터가 없어 3DMigoto가 사용할 때 주황색 경고를 표시합니다. 대부분 모드가 빠뜨린 메시지나 설정이라 무해하지만, 빈 메시 버퍼는 해당 부분이 그려지지 않는다는 뜻입니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eles não têm dados, então o 3DMigoto mostra um aviso laranja ao usá-los. A parte ou mensagem que descrevem simplesmente não está nesta versão do mod. Inofensivo."
+            "value" : "Eles não têm dados, então o 3DMigoto mostra um aviso laranja quando os usa. A maioria guarda uma mensagem ou configuração que o mod deixou de fora, o que é inofensivo; um buffer de malha vazio significa que essa parte não é desenhada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В них нет данных, поэтому 3DMigoto показывает оранжевое предупреждение, когда использует их. Описываемой ими части или сообщения просто нет в этой версии мода. Безвредно."
+            "value" : "В них нет данных, поэтому 3DMigoto показывает оранжевое предупреждение, когда их использует. Обычно это сообщение или настройка, которую мод не включил, — это безвредно; пустой буфер сетки означает, что эта часть не отрисовывается."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รายการเหล่านี้ไม่มีข้อมูล 3DMigoto จึงแสดงคำเตือนสีส้มเมื่อใช้งาน ส่วนหรือข้อความที่อ้างถึงไม่มีอยู่ในม็อดเวอร์ชันนี้ ไม่เป็นอันตราย"
+            "value" : "รายการเหล่านี้ไม่มีข้อมูล 3DMigoto จึงแสดงคำเตือนสีส้มเมื่อใช้งาน ส่วนใหญ่เป็นข้อความหรือการตั้งค่าที่ม็อดละไว้ ซึ่งไม่เป็นอันตราย แต่บัฟเฟอร์เมชที่ว่างหมายความว่าส่วนนั้นจะไม่ถูกวาด"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У них немає даних, тому 3DMigoto показує помаранчеве попередження, коли їх використовує. Описаної ними частини чи повідомлення просто немає в цій версії мода. Нешкідливо."
+            "value" : "У них немає даних, тому 3DMigoto показує помаранчеве попередження, коли їх використовує. Здебільшого це повідомлення чи налаштування, яке мод не містить, — це нешкідливо; порожній буфер сітки означає, що ця частина не малюється."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Các mục này không có dữ liệu nên 3DMigoto hiện cảnh báo màu cam khi dùng chúng. Phần hoặc thông báo mà chúng mô tả đơn giản là không có trong phiên bản mod này. Vô hại."
+            "value" : "Chúng không có dữ liệu nên 3DMigoto hiện cảnh báo màu cam khi dùng. Phần lớn là thông báo hoặc thiết lập mà mod bỏ trống, vô hại; bộ đệm lưới trống nghĩa là phần đó không được vẽ."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这些项目没有数据，因此 3DMigoto 使用它们时会显示橙色警告。它们描述的部位或消息只是不在这个版本的模组中。无害。"
+            "value" : "它们没有数据，所以 3DMigoto 使用时会显示橙色警告。大多是模组省略的消息或设置，无害；空的网格缓冲区则表示该部位不会被绘制。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這些項目沒有資料，因此 3DMigoto 使用它們時會顯示橘色警告。它們描述的部位或訊息只是不在這個版本的模組中。無害。"
+            "value" : "它們沒有資料，所以 3DMigoto 使用時會顯示橘色警告。大多是模組省略的訊息或設定，無害；空的網格緩衝區則表示該部位不會被繪製。"
           }
         }
       }
@@ -52600,6 +53093,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這需要一次占用 %1$@，但只有 %2$@ 可用。MacGacha 可以改為分批完成。完成前無法遊玩%3$@。"
+          }
+        }
+      }
+    },
+    "Times shown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angezeigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veces mostrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre d'affichages"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jumlah tampil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示回数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표시 횟수"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vezes exibido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано раз"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนครั้งที่แสดง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано разів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số lần hiển thị"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示次数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示次數"
           }
         }
       }

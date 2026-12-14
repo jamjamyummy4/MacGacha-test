@@ -423,6 +423,7 @@ struct XXMIPanel: View {
                         }
                     }
                 }
+                .menuStyle(.button)
                 .fixedSize()
                 Button("Import d3dx_user.ini…") { chooseUserSettings() }
                 Button("Show Saved Settings") { model.revealModSupportSettings(gameID: gameID) }
@@ -456,7 +457,10 @@ struct XXMIPanel: View {
                 Text("On").tag(1)
                 Text("Off until toggled in game").tag(2)
             }
-            .help("3DMigoto's hunting mode, for mod makers. Leave it at the package default otherwise.")
+            Text("Hunting is a 3DMigoto tool for mod makers: its keys highlight and skip the game's shaders and buffers to find their hashes. On turns those keys on; \"Off until toggled in game\" keeps them off until its own key is pressed. For playing, Off or the package default is best.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         } header: {
             Text("Advanced")
         } footer: {
@@ -466,9 +470,17 @@ struct XXMIPanel: View {
 
     // MARK: - Storage
 
+    /// "0 KB" rather than the formatter's "Zero KB".
+    static func byteCount(_ value: Int64) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        formatter.allowsNonnumericFormatting = false
+        return formatter.string(fromByteCount: value)
+    }
+
     private func sizeText(_ bytes: Int64??) -> Text {
         switch bytes {
-        case .some(.some(let value)): Text(ByteCountFormatter.string(fromByteCount: value, countStyle: .file))
+        case .some(.some(let value)): Text(Self.byteCount(value))
         case .some(.none): Text("Unavailable")
         case .none: Text(verbatim: "…")
         }

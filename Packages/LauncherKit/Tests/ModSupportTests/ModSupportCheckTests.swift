@@ -136,3 +136,43 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(report.mods.first?.emptyBuffers == [])
     #expect(report.mods.first?.cloned == nil)
 }
+
+@Test func multiLineEngineMessagesAreKeptTogether() throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let lines = [
+        "Possible Mod Conflict: Duplicate TextureOverride hash=1a2b3c4d",
+        "[\\Mods\\abc\\a.ini\\TextureOverrideBody]",
+        "[\\Mods\\def\\b.ini\\TextureOverrideBody]",
+        "If this is intentional, add a match_priority=n to suppress warning and disambiguate order",
+        "Duplicate section found",
+        " - [\\Mods\\abc\\a.ini\\ResourceBody]",
+        "Unrecognised entry: pps-t0=ResourceTex",
+        " - [TextureOverrideFace] @ [\\Mods\\def\\b.ini]",
+        "Syntax Error in `post` command: `$info = $creditinfo`",
+        "                                         ^ Unknown global variable: $creditinfo",
+        "  [Present] @ [\\Mods\\def\\b.ini]",
+        "Possible Mod Conflict: Duplicate TextureOverride hash=1a2b3c4d",
+        "[\\Mods\\abc\\a.ini\\TextureOverrideBody]",
+        "[\\Mods\\def\\b.ini\\TextureOverrideBody]",
+        "If this is intentional, add a match_priority=n to suppress warning and disambiguate order",
+        "[TextureOverrideLooksLikeASection]",
+    ]
+    let url = root.appendingPathComponent("genshin-1.d3d11_log.txt")
+    try writeFile(Data(lines.joined(separator: "\n").utf8), to: url)
+    let log = try #require(ModSupportStore.readEngineLog(url, modNames: ["abc": "Alpha", "def": "Delta"]))
+    #expect(log.warnings.map(\.text) == [
+        "Possible Mod Conflict: Duplicate TextureOverride hash=1a2b3c4d",
+        "Duplicate section found",
+        "Unrecognised entry: pps-t0=ResourceTex",
+        "Unknown global variable: $creditinfo",
+        "[TextureOverrideLooksLikeASection]",
+    ])
+    #expect(log.warnings.map(\.count) == [2, 1, 1, 1, 1])
+    #expect(log.warnings.map(\.kind) == [.conflict, .notUnderstood, .notUnderstood, .missingReference, .other])
+    #expect(log.warnings[0].modNames == ["Alpha", "Delta"])
+    #expect(log.warnings[0].details == ["[\\Mods\\abc\\a.ini\\TextureOverrideBody]", "[\\Mods\\def\\b.ini\\TextureOverrideBody]"])
+    #expect(log.warnings[1].details == ["[\\Mods\\abc\\a.ini\\ResourceBody]"])
+    #expect(log.warnings[2].modNames == ["Delta"])
+    #expect(log.warnings[3].details == ["Syntax Error in `post` command: `$info = $creditinfo`", "[Present] @ [\\Mods\\def\\b.ini]"])
+    #expect(log.warnings[3].modNames == ["Delta"])
+}

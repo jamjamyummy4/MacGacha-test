@@ -49,15 +49,32 @@ public struct ModEngineWarning: Sendable, Equatable, Identifiable {
         case missingReference
         /// Two sections match the same thing (duplicate hash / match_priority).
         case conflict
+        /// A line 3DMigoto could not read: an unrecognised entry, a syntax
+        /// error or a section written twice in one file.
+        case notUnderstood
         case other
     }
 
+    /// The message itself (for a syntax error, the error after its `^` marker).
     public var text: String
+    /// The lines 3DMigoto wrote with it: the sections involved, or the
+    /// command a syntax error is in.
+    public var details: [String]
     public var count: Int
-    /// The library mod the line names, when it names one.
-    public var modName: String?
+    /// The library mods its lines name, in order.
+    public var modNames: [String]
     public var kind: Kind
-    public var id: String { text }
+    /// The first mod named, if any.
+    public var modName: String? { modNames.first }
+    public var id: String { ([text] + details).joined(separator: "\n") }
+
+    public init(text: String, details: [String] = [], count: Int = 1, modNames: [String] = [], kind: Kind) {
+        self.text = text
+        self.details = details
+        self.count = count
+        self.modNames = modNames
+        self.kind = kind
+    }
 }
 
 /// Space used by one game's XXMI data.
@@ -188,7 +205,10 @@ extension ModSupportStore {
     }
 
     /// The last part of the log (it can be large at higher log levels), one
-    /// entry per distinct line, attributed to a mod when the line names one.
+    /// entry per distinct message, attributed to the mods its lines name.
+    /// 3DMigoto writes some messages over several lines (a duplicate hash
+    /// with both sections, a syntax error with a `^` marker line); those are
+    /// kept together as one message.
     static func readEngineLog(_ url: URL, modNames: [String: String]) -> ModEngineLog? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
@@ -201,19 +221,75 @@ extension ModSupportStore {
         var index: [String: Int] = [:]
         var lines = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
         if start > 0, !lines.isEmpty { lines.removeFirst() } // a partial first line
+        func add(_ message: [String]) {
+            let warning = engineWarning(message, modNames: modNames)
+            if let position = index[warning.id] {
+                log.warnings[position].count += 1
+                return
+            }
+            guard log.warnings.count < maximumEngineWarnings else { log.truncated = true; return }
+            index[warning.id] = log.warnings.count
+            log.warnings.append(warning)
+        }
+        var message: [String] = []
+        var remaining = 0
         for raw in lines {
             let text = raw.trimmingCharacters(in: .whitespaces)
             guard !text.isEmpty else { continue }
-            if let position = index[text] {
-                log.warnings[position].count += 1
+            if remaining > 0, let first = message.first, continues(first, with: text) {
+                message.append(text)
+                remaining -= 1
                 continue
             }
-            guard log.warnings.count < maximumEngineWarnings else { log.truncated = true; continue }
-            index[text] = log.warnings.count
-            log.warnings.append(ModEngineWarning(text: text, count: 1,
-                modName: modFolder(in: text).flatMap { modNames[$0] }, kind: kind(of: text)))
+            if !message.isEmpty { add(message) }
+            message = [text]
+            remaining = continuationLines(after: text)
         }
+        if !message.isEmpty { add(message) }
         return log
+    }
+
+    /// How many lines may follow a message's first line as part of it.
+    static func continuationLines(after first: String) -> Int {
+        let lowered = first.lowercased()
+        if lowered.hasPrefix("possible mod conflict") { return 3 }
+        if lowered.hasPrefix("syntax error in") { return 2 }
+        if lowered.hasPrefix("duplicate section found") || lowered.hasPrefix("unrecognised entry")
+            || lowered.hasPrefix("unrecognized entry") { return 1 }
+        return 0
+    }
+
+    /// Whether `line` is one of the lines 3DMigoto writes after `first`.
+    static func continues(_ first: String, with line: String) -> Bool {
+        let lowered = first.lowercased()
+        if lowered.hasPrefix("possible mod conflict") {
+            return line.hasPrefix("[") || line.lowercased().hasPrefix("if this is intentional")
+        }
+        if lowered.hasPrefix("syntax error in") {
+            return line.hasPrefix("^") || line.hasPrefix("[") && line.contains("] @ [")
+        }
+        return line.hasPrefix("- [") || line.hasPrefix("-[")
+    }
+
+    /// One message from its lines: the text to show, its detail lines and
+    /// the mods they name.
+    static func engineWarning(_ lines: [String], modNames: [String: String]) -> ModEngineWarning {
+        var text = lines[0]
+        var details = Array(lines.dropFirst())
+        if let caret = details.firstIndex(where: { $0.hasPrefix("^") }) {
+            // "Syntax Error in `post` command: `$x = $y`" / "^ Unknown global variable: $y"
+            text = details[caret].dropFirst().trimmingCharacters(in: .whitespaces)
+            details.remove(at: caret)
+            details.insert(lines[0], at: 0)
+        }
+        // The advice is replaced by MacGacha's own explanation of the group.
+        details.removeAll { $0.lowercased().hasPrefix("if this is intentional") }
+        details = details.map { $0.hasPrefix("- ") ? String($0.dropFirst(2)) : $0 }
+        var names: [String] = []
+        for line in lines {
+            if let name = modFolder(in: line).flatMap({ modNames[$0] }), !names.contains(name) { names.append(name) }
+        }
+        return ModEngineWarning(text: text, details: details, modNames: names, kind: kind(of: text))
     }
 
     /// The mod folder after "mods\" in a 3DMigoto path, lowercased.
@@ -228,9 +304,11 @@ extension ModSupportStore {
     static func kind(of line: String) -> ModEngineWarning.Kind {
         let lowered = line.lowercased()
         if lowered.contains("failed to substantiate") { return .resourceFailed }
+        if lowered.contains("duplicate section") || lowered.contains("unrecognised entry")
+            || lowered.contains("unrecognized entry") || lowered.contains("syntax error") { return .notUnderstood }
         if lowered.contains("match_priority") || lowered.contains("duplicate") { return .conflict }
-        if lowered.contains("unknown global variable") || lowered.contains("unrecognised entry")
-            || lowered.contains("unrecognized entry") || lowered.contains("not found") { return .missingReference }
+        if lowered.contains("unknown global variable") || lowered.contains("unknown variable")
+            || lowered.contains("not found") { return .missingReference }
         return .other
     }
 
