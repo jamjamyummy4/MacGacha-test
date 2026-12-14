@@ -500,7 +500,7 @@ public actor ModSupportStore {
                     let namespaces = ModSupportSessionCompat.libraryNamespaces(fs: fs,
                         libraries: try Self.librariesPath(payloadRoot: payloadRoot, coreName: profile.coreName))
                     var report = try Self.copyEnabledMods(state: state, library: library, fs: fs,
-                        modsPath: modsPath, libraryNamespaces: namespaces)
+                        modsPath: modsPath, libraryNamespaces: namespaces, runtimeBundleID: runtimeBundleID)
                     let settings = Self.loadD3DXSettings(layout: layout, fs: fs)
                     if settings.shaderCache {
                         let key = ModShaderCache.key(packageVersion: manifest.version,

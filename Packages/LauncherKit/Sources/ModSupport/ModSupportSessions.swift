@@ -135,9 +135,9 @@ extension ModSupportStore {
             + (payload.map { "/" + $0.description } ?? ""))
         let namespaces = ModSupportSessionCompat.libraryNamespaces(fs: fs,
             libraries: try librariesPath(payloadRoot: payloadRoot, coreName: layout.profile.coreName))
-        var report = try copyEnabledMods(state: state, library: library, fs: fs, modsPath: staged,
-            libraryNamespaces: namespaces)
         let previous = ModSupportSessionCompat.read(sessionPath: layout.sessionPath(name), fs: fs)
+        var report = try copyEnabledMods(state: state, library: library, fs: fs, modsPath: staged,
+            libraryNamespaces: namespaces, runtimeBundleID: previous?.runtimeBundleID)
         report.shaderCacheKey = previous?.shaderCacheKey
         report.compiledShaders = previous?.compiledShaders
         try fs.synchronizeTree(at: staged)

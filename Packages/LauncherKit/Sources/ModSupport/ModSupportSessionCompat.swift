@@ -15,6 +15,9 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
     /// Compiled shaders put back from earlier launches (see
     /// ModCompiledShaders); nil when the cache is off or in older reports.
     public var compiledShaders: Int?
+    /// The runtime bundle the session was prepared for; a live apply uses it
+    /// to rewrite the new copies the same way. Nil in older reports.
+    public var runtimeBundleID: String?
 
     public struct Mod: Codable, Sendable, Equatable {
         public var id: String
@@ -50,6 +53,12 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         /// Custom shader sources fixed for D3DMetal in the launch copy (see
         /// ModSupportShaderPatches), as mod-relative paths.
         public var patchedShaders: [String] = []
+        /// DXMT only: sections that got a copy of their compute shader's
+        /// output into a vertex buffer ("file.ini: [Section]"; see
+        /// ModSupportDXMTCompat).
+        public var dxmtVertexBufferCopies: [String] = []
+        /// DXMT only: short ShaderRegex source swizzles written out to four letters.
+        public var dxmtSwizzles = 0
 
         public init(id: String, name: String) {
             self.id = id
@@ -72,6 +81,9 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
             leftOut = try container.decodeIfPresent([LeftOut].self, forKey: .leftOut) ?? []
             globalTriggers = try container.decodeIfPresent(Int.self, forKey: .globalTriggers) ?? 0
             patchedShaders = try container.decodeIfPresent([String].self, forKey: .patchedShaders) ?? []
+            dxmtVertexBufferCopies = try container.decodeIfPresent([String].self,
+                forKey: .dxmtVertexBufferCopies) ?? []
+            dxmtSwizzles = try container.decodeIfPresent(Int.self, forKey: .dxmtSwizzles) ?? 0
         }
     }
 
@@ -105,13 +117,14 @@ enum ModSupportSessionCompat {
     /// disables mods' own copies.
     static let shaderFixesHelpers: Set<String> = ["3dvision2sbs.ini", "help.ini", "mouse.ini", "upscale.ini"]
 
-    /// Rewrites the active INIs of one copied mod for D3DMetal and reports
-    /// what it saw. INIs that 3DMigoto skips (a `DISABLED` file or folder name
-    /// anywhere in the path) are neither changed nor reported.
+    /// Rewrites the active INIs of one copied mod for D3DMetal (and, with
+    /// `dxmt`, for DXMT; see ModSupportDXMTCompat) and reports what it saw.
+    /// INIs that 3DMigoto skips (a `DISABLED` file or folder name anywhere in
+    /// the path) are neither changed nor reported.
     static func apply(fs: ContainedFileSystem, modDirectory: SafeRelativePath, id: String,
-        name: String, libraryNamespaces: Set<String> = []) throws -> ModSessionReport.Mod {
+        name: String, libraryNamespaces: Set<String> = [], dxmt: Bool = false) throws -> ModSessionReport.Mod {
         try analyze(fs: fs, modDirectory: modDirectory, id: id, name: name, rewrite: true,
-            libraryNamespaces: libraryNamespaces).mod
+            libraryNamespaces: libraryNamespaces, dxmt: dxmt).mod
     }
 
     /// The same reading as `apply`. With `rewrite` false nothing is written,
@@ -120,7 +133,7 @@ enum ModSupportSessionCompat {
     /// `libraryNamespaces` are the lowercased namespaces of the installed
     /// package's own libraries.
     static func analyze(fs: ContainedFileSystem, modDirectory: SafeRelativePath, id: String,
-        name: String, rewrite: Bool, libraryNamespaces: Set<String> = [])
+        name: String, rewrite: Bool, libraryNamespaces: Set<String> = [], dxmt: Bool = false)
         throws -> (mod: ModSessionReport.Mod, overrideKeys: Set<String>) {
         var mod = ModSessionReport.Mod(id: id, name: name)
         var overrideKeys: Set<String> = []
@@ -177,7 +190,16 @@ enum ModSupportSessionCompat {
                     append("\(entry.path.description): [\(section)]", to: &mod.hiddenMissingIndexBuffers)
                 }
             }
-            if rewrite, let updated = changes.data { try fs.writeAtomically(updated, to: path) }
+            var updated = changes.data
+            if dxmt {
+                let dxmtChanges = ModSupportDXMTCompat.rewrite(updated ?? data)
+                for section in dxmtChanges.vertexBufferCopies {
+                    append("\(entry.path.description): [\(section)]", to: &mod.dxmtVertexBufferCopies)
+                }
+                mod.dxmtSwizzles += dxmtChanges.swizzles
+                if let data = dxmtChanges.data { updated = data }
+            }
+            if rewrite, let updated { try fs.writeAtomically(updated, to: path) }
         }
         mod.patchedShaders = try ModSupportShaderPatches.apply(fs: fs, modDirectory: modDirectory,
             entries: entries, rewrite: rewrite)

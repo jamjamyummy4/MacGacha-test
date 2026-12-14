@@ -6,10 +6,11 @@ import LauncherCore
 enum ModSupportConstants {
     static let runtimeBundleID = "d3dmetal-wine11.20-gptk4.0b3"
     /// MacGacha's own Wine builds with DXMT, on which mods load experimentally:
-    /// 3DMigoto is set up exactly as on D3DMetal, with DXMT's d3d11.dll as its
+    /// 3DMigoto is set up as on D3DMetal, with DXMT's d3d11.dll as its
     /// `proxy_d3d11` backend. DXMT is open source and follows Windows D3D11
     /// behaviour (other Mac launchers use it for every modded launch), so the
-    /// D3DMetal-only fixes are harmless there. Keep in step with
+    /// D3DMetal-only fixes are harmless there; the launch copies of mods also
+    /// get the DXMT-only edits in ModSupportDXMTCompat. Keep in step with
     /// `LaunchInjection.experimentalRuntimeBundleIDs`.
     static let experimentalRuntimeBundleIDs: Set<String> = [
         "dxmt-wine11.22mg1.1-dxmt0.80",

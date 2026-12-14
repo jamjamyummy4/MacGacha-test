@@ -233,13 +233,16 @@ extension ModSupportStore {
     }
 
     /// Copies every enabled mod into `modsPath` under its stable ID and applies
-    /// the D3DMetal compatibility pass to the copies only.
+    /// the compatibility pass to the copies only (with the DXMT edits when
+    /// `runtimeBundleID` is a DXMT runtime).
     @discardableResult
     static func copyEnabledMods(state: ModSupportState, library: ContainedFileSystem,
-        fs: ContainedFileSystem, modsPath: SafeRelativePath, libraryNamespaces: Set<String> = [])
-        throws -> ModSessionReport {
+        fs: ContainedFileSystem, modsPath: SafeRelativePath, libraryNamespaces: Set<String> = [],
+        runtimeBundleID: String? = nil) throws -> ModSessionReport {
+        let dxmt = runtimeBundleID.map { ModSupportConstants.experimentalRuntimeBundleIDs.contains($0) } ?? false
         try fs.createDirectory(at: modsPath)
         var report = ModSessionReport()
+        report.runtimeBundleID = runtimeBundleID
         // 3DMigoto skips a DISABLED… folder, so such a mod never loads.
         for mod in state.mods where mod.enabled && !isDisabledByName(mod.folderPath) {
             let sourcePath = try SafeRelativePath(mod.folderPath)
@@ -254,7 +257,7 @@ extension ModSupportStore {
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
             // Only this session's copy changes; see ModSupportSessionCompat.
             var compat = try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
-                id: mod.id, name: mod.name, libraryNamespaces: libraryNamespaces)
+                id: mod.id, name: mod.name, libraryNamespaces: libraryNamespaces, dxmt: dxmt)
             compat.skippedFiles = Array(scan.skipped.prefix(ModSupportSessionCompat.maximumListedProblems))
             compat.cloned = cloned
             report.mods.append(compat)
