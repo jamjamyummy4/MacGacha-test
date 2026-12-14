@@ -554,6 +554,7 @@ private struct EngineWarningRow: View {
                 .help(Text("Shown \(warning.count) times", comment: "Tooltip; the argument is a count"))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Shown \(warning.count) times", comment: "Tooltip; the argument is a count"))
+                .accessibilityAddTraits(.isStaticText)
             }
         }
         .padding(.vertical, 2)

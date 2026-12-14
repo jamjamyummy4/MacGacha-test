@@ -156,6 +156,8 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
         "[\\Mods\\def\\b.ini\\TextureOverrideBody]",
         "If this is intentional, add a match_priority=n to suppress warning and disambiguate order",
         "[TextureOverrideLooksLikeASection]",
+        "Statement \"endif\" missing \"if\"",
+        " - [Present] @ [嚰梟]",
     ]
     let url = root.appendingPathComponent("genshin-1.d3d11_log.txt")
     try writeFile(Data(lines.joined(separator: "\n").utf8), to: url)
@@ -166,9 +168,12 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
         "Unrecognised entry: pps-t0=ResourceTex",
         "Unknown global variable: $creditinfo",
         "[TextureOverrideLooksLikeASection]",
+        "Statement \"endif\" missing \"if\"",
     ])
-    #expect(log.warnings.map(\.count) == [2, 1, 1, 1, 1])
-    #expect(log.warnings.map(\.kind) == [.conflict, .notUnderstood, .notUnderstood, .missingReference, .other])
+    #expect(log.warnings.map(\.count) == [2, 1, 1, 1, 1, 1])
+    #expect(log.warnings.map(\.kind) == [.conflict, .notUnderstood, .notUnderstood, .missingReference, .other, .notUnderstood])
+    #expect(log.warnings[5].details == ["[Present]"])
+    #expect(ModSupportStore.withoutGarbledNamespace("[Present] @ [\\Mods\\胡桃\\a.ini]") == "[Present] @ [\\Mods\\胡桃\\a.ini]")
     #expect(log.warnings[0].modNames == ["Alpha", "Delta"])
     #expect(log.warnings[0].details == ["[\\Mods\\abc\\a.ini\\TextureOverrideBody]", "[\\Mods\\def\\b.ini\\TextureOverrideBody]"])
     #expect(log.warnings[1].details == ["[\\Mods\\abc\\a.ini\\ResourceBody]"])

@@ -160,6 +160,8 @@ final class DebugCapture {
         var game: String?
         var colorScheme: String
         var languages: [String]
+        /// False when any screen was captured with the app in the background.
+        var active = true
         var screens: [Screen] = []
     }
 
@@ -220,6 +222,7 @@ final class DebugCapture {
             if manifest.screens.isEmpty {
                 manifest.screens.append(await capture(name: options.panel ?? "main", prefix: prefix))
             }
+            manifest.active = manifest.screens.allSatisfy(\.active)
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             if let data = try? encoder.encode(manifest) {
@@ -276,79 +279,93 @@ final class DebugCapture {
         return window
     }
 
-    /// The largest scroll view in the window whose content is taller than it.
+    /// The largest scroll view in the window whose content is taller than it,
+    /// or else the largest one (a page that fits without scrolling).
     private static func mainScrollView(in view: NSView) -> NSScrollView? {
-        var best: NSScrollView?
-        var bestArea: CGFloat = 0
+        var best: (view: NSScrollView, overflows: Bool, area: CGFloat)?
         var stack = [view]
         while let next = stack.popLast() {
             if let scroll = next as? NSScrollView, let document = scroll.documentView, !scroll.isHidden {
+                let overflows = document.bounds.height > scroll.contentView.bounds.height + 1
                 let area = scroll.bounds.width * scroll.bounds.height
-                if document.bounds.height > scroll.contentView.bounds.height + 1, area > bestArea {
-                    best = scroll
-                    bestArea = area
+                let better = best.map { overflows != $0.overflows ? overflows : area > $0.area } ?? true
+                if better {
+                    best = (scroll, overflows, area)
                 }
             }
             stack.append(contentsOf: next.subviews)
         }
-        return best
+        return best?.view
     }
 
     private func capture(name: String, prefix: String) async -> Screen {
         var screen = Screen(name: name)
-        guard let window = Self.frontWindow() else {
+        guard let window = Self.frontWindow(), let frameView = window.contentView?.superview ?? window.contentView else {
             screen.clipped = true
             screen.note = "no window to capture"
             return screen
         }
         Self.activate(window)
         let base = prefix + "-" + name
-        guard options.full, let scrollView = Self.mainScrollView(in: window.contentView ?? NSView()),
-            let document = scrollView.documentView else {
-            try? await Task.sleep(for: .milliseconds(400))
-            screen.active = NSApp.isActive
-            if let file = Self.snapshot(window, to: base + ".png") { screen.files.append(file) }
-            let fixed = options.dumpText ? Self.texts(in: window, scrollView: nil).map(\.line) : []
-            screen.text = writeText(name: name, fixed: fixed, scrolled: [], base: base)
-            return screen
-        }
-        let clip = scrollView.contentView
-        let insets = clip.contentInsets
+        let scrollView = Self.mainScrollView(in: window.contentView ?? NSView())
+        let document = scrollView?.documentView
+        let clip = scrollView?.contentView
+        let insets = clip?.contentInsets ?? NSEdgeInsets()
         /// How far the content can scroll, counting the insets under the title bar and toolbar.
-        func range() -> CGFloat { max(0, document.bounds.height + insets.top + insets.bottom - clip.bounds.height) }
+        func range() -> CGFloat {
+            guard let document, let clip else { return 0 }
+            return max(0, document.bounds.height + insets.top + insets.bottom - clip.bounds.height)
+        }
         /// Scrolls to `offset` points below the very top of the content; returns where it ended up.
         func move(to offset: CGFloat) -> CGFloat {
+            guard let scrollView, let document, let clip else { return 0 }
             let clamped = min(max(0, offset), range())
             let y = document.isFlipped ? clamped - insets.top : range() - clamped - insets.bottom
             clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
             scrollView.reflectScrolledClipView(clip)
             return clamped
         }
+        /// Window area above the scrolled content (title bar, toolbar), in points.
+        func topBand() -> CGFloat {
+            guard let document, let clip else { return 0 }
+            let visible = frameView.convert(document.convert(clip.documentVisibleRect, to: nil), from: nil)
+            return max(0, frameView.bounds.height - visible.maxY)
+        }
         var offset = move(to: 0)
         var fixed: [String] = []
         var scrolled = ScrolledText()
+        var firstImage: CGImage?
         var step = 1
         while true {
             try? await Task.sleep(for: .milliseconds(450))
             if step == 1 { screen.active = NSApp.isActive }
-            if let file = Self.snapshot(window, to: "\(base)-\(step).png") { screen.files.append(file) }
+            // Captures don't draw the title bar's blur, so content scrolled under it would show
+            // sharply; later steps reuse the first step's band, where nothing is under it yet.
+            let band = step == 1 ? nil : firstImage.map { (image: $0, points: topBand()) }
+            if let shot = Self.snapshot(frameView, to: options.full ? "\(base)-\(step).png" : base + ".png", topBand: band) {
+                screen.files.append(shot.file)
+                if step == 1 { firstImage = shot.image }
+            }
             if options.dumpText {
-                let visible = window.convertToScreen(document.convert(clip.documentVisibleRect, to: nil))
+                let visible = document.flatMap { document in
+                    clip.map { window.convertToScreen(document.convert($0.documentVisibleRect, to: nil)) }
+                }
                 for item in Self.texts(in: window, scrollView: scrollView) {
-                    if item.inScroll {
+                    if item.inScroll, let document, let visible {
                         guard item.frame.intersects(visible) else { continue }
                         let topLeft = document.convert(
                             window.convertPoint(fromScreen: NSPoint(x: item.frame.minX, y: item.frame.maxY)), from: nil)
                         let y = document.isFlipped ? topLeft.y : document.bounds.height - topLeft.y
                         scrolled.add(item.line, x: topLeft.x, y: y)
-                    } else if step == 1, item.frame.isEmpty || item.frame.intersects(window.frame) {
-                        if fixed.last != item.line { fixed.append(item.line) }
+                    } else if step == 1, !item.inScroll, item.frame.isEmpty || item.frame.intersects(window.frame),
+                        !fixed.contains(item.line) {
+                        fixed.append(item.line)
                     }
                 }
             }
-            if offset >= range() - 1 { break }
+            guard options.full, offset < range() - 1 else { break }
             guard step < 40 else { screen.clipped = true; screen.note = "stopped after 40 scroll steps"; break }
-            let visibleHeight = clip.bounds.height - insets.top - insets.bottom
+            let visibleHeight = (clip?.bounds.height ?? 0) - insets.top - insets.bottom
             offset = move(to: offset + max(80, visibleHeight - 60))
             step += 1
         }
@@ -386,19 +403,34 @@ final class DebugCapture {
         }
     }
 
-    private static func snapshot(_ window: NSWindow, to path: String) -> File? {
-        guard let view = window.contentView?.superview ?? window.contentView,
-            let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+    /// Draws `view` to a PNG. `topBand` replaces the top `points` of the image
+    /// with the same band of an earlier capture.
+    private static func snapshot(_ view: NSView, to path: String, topBand: (image: CGImage, points: CGFloat)?)
+        -> (file: File, image: CGImage)? {
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
         view.cacheDisplay(in: view.bounds, to: rep)
-        guard let data = rep.representation(using: .png, properties: [:]),
+        guard var image = rep.cgImage else { return nil }
+        if let topBand, topBand.points > 0, view.bounds.height > 0,
+            topBand.image.width == image.width, topBand.image.height == image.height {
+            let pixels = Int((topBand.points * CGFloat(image.height) / view.bounds.height).rounded())
+            if pixels > 0, pixels < image.height,
+                let band = topBand.image.cropping(to: CGRect(x: 0, y: 0, width: image.width, height: pixels)),
+                let space = image.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
+                let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                    bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+                context.draw(band, in: CGRect(x: 0, y: image.height - pixels, width: image.width, height: pixels))
+                if let composed = context.makeImage() { image = composed }
+            }
+        }
+        guard let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
             (try? data.write(to: URL(fileURLWithPath: path))) != nil else { return nil }
-        return File(path: path, width: rep.pixelsWide, height: rep.pixelsHigh)
+        return (File(path: path, width: image.width, height: image.height), image)
     }
 
     private func writeText(name: String, fixed: [String], scrolled: [String], base: String) -> String? {
         guard options.dumpText else { return nil }
-        var lines = ["# \(name)"] + fixed
-        if !scrolled.isEmpty { lines += ["== scrolled content"] + scrolled }
+        let lines = ["# \(name)"] + fixed + ["== scrolled content"] + scrolled
         let path = base + ".txt"
         guard (try? Data((lines.joined(separator: "\n") + "\n").utf8).write(to: URL(fileURLWithPath: path))) != nil else {
             return nil
@@ -422,7 +454,7 @@ final class DebugCapture {
         var visited = Set<ObjectIdentifier>()
         let scrollFrame = scrollView.flatMap { view in view.window.map { $0.convertToScreen(view.convert(view.bounds, to: nil)) } }
         var matchedScroll = false
-        func visit(_ object: NSObject, depth: Int, inScroll: Bool) {
+        func visit(_ object: NSObject, depth: Int, inScroll: Bool, parentLine: String? = nil) {
             guard depth < 80, visited.insert(ObjectIdentifier(object)).inserted else { return }
             let role = string(object, "accessibilityRole") ?? ""
             if role == "AXScrollBar" || role == "AXValueIndicator" { return }
@@ -439,20 +471,46 @@ final class DebugCapture {
                 if let text = string(object, key)?.trimmingCharacters(in: .whitespacesAndNewlines),
                     !text.isEmpty, !parts.contains(text) { parts.append(text) }
             }
+            var line: String?
             if !parts.isEmpty, role != "AXWindow" {
                 let text = parts.joined(separator: " | ").replacingOccurrences(of: "\u{200B}", with: "")
-                items.append(TextItem(line: "\(roleName(role)): \(text)", frame: frame, inScroll: inScroll))
+                line = "\(roleName(role)): \(text)"
             }
-            // Outlines and tables (the sidebar) may list their rows separately from their children.
+            // Selectable text repeats its label in a child element; keep one.
+            if let line, line != parentLine {
+                items.append(TextItem(line: line, frame: frame, inScroll: inScroll))
+            }
             for key in ["accessibilityChildren", "accessibilityRows"] {
                 guard object.responds(to: NSSelectorFromString(key)),
                     let children = object.value(forKey: key) as? [Any] else { continue }
                 for child in children {
-                    if let child = child as? NSObject { visit(child, depth: depth + 1, inScroll: inScroll) }
+                    if let child = child as? NSObject {
+                        visit(child, depth: depth + 1, inScroll: inScroll, parentLine: line ?? parentLine)
+                    }
+                }
+            }
+            if let table = object as? NSTableView { visitRows(of: table, depth: depth, inScroll: inScroll) }
+        }
+        /// Outlines and tables (the sidebar) don't always list their rows as
+        /// accessibility children; their cell views do have the text.
+        func visitRows(of table: NSTableView, depth: Int, inScroll: Bool) {
+            for row in 0..<table.numberOfRows {
+                for column in 0..<max(1, table.numberOfColumns) {
+                    if let cell = table.view(atColumn: column, row: row, makeIfNecessary: false) {
+                        visit(cell, depth: depth + 1, inScroll: inScroll)
+                    }
                 }
             }
         }
         visit(window, depth: 0, inScroll: false)
+        var views: [NSView] = window.contentView.map { [$0] } ?? []
+        while let view = views.popLast() {
+            if let table = view as? NSTableView, !visited.contains(ObjectIdentifier(table)) {
+                visited.insert(ObjectIdentifier(table))
+                visitRows(of: table, depth: 1, inScroll: scrollView.map { table.isDescendant(of: $0) } ?? false)
+            }
+            views.append(contentsOf: view.subviews)
+        }
         // If the scroll view wasn't found in the accessibility tree, fall back to geometry.
         if let scrollFrame, !matchedScroll {
             for index in items.indices where scrollFrame.contains(NSPoint(x: items[index].frame.midX, y: items[index].frame.midY)) {

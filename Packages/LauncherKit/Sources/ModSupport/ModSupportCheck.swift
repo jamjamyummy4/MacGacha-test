@@ -256,7 +256,8 @@ extension ModSupportStore {
         if lowered.hasPrefix("syntax error in") { return 2 }
         if lowered.hasPrefix("duplicate section found") || lowered.hasPrefix("unrecognised entry")
             || lowered.hasPrefix("unrecognized entry") { return 1 }
-        return 0
+        // Most other warnings name their section on one " - [section] @ [file]" line.
+        return 1
     }
 
     /// Whether `line` is one of the lines 3DMigoto writes after `first`.
@@ -268,7 +269,7 @@ extension ModSupportStore {
         if lowered.hasPrefix("syntax error in") {
             return line.hasPrefix("^") || line.hasPrefix("[") && line.contains("] @ [")
         }
-        return line.hasPrefix("- [") || line.hasPrefix("-[")
+        return line.hasPrefix("- [") || line.hasPrefix("-[") || line.hasPrefix("- \"")
     }
 
     /// One message from its lines: the text to show, its detail lines and
@@ -284,12 +285,22 @@ extension ModSupportStore {
         }
         // The advice is replaced by MacGacha's own explanation of the group.
         details.removeAll { $0.lowercased().hasPrefix("if this is intentional") }
-        details = details.map { $0.hasPrefix("- ") ? String($0.dropFirst(2)) : $0 }
+        details = details.map { withoutGarbledNamespace($0.hasPrefix("- ") ? String($0.dropFirst(2)) : $0) }
         var names: [String] = []
         for line in lines {
             if let name = modFolder(in: line).flatMap({ modNames[$0] }), !names.contains(name) { names.append(name) }
         }
         return ModEngineWarning(text: text, details: details, modNames: names, kind: kind(of: text))
+    }
+
+    /// 3DMigoto names the file of a global section such as `[Present]` from
+    /// memory it no longer owns (`[Present] @ [嚰梟]`). A "file" of one to three
+    /// characters, none of them ASCII, is that garbage, and is left out.
+    static func withoutGarbledNamespace(_ line: String) -> String {
+        guard line.hasSuffix("]"), let at = line.range(of: " @ [", options: .backwards) else { return line }
+        let name = line[at.upperBound..<line.index(before: line.endIndex)]
+        guard (1...3).contains(name.count), name.allSatisfy({ !$0.isASCII }) else { return line }
+        return String(line[..<at.lowerBound])
     }
 
     /// The mod folder after "mods\" in a 3DMigoto path, lowercased.
@@ -305,7 +316,9 @@ extension ModSupportStore {
         let lowered = line.lowercased()
         if lowered.contains("failed to substantiate") { return .resourceFailed }
         if lowered.contains("duplicate section") || lowered.contains("unrecognised entry")
-            || lowered.contains("unrecognized entry") || lowered.contains("syntax error") { return .notUnderstood }
+            || lowered.contains("unrecognized entry") || lowered.contains("syntax error")
+            || lowered.contains("missing \"if\"") || lowered.contains("missing \"endif\"")
+            || lowered.contains("command not terminated") { return .notUnderstood }
         if lowered.contains("match_priority") || lowered.contains("duplicate") { return .conflict }
         if lowered.contains("unknown global variable") || lowered.contains("unknown variable")
             || lowered.contains("not found") { return .missingReference }
