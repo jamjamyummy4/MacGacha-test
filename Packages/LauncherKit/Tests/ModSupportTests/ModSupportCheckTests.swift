@@ -207,6 +207,26 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(log.warnings[3].modNames == ["Delta"])
 }
 
+@Test func otherLinesAndSettingEchoesNeverCrowdOutWarnings() throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    // A Detailed log cut mid-session: no log_level line, so nothing is filtered.
+    var lines = (0...ModSupportStore.maximumEngineWarnings).map { "routine line \($0)" }
+    lines += ["  match_priority=11", "  allow_duplicate_hash = overrule", "Hash=000000004b21b3ba",
+        "Unrecognised entry: endif", " - [Present] @ [\\Mods\\abc\\a.ini]",
+        "Possible Mod Conflict: Duplicate TextureOverride hash=1a2b3c4d"]
+    let url = root.appendingPathComponent("genshin-1.d3d11_log.txt")
+    try writeFile(Data(lines.joined(separator: "\n").utf8), to: url)
+    let log = try #require(ModSupportStore.readEngineLog(url, modNames: ["abc": "Alpha"]))
+    let named = log.warnings.filter { $0.kind != .other }
+    #expect(named.map(\.text) == ["Unrecognised entry: endif", "Possible Mod Conflict: Duplicate TextureOverride hash=1a2b3c4d"])
+    #expect(named.map(\.kind) == [.notUnderstood, .conflict])
+    #expect(log.warnings.filter { $0.kind == .other }.count == ModSupportStore.maximumEngineWarnings)
+    #expect(log.truncated)
+    #expect(ModSupportStore.kind(of: "match_priority=11") == .other)
+    #expect(ModSupportStore.kind(of: "If this is intentional, add a match_priority=n to suppress warning") == .conflict)
+    #expect(ModSupportStore.kind(of: "Unrecognised entry: allow_duplicate_hash=overrule") == .notUnderstood)
+}
+
 @Test func aDetailedEngineLogKeepsOnlyWarnings() throws {
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     let lines = [

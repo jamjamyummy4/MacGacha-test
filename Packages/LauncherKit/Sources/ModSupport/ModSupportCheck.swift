@@ -235,6 +235,8 @@ extension ModSupportStore {
         let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         var log = ModEngineLog(url: url, date: date, warnings: [])
         var index: [String: Int] = [:]
+        // Other lines have their own cap, so they never crowd out warnings.
+        var otherCount = 0
         var verbose = false
         // For each kept warning: whether it would be kept in a verbose load.
         var warningLike: [Bool] = []
@@ -249,7 +251,12 @@ extension ModSupportStore {
                 log.warnings[position].count += 1
                 return
             }
-            guard log.warnings.count < maximumEngineWarnings else { log.truncated = true; return }
+            let isOther = warning.kind == .other
+            guard (isOther ? otherCount : log.warnings.count - otherCount) < maximumEngineWarnings else {
+                log.truncated = true
+                return
+            }
+            if isOther { otherCount += 1 }
             index[warning.id] = log.warnings.count
             log.warnings.append(warning)
             warningLike.append(like)
@@ -259,6 +266,7 @@ extension ModSupportStore {
             verbose = true
             log.warnings = log.warnings.indices.filter { warningLike[$0] }.map { log.warnings[$0] }
             warningLike = Array(repeating: true, count: log.warnings.count)
+            otherCount = log.warnings.filter { $0.kind == .other }.count
             index = [:]
             for (position, warning) in log.warnings.enumerated() { index[warning.id] = position }
         }
@@ -287,6 +295,7 @@ extension ModSupportStore {
                         log.warnings = []
                         log.truncated = false
                         index = [:]
+                        otherCount = 0
                         verbose = false
                         warningLike = []
                     }
@@ -409,7 +418,18 @@ extension ModSupportStore {
         return folder.isEmpty ? nil : String(folder)
     }
 
+    /// A bare `key=value` line: how 3DMigoto echoes each INI setting it parses
+    /// at `log_level=info`. A message names its problem before any `=`
+    /// ("Unrecognised entry: a=b") or has spaces in what comes before it.
+    static func isSettingEcho(_ line: String) -> Bool {
+        guard let equals = line.firstIndex(of: "=") else { return false }
+        let key = line[..<equals].trimmingCharacters(in: .whitespaces)
+        return !key.isEmpty && key.allSatisfy { $0.isLetter || $0.isNumber || "_-$\\.[]".contains($0) }
+    }
+
     static func kind(of line: String) -> ModEngineWarning.Kind {
+        // An INI setting echoed at Detailed (`match_priority=11`) names no problem.
+        if isSettingEcho(line) { return .other }
         let lowered = line.lowercased()
         if lowered.contains("failed to substantiate") { return .resourceFailed }
         if lowered.contains("duplicate section") || lowered.contains("unrecognised entry")
