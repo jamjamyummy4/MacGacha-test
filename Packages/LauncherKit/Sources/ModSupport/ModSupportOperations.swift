@@ -101,8 +101,66 @@ extension ModSupportStore {
         }
     }
 
+    /// Archive types a mod can be imported from.
+    static let modArchiveExtensions: Set<String> = ["zip", "rar", "7z"]
+
+    /// Where the mod starts inside an extracted archive or folder. Archives
+    /// either hold the mod's files directly or wrap them in one or more
+    /// folders (often named after the character): while a level has no INI
+    /// file of its own and exactly one folder, the mod is inside that folder.
+    /// macOS's `__MACOSX` and `.DS_Store` entries don't count.
+    static func modRoot(in fs: ContainedFileSystem, at root: SafeRelativePath) throws
+        -> (path: SafeRelativePath, wrappers: [String]) {
+        var path = root
+        var wrappers: [String] = []
+        for _ in 0..<8 {
+            let children = try fs.contentsOfDirectory(at: path).filter {
+                let name = $0.components.last!
+                return name != "__MACOSX" && name != ".DS_Store" && !name.hasPrefix("._")
+            }
+            var directories: [SafeRelativePath] = []
+            var hasINI = false
+            for child in children {
+                switch try fs.itemType(at: child, allowingLeafSymlink: true) {
+                case .directory: directories.append(child)
+                case .regularFile: if child.components.last!.lowercased().hasSuffix(".ini") { hasINI = true }
+                default: break
+                }
+            }
+            guard !hasINI, directories.count == 1,
+                children.allSatisfy({ child in
+                    // Only a readme or an image beside the folder.
+                    child == directories[0] || !child.components.last!.lowercased().hasSuffix(".ini")
+                }) else { break }
+            path = directories[0]
+            wrappers.append(path.components.last!)
+        }
+        return (path, wrappers)
+    }
+
+    /// Removes macOS's `__MACOSX` folders, `._` resource-fork files and
+    /// `.DS_Store` files from a staged import. 3DMigoto would read a
+    /// `._name.ini` as a broken INI. True when anything was removed.
+    static func removeMacMetadata(in fs: ContainedFileSystem, at root: SafeRelativePath) throws -> Bool {
+        var removed = false
+        let entries = try fs.inspectTree(at: root)
+        let folders = entries.filter { $0.type == .directory && $0.path.components.last == "__MACOSX" }
+        for folder in folders {
+            try fs.removeItem(at: SafeRelativePath(root.description + "/" + folder.path.description))
+            removed = true
+        }
+        for entry in entries where entry.type == .regularFile {
+            let name = entry.path.components.last!
+            guard name.hasPrefix("._") || name == ".DS_Store",
+                !folders.contains(where: { entry.path.description.hasPrefix($0.path.description + "/") }) else { continue }
+            try fs.removeItem(at: SafeRelativePath(root.description + "/" + entry.path.description))
+            removed = true
+        }
+        return removed
+    }
+
     static func importMod(source: URL, layout: ModSupportLayout,
-        runner: any ProcessRunner, fileOps: any FileOps) async throws -> ModImportResult {
+        runner: any ProcessRunner, fileOps: any FileOps, into group: String? = nil) async throws -> ModImportResult {
         guard source.isFileURL, source.path.hasPrefix("/"), !source.lastPathComponent.isEmpty else {
             throw LauncherError.io("Mod import must be a local folder or ZIP archive")
         }
@@ -123,6 +181,7 @@ extension ModSupportStore {
         var name: String
         var fileCount: Int
         var skipped: [String] = []
+        var wrappers: [String] = []
         switch type {
         case .directory:
             name = sourcePath.components.last!
@@ -130,33 +189,46 @@ extension ModSupportStore {
             let scan = try ModSupportFileSystem.cloneOrCopyContents(from: sourceFS, sourceDirectory: sourcePath,
                 to: fs, destinationDirectory: staged, limit: .mod, executables: .skip).scan
             guard scan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }
-            fileCount = scan.files.count
-            skipped = scan.skipped
-            modPath = staged
-        case .regularFile:
-            guard sourcePath.components.last!.lowercased().hasSuffix(".zip") else {
-                throw LauncherError.io("Mod import supports folders and ZIP archives")
+            let removed = try removeMacMetadata(in: fs, at: staged)
+            // The mod keeps the name it was imported under; wrapper folders
+            // (often the character's name) are kept in `origin` for sorting.
+            let root = try modRoot(in: fs, at: staged)
+            wrappers = root.wrappers
+            if root.path != staged || removed {
+                let rescan = try ModSupportFileSystem.scanTree(fs, root: root.path, validateModContent: true,
+                    limit: .mod, executables: .skip)
+                guard rescan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }
+                fileCount = rescan.files.count
+                skipped = rescan.skipped
+            } else {
+                fileCount = scan.files.count
+                skipped = scan.skipped
             }
-            let archivePath = try SafeRelativePath(importRoot.description + "/source.zip")
+            modPath = root.path
+        case .regularFile:
+            let fileExtension = (sourcePath.components.last! as NSString).pathExtension.lowercased()
+            guard modArchiveExtensions.contains(fileExtension) else {
+                throw LauncherError.io("Mod import supports folders and ZIP, RAR or 7z archives")
+            }
+            let archivePath = try SafeRelativePath(importRoot.description + "/source." + fileExtension)
             try stageArchiveCopy(source: source, to: archivePath, fs: fs, expectedSize: nil,
                 limit: ModSupportConstants.maximumModBytes)
             let extracted = try SafeRelativePath(importRoot.description + "/extracted")
             let extractor = ArchiveExtractor(runner: runner,
                 maxExpandedBytes: ModSupportConstants.maximumModBytes,
                 maxEntries: ModSupportConstants.maximumModFiles)
-            try await extractor.extract(archivePath.resolved(against: layout.root), format: .zip,
-                into: extracted.resolved(against: layout.root))
-            let children = try fs.contentsOfDirectory(at: extracted)
-            let onlyDirectory = children.count == 1
-                ? try fs.itemType(at: children[0], allowingLeafSymlink: true) == .directory
-                : false
-            if onlyDirectory {
-                modPath = children[0]
-                name = modPath.components.last!
+            if fileExtension == "zip" {
+                try await extractor.extract(archivePath.resolved(against: layout.root), format: .zip,
+                    into: extracted.resolved(against: layout.root))
             } else {
-                modPath = extracted
-                name = source.deletingPathExtension().lastPathComponent
+                try await extractor.extractModArchive(archivePath.resolved(against: layout.root),
+                    into: extracted.resolved(against: layout.root))
             }
+            _ = try removeMacMetadata(in: fs, at: extracted)
+            let root = try modRoot(in: fs, at: extracted)
+            wrappers = root.wrappers
+            modPath = root.path
+            name = source.deletingPathExtension().lastPathComponent
             let scan = try ModSupportFileSystem.scanTree(fs, root: modPath, validateModContent: true,
                 limit: .mod, executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("Mod package contains no INI file") }
@@ -171,9 +243,17 @@ extension ModSupportStore {
         }
         name = validatedName
         let id = stableModID(for: name)
-        let destination = try SafeRelativePath(id)
+        var folder: String?
+        if let group {
+            guard let existing = state.folders?.first(where: { foldedName($0) == foldedName(group) }) else {
+                throw LauncherError.io("Mod folder is missing")
+            }
+            // Inside a mod folder the mod's folder is named like the mod.
+            folder = existing + "/" + (isDisabledByName(name) ? id : name)
+        }
+        let destination = try SafeRelativePath(folder ?? id)
         guard !state.mods.contains(where: { foldedName($0.name) == foldedName(name) }),
-            !state.mods.contains(where: { $0.id == id }),
+            !state.mods.contains(where: { $0.id == id }), !state.hasGroup(id),
             try library.itemType(at: destination) == nil else {
             throw LauncherError.io("A mod with this name is already imported")
         }
@@ -185,7 +265,12 @@ extension ModSupportStore {
             }
             try library.synchronizeTree(at: destination)
             // A folder named DISABLED… is one 3DMigoto would skip; it stays off.
-            state.mods.append(.init(id: id, name: name, enabled: !isDisabledByName(id), fileCount: fileCount))
+            var mod = ModSupportState.Mod(id: id, name: name, enabled: !isDisabledByName(id), fileCount: fileCount,
+                folder: folder)
+            // The archive or folder name and the folders it wrapped the mod in
+            // often name the character; the sorter reads them.
+            mod.origin = validateDisplayName(([source.lastPathComponent] + wrappers).joined(separator: " / "))
+            state.mods.append(mod)
             try saveState(state, layout: layout, fs: fs)
             return ModImportResult(name: name, skippedFiles: skipped)
         } catch {

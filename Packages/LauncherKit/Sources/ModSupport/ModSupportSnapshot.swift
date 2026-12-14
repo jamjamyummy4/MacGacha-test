@@ -69,12 +69,23 @@ public struct ManagedMod: Identifiable, Sendable, Equatable {
     /// The library folder starts with "DISABLED", so 3DMigoto would skip it.
     /// Such a mod stays off until the folder is renamed.
     public var disabledByName: Bool { isDisabledByName(folderPath) }
+    /// "Name", or "Folder/Name" inside one of the library's mod folders.
     public let folderPath: String
+    /// The library mod folder the mod is in (a character's, say), or nil
+    /// when it is unsorted, directly in the library.
+    public var group: String? { modGroup(folderPath) }
+    /// The mod's own folder name.
+    public var folderName: String { modFolderName(folderPath) }
     /// When the mod's folder was added to the library (Finder's Date Added,
     /// falling back to its creation date), or nil when it cannot be read.
     public let addedAt: Date?
+    /// The archive or folder it was imported from, with any wrapper folders
+    /// (" / " between them); nil for mods found in the library.
+    public let origin: String?
 
-    public init(id: String, name: String, enabled: Bool, fileCount: Int, folderPath: String? = nil, addedAt: Date? = nil) {
+    public init(id: String, name: String, enabled: Bool, fileCount: Int, folderPath: String? = nil, addedAt: Date? = nil,
+        origin: String? = nil) {
+        self.origin = origin
         self.id = id
         self.name = name
         self.enabled = enabled
@@ -94,14 +105,18 @@ public struct ModSupportSnapshot: Sendable, Equatable {
     public let modsDirectory: URL?
     /// Folders removed from MacGacha but kept on disk; refresh skips them.
     public let ignoredFolders: [String]
+    /// The library's mod folders (usually one per character), sorted; empty
+    /// ones included.
+    public let folders: [String]
     /// The per-game d3dx.ini settings MacGacha may change.
     public var d3dxSettings = ModD3DXSettings()
 
     public var isInstalled: Bool { installedVersion != nil }
 
     public init(installedVersion: String?, injectionEnabled: Bool, riskAcknowledged: Bool, mods: [ManagedMod],
-        modsDirectory: URL? = nil, ignoredFolders: [String] = []) {
+        modsDirectory: URL? = nil, ignoredFolders: [String] = [], folders: [String] = []) {
         self.ignoredFolders = ignoredFolders
+        self.folders = folders
         self.installedVersion = installedVersion
         self.injectionEnabled = injectionEnabled
         self.riskAcknowledged = riskAcknowledged

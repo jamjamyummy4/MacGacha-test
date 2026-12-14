@@ -111,11 +111,40 @@ struct MacGachaApp: App {
                 Button("Check for Updates…") { model.checkForUpdates() }
                     .disabled(!model.canCheckForUpdates)
             }
+            ModManagerCommands()
         }
+
+        // One Mod Manager window per game, opened from XXMI or the Window menu.
+        WindowGroup("Mod Manager", id: ModManagerCommands.windowID, for: String.self) { $gameID in
+            ModManagerView(gameID: gameID ?? AppModel.defaultModSupportGame)
+                .environment(model)
+                .frame(minWidth: 820, minHeight: 480)
+        }
+        .defaultSize(width: 1080, height: 660)
+        .restorationBehavior(.disabled)
 
         Settings {
             SettingsView()
                 .environment(model)
+        }
+    }
+}
+
+/// Window ▸ Mod Manager (⇧⌘M) opens the selected game's library, or Star
+/// Rail's when the selected game has no mod support.
+struct ModManagerCommands: Commands {
+    static let windowID = "mod-manager"
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(before: .windowList) {
+            Button("Mod Manager") {
+                let selected = UserDefaults.standard.string(forKey: AppModel.selectedGameKey) ?? ""
+                let gameID = AppModel.supportsModSupport(gameID: selected) ? selected : AppModel.defaultModSupportGame
+                openWindow(id: Self.windowID, value: gameID)
+            }
+            .keyboardShortcut("m", modifiers: [.command, .shift])
+            Divider()
         }
     }
 }

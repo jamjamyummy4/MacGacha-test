@@ -335,11 +335,13 @@ public actor ModSupportStore {
 
     /// Stages a folder or ZIP and publishes it under a stable, unique ID.
     @discardableResult
-    public func importMod(from source: URL) async throws -> ModImportResult {
+    /// With `folder`, the mod goes into that mod folder (a character's, say).
+    public func importMod(from source: URL, into folder: String? = nil) async throws -> ModImportResult {
         let layout = layout, runner = runner, fileOps = fileOps
         return try await gate.run {
             try await BlockingIO.run {
-                try await Self.importMod(source: source, layout: layout, runner: runner, fileOps: fileOps)
+                try await Self.importMod(source: source, layout: layout, runner: runner, fileOps: fileOps,
+                    into: folder)
             }
         }
     }

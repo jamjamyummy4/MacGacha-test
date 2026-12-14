@@ -27,29 +27,6 @@ struct ModSupportModelTests {
             destination: URL(fileURLWithPath: "/Volumes/Games/MacGacha-ZZZ-Mods/x"), libraries: []))
     }
 
-    @Test func sortOrdersUseNamesAddedDatesAndEnabledState() {
-        let day = { (n: Double) in Date(timeIntervalSince1970: n * 86_400) }
-        let mods = [
-            ManagedMod(id: "b", name: "beta", enabled: false, fileCount: 1, addedAt: day(3)),
-            ManagedMod(id: "a", name: "Alpha 10", enabled: true, fileCount: 1, addedAt: day(1)),
-            ManagedMod(id: "c", name: "alpha 2", enabled: false, fileCount: 1, addedAt: nil),
-            ManagedMod(id: "d", name: "Delta", enabled: true, fileCount: 1, addedAt: day(2)),
-        ]
-        // Finder-style names: case-insensitive and numeric-aware.
-        #expect(ModSortOrder.nameAscending.sorted(mods).map(\.id) == ["c", "a", "b", "d"])
-        #expect(ModSortOrder.nameDescending.sorted(mods).map(\.id) == ["d", "b", "a", "c"])
-        // Added dates from the folders; mods without a date go last.
-        #expect(ModSortOrder.recentlyAdded.sorted(mods).map(\.id) == ["b", "d", "a", "c"])
-        #expect(ModSortOrder.oldestAdded.sorted(mods).map(\.id) == ["a", "d", "b", "c"])
-        // Enabled mods first, each group by name.
-        #expect(ModSortOrder.enabledFirst.sorted(mods).map(\.id) == ["a", "d", "c", "b"])
-    }
-    // Binary resources are generated locally and are required for distribution.
-    private nonisolated static var bundledPackageAvailable: Bool {
-        Bundle.main.url(forResource: "hsr-srmi", withExtension: "zip", subdirectory: "XXMI") != nil
-            || Bundle.main.url(forResource: "hsr-srmi", withExtension: "zip") != nil
-    }
-
     @Test(.enabled(if: bundledPackageAvailable)) func installsBundledPackageOfflineAndLeavesInjectionOff() async throws {
         let package = try await BundledXXMIPackage.load()
         let root = try temporaryRoot()
@@ -125,9 +102,6 @@ struct ModSupportModelTests {
         model.importModSupport(from: second)
         await settle(model)
         #expect(model.modSupportSnapshot?.mods.count == 2)
-        #expect(model.filteredModSupportMods(matching: "").count == 2)
-        #expect(model.filteredModSupportMods(matching: "alpha").map(\.name) == ["Alpha Mod"])
-        #expect(model.filteredModSupportMods(matching: "missing").isEmpty)
 
         let alpha = try #require(model.modSupportSnapshot?.mods.first { $0.name == "Alpha Mod" })
         #expect(alpha.enabled)

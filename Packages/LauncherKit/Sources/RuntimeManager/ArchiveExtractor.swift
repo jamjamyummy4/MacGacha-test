@@ -104,6 +104,58 @@ public struct ArchiveExtractor: Sendable {
         }
     }
 
+    /// A RAR or 7-Zip mod archive. Only files and folders are accepted (no
+    /// links), and every entry is written by this process through the
+    /// contained target, never by an external tool. The same limits and name
+    /// checks as other archives apply.
+    public func extractModArchive(_ archive: URL, into dir: URL) async throws {
+        do {
+            try await BlockingIO.run {
+                guard !Task.isCancelled else { throw LauncherError.cancelled }
+                let archiveFS = try ContainedFileSystem(root: archive.deletingLastPathComponent())
+                let handle = try archiveFS.openForReading(at: SafeRelativePath(archive.lastPathComponent))
+                defer { try? handle.close() }
+                let fs = try ContainedFileSystem(root: dir.deletingLastPathComponent())
+                let target = try SafeRelativePath(dir.lastPathComponent)
+                let entries = try Self.scan(handle, format: .zip, limit: maxExpandedBytes, maxEntries: maxEntries,
+                    modArchive: true)
+                for entry in entries {
+                    switch entry.kind {
+                    case .file, .directory: continue
+                    case .symlink, .hardlink: throw LauncherError.unsafePath(entry.path)
+                    }
+                }
+                try ArchivePolicy.validate(entries)
+                if let type = try fs.itemType(at: target) {
+                    guard type == .directory, try fs.contentsOfDirectory(at: target).isEmpty else {
+                        throw LauncherError.io("Extraction target must be empty")
+                    }
+                }
+                try fs.createDirectory(at: target)
+                do {
+                    try handle.seek(toOffset: 0)
+                    _ = try Self.scan(handle, format: .zip, limit: maxExpandedBytes, maxEntries: maxEntries,
+                        fileOps: fs.fileOps, requireExactSizes: true, modArchive: true, output: { entry in
+                        let directory: Bool = if case .directory = entry.kind { true } else { false }
+                        let name = try ArchivePolicy.normalized(entry.path, directory: directory)
+                        if name.isEmpty { return nil }
+                        let path = try SafeRelativePath("\(target)/\(name)")
+                        if directory {
+                            try fs.createDirectory(at: path)
+                            return nil
+                        }
+                        return try fs.openForWriting(at: path, truncate: true)
+                    })
+                } catch {
+                    try? fs.removeItem(at: target)
+                    throw error
+                }
+            }
+        } catch is CancellationError {
+            throw LauncherError.cancelled
+        }
+    }
+
     private func run(_ executable: String, _ arguments: [String]) async throws {
         let result = try await runner.run(URL(fileURLWithPath: executable), arguments: arguments,
             environment: ["LC_ALL": "en_US.UTF-8", "COPYFILE_DISABLE": "1"], currentDirectory: nil)
@@ -116,11 +168,18 @@ public struct ArchiveExtractor: Sendable {
 
     static func scan(_ handle: FileHandle, format: ArchiveFormat, limit: Int64, maxEntries: Int, fileOps: any FileOps = SystemFileOps(),
         requireExactSizes: Bool = false, validateZIPName: ((String) throws -> Void)? = nil, progress: ((Int64) -> Void)? = nil,
-        output: ((ArchiveEntry) throws -> FileHandle?)? = nil) throws -> [ArchiveEntry] {
-        if format == .zip { try ZIPDirectory.validate(handle, maxEntries: maxEntries, validateName: validateZIPName) }
+        modArchive: Bool = false, output: ((ArchiveEntry) throws -> FileHandle?)? = nil) throws -> [ArchiveEntry] {
+        if format == .zip, !modArchive {
+            try ZIPDirectory.validate(handle, maxEntries: maxEntries, validateName: validateZIPName)
+        }
         guard let reader = archive_read_new() else { throw LauncherError.io("Cannot initialize archive reader") }
         defer { archive_read_free(reader) }
-        if format == .zip { archive_read_support_format_zip(reader) }
+        if modArchive {
+            // RAR (4 and 5) and 7-Zip, read by the system libarchive.
+            archive_read_support_format_rar(reader)
+            archive_read_support_format_rar5(reader)
+            archive_read_support_format_7zip(reader)
+        } else if format == .zip { archive_read_support_format_zip(reader) }
         else {
             archive_read_support_filter_gzip(reader)
             archive_read_support_filter_xz(reader)
@@ -171,7 +230,7 @@ public struct ArchiveExtractor: Sendable {
                 kind = .hardlink(hardlinkTarget)
             } else {
                 switch archive_entry_filetype(entry) {
-                case 0 where format == .zip: kind = path.utf8.last == 47 ? .directory : .file
+                case 0 where format == .zip && !modArchive: kind = path.utf8.last == 47 ? .directory : .file
                 case S_IFREG: kind = .file
                 case S_IFDIR: kind = .directory
                 case S_IFLNK:

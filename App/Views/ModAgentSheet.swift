@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// MacGacha — https://github.com/deruta74/MacGacha — see LICENSE and NOTICE (additional term under GPL section 7(b)).
+import ModSupport
+import SwiftUI
+
+/// Asks Claude to sort, name or fix mods. The agent only proposes changes;
+/// the user reviews them here, and what they keep is applied as one change
+/// that History can undo.
+struct ModAgentSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let gameID: String
+    let modIDs: [String]
+
+    @AppStorage(ModManagerPreferences.agentProviderKey) private var provider: ModAgentProvider = .claudeCode
+    @AppStorage(ModManagerPreferences.agentModelKey) private var apiModel: ModAgentModel = .opus
+    @AppStorage(ModManagerPreferences.claudePathKey) private var claudePath = ""
+    @State private var sort = true
+    @State private var rename = false
+    @State private var fix = false
+    @State private var instructions = ""
+    @State private var keyDraft = ""
+    @State private var hasKey = false
+    @State private var claudeFound = false
+    @State private var phase = Phase.setup
+    @State private var chosen: Set<Int> = []
+
+    enum Phase {
+        case setup
+        case running(Task<Void, Never>)
+        case failed(String)
+        case review(ModAgentPlan)
+    }
+
+    private var ready: Bool {
+        (sort || rename || fix) && !modIDs.isEmpty && (provider == .claudeCode ? claudeFound : hasKey)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("Mod Agent", systemImage: "sparkles").font(.headline)
+                Spacer()
+                Text("\(modIDs.count) mods", comment: "Agent sheet; the argument is how many mods it works on")
+                    .foregroundStyle(.secondary)
+            }
+            switch phase {
+            case .setup, .failed: setup
+            case .running: running
+            case .review(let plan): review(plan)
+            }
+        }
+        .padding(20)
+        .frame(width: 600)
+        .task {
+            hasKey = ClaudeAPIKeychain.hasKey
+            claudeFound = ClaudeCodeAgent.locate() != nil
+        }
+        .onChange(of: claudePath) { claudeFound = ClaudeCodeAgent.locate() != nil }
+        .onDisappear {
+            if case .running(let task) = phase { task.cancel() }
+        }
+    }
+
+    // MARK: - Setup
+
+    private var setup: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Form {
+                Section("Jobs") {
+                    Toggle("Sort into character folders", isOn: $sort)
+                    Toggle("Give clear names", isOn: $rename)
+                    Toggle("Fix problems that Check finds", isOn: $fix)
+                    TextField("Anything else? (optional)", text: $instructions, axis: .vertical)
+                        .lineLimit(2...4)
+                }
+                Section("Run With") {
+                    Picker("Provider", selection: $provider) {
+                        ForEach(ModAgentProvider.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    switch provider {
+                    case .claudeCode: claudeCodeSettings
+                    case .api: apiSettings
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .frame(minHeight: 340)
+
+            Text("The agent sees the mods' names, file names and INI text (with Fix on), plus your sorting rules — never textures, models or your account. It only suggests changes; you choose which to keep, and History can undo them.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if case .failed(let message) = phase {
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Ask Claude", action: start)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!ready)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var claudeCodeSettings: some View {
+        LabeledContent("Status") {
+            if claudeFound {
+                Label("Found", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            } else {
+                Label("Not found", systemImage: "xmark.circle").foregroundStyle(.secondary)
+            }
+        }
+        TextField("claude path (optional)", text: $claudePath, prompt: Text(ClaudeCodeAgent.usualPath))
+        Text("Uses Claude Code's own sign-in and plan. Its file, shell and web tools stay off: it only reads what MacGacha sends.")
+            .font(.caption).foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder
+    private var apiSettings: some View {
+        Picker("Model", selection: $apiModel) {
+            ForEach(ModAgentModel.allCases) { Text(verbatim: $0.title).tag($0) }
+        }
+        if hasKey {
+            LabeledContent("API Key") {
+                HStack {
+                    Label("Saved in Keychain", systemImage: "key.fill").foregroundStyle(.secondary)
+                    Button("Remove") {
+                        ClaudeAPIKeychain.delete()
+                        hasKey = false
+                    }
+                }
+            }
+        } else {
+            HStack {
+                SecureField("API Key", text: $keyDraft)
+                Button("Save") {
+                    hasKey = ClaudeAPIKeychain.save(keyDraft)
+                    keyDraft = ""
+                }
+                .disabled(keyDraft.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        Text("Billed to your Anthropic account. A run over a few dozen mods usually costs cents; Fix sends INI text and costs more. The key stays in your Keychain.")
+            .font(.caption).foregroundStyle(.secondary)
+    }
+
+    // MARK: - Running
+
+    private var running: some View {
+        VStack(spacing: 14) {
+            ProgressView()
+            Text("Claude is reading your mods. This can take a minute or two.")
+                .foregroundStyle(.secondary)
+            Button("Stop", role: .cancel) {
+                if case .running(let task) = phase { task.cancel() }
+                phase = .setup
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 200)
+    }
+
+    private func start() {
+        let request = ModAgentRequest(modIDs: modIDs, sort: sort, rename: rename, fix: fix,
+            instructions: instructions.trimmingCharacters(in: .whitespacesAndNewlines))
+        let provider = provider
+        let modelID = apiModel.rawValue
+        let task = Task {
+            do {
+                let plan = try await model.runModAgent(request, provider: provider, model: modelID, gameID: gameID)
+                guard !Task.isCancelled else { return }
+                chosen = Set(plan.proposals.map(\.id))
+                phase = .review(plan)
+            } catch {
+                guard !Task.isCancelled else { return }
+                phase = .failed(launcherError(error).userMessage)
+            }
+        }
+        phase = .running(task)
+    }
+
+    // MARK: - Review
+
+    private func review(_ plan: ModAgentPlan) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !plan.summary.isEmpty {
+                Text(plan.summary).fixedSize(horizontal: false, vertical: true)
+            }
+            if plan.proposals.isEmpty {
+                Text("Claude didn't suggest any changes.").foregroundStyle(.secondary)
+            } else {
+                List(plan.proposals) { proposal in
+                    Toggle(isOn: Binding(get: { chosen.contains(proposal.id) }, set: { on in
+                        if on { chosen.insert(proposal.id) } else { chosen.remove(proposal.id) }
+                    })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(describe(proposal.edit))
+                            if !proposal.reason.isEmpty {
+                                Text(proposal.reason).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                }
+                .frame(minHeight: 240)
+            }
+            let notes = plan.notes + plan.rejected.map {
+                String(localized: "Left out: \($0)", comment: "Agent review; the argument is a malformed suggestion")
+            }
+            if !notes.isEmpty {
+                DisclosureGroup("Notes (\(notes.count))") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(notes, id: \.self) { Text($0).font(.caption) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            HStack {
+                Button("Back") { phase = .setup }
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(String(localized: "Apply \(chosen.count) Changes", comment: "Agent review; the argument is a count")) {
+                    let edits = plan.proposals.filter { chosen.contains($0.id) }.map(\.edit)
+                    model.applyModLibraryEdits(edits, kind: .agent, strict: false, gameID: gameID)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(chosen.isEmpty || model.isModSupportBusy(for: gameID))
+            }
+        }
+    }
+
+    private func name(_ id: String) -> String {
+        model.modSupportSnapshot(for: gameID)?.mods.first { $0.id == id }?.name ?? id
+    }
+
+    private func describe(_ edit: ModLibraryEdit) -> String {
+        switch edit {
+        case .createFolder(let folder):
+            String(localized: "New folder “\(folder)”", comment: "Agent proposal; the argument is a folder")
+        case .move(let id, let folder?):
+            String(localized: "Move “\(name(id))” to \(folder)", comment: "Agent proposal; the arguments are a mod and a folder")
+        case .move(let id, nil):
+            String(localized: "Move “\(name(id))” to Unsorted", comment: "Agent proposal; the argument is a mod")
+        case .rename(let id, let newName):
+            String(localized: "Rename “\(name(id))” to “\(newName)”", comment: "Agent proposal; the arguments are names")
+        case .editINI(let id, let file, _):
+            String(localized: "Fix \(file) in “\(name(id))”", comment: "Agent proposal; the arguments are a file and a mod")
+        case .setEnabled(let id, true):
+            String(localized: "Turn on “\(name(id))”", comment: "Agent proposal; the argument is a mod")
+        case .setEnabled(let id, false):
+            String(localized: "Turn off “\(name(id))”", comment: "Agent proposal; the argument is a mod")
+        }
+    }
+}

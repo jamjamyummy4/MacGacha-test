@@ -8,6 +8,25 @@ import ModSupport
 /// What the panel is currently doing. A nil activity means controls are idle.
 enum ModSupportActivity: Equatable {
     case installing, repairing, updating, importing, removing, saving, moving, refreshing, applyingLive
+    /// Moving, renaming or sorting mods, or undoing such a change.
+    case organizing
+}
+
+extension ModSupportActivity {
+    var label: String {
+        switch self {
+        case .installing: String(localized: "Installing XXMI…")
+        case .repairing: String(localized: "Repairing XXMI…")
+        case .updating: String(localized: "Updating XXMI…")
+        case .importing: String(localized: "Importing mod…")
+        case .removing: String(localized: "Removing mod…")
+        case .saving: String(localized: "Saving changes…")
+        case .moving: String(localized: "Moving mods folder…")
+        case .refreshing: String(localized: "Refreshing Mods…")
+        case .applyingLive: String(localized: "Applying mods to the running game…")
+        case .organizing: String(localized: "Organizing mods…")
+        }
+    }
 }
 
 enum ModSupportViewState: Equatable {
@@ -158,21 +177,21 @@ enum ModSupportViewState: Equatable {
     }
 
     func importModSupport(from url: URL, gameID: String = AppModel.defaultModSupportGame) {
-        runModSupportWithNotice(.importing, gameID: gameID) { store in
+        runModSupportWithNotice(.importing, gameID: gameID, changesMods: true) { store in
             AppModel.skippedFilesNotice(try await store.importMod(from: url).skippedFiles)
         }
     }
 
     func setModSupportEnabled(_ id: String, enabled: Bool,
         gameID: String = AppModel.defaultModSupportGame) {
-        runModSupport(.saving, gameID: gameID) { store in
+        runModSupport(.saving, gameID: gameID, changesMods: true) { store in
             try await store.setModEnabled(id: id, enabled: enabled)
         }
     }
 
     /// Without `deletingFiles` the folder stays on disk and refresh ignores it.
     func removeModSupport(_ id: String, deletingFiles: Bool = true, gameID: String = AppModel.defaultModSupportGame) {
-        runModSupport(.removing, gameID: gameID) { store in
+        runModSupport(.removing, gameID: gameID, changesMods: true) { store in
             try await store.removeMod(id: id, deletingFiles: deletingFiles)
         }
     }
@@ -330,15 +349,6 @@ enum ModSupportViewState: Equatable {
         }
     }
 
-    func filteredModSupportMods(matching query: String,
-        gameID: String = AppModel.defaultModSupportGame,
-        sortedBy order: ModSortOrder = .nameAscending) -> [ManagedMod] {
-        let mods = modSupportSnapshots[gameID]?.mods ?? []
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matching = trimmed.isEmpty ? mods : mods.filter { $0.name.localizedCaseInsensitiveContains(trimmed) }
-        return order.sorted(matching)
-    }
-
     func revealModSupportFolder(gameID: String = AppModel.defaultModSupportGame) {
         Task { await revealModSupportLibrary(gameID: gameID) }
     }
@@ -418,16 +428,18 @@ enum ModSupportViewState: Equatable {
     }
 
     /// Serializes store mutations and always republishes the durable snapshot.
-    private func runModSupport(_ activity: ModSupportActivity, gameID: String,
+    /// With `changesMods`, a running game gets the change too when the user
+    /// turned on automatic applying (`ModManagerPreferences.autoApply`).
+    func runModSupport(_ activity: ModSupportActivity, gameID: String, changesMods: Bool = false,
         _ operation: @escaping @Sendable (ModSupportStore) async throws -> Void) {
-        runModSupportWithNotice(activity, gameID: gameID) { store in
+        runModSupportWithNotice(activity, gameID: gameID, changesMods: changesMods) { store in
             try await operation(store)
             return nil
         }
     }
 
     /// The operation may return a notice to show in the panel.
-    private func runModSupportWithNotice(_ activity: ModSupportActivity, gameID: String,
+    func runModSupportWithNotice(_ activity: ModSupportActivity, gameID: String, changesMods: Bool = false,
         _ operation: @escaping @Sendable (ModSupportStore) async throws -> String?) {
         guard modSupportTasks[gameID] == nil, canBeginGameOrRuntimeOperation() else { return }
         modSupportActivities[gameID] = activity
@@ -456,10 +468,11 @@ enum ModSupportViewState: Equatable {
             }
             self?.modSupportActivities[gameID] = nil
             self?.modSupportTasks[gameID] = nil
+            if changesMods { self?.scheduleAutomaticLiveApply(gameID: gameID) }
         }
     }
 
-    private func store(for gameID: String) -> ModSupportStore {
+    func store(for gameID: String) -> ModSupportStore {
         modSupportStores[gameID] ?? modSupportStore
     }
 }
@@ -467,51 +480,4 @@ enum ModSupportViewState: Equatable {
 /// Why a mod check could not run, already worded for the user.
 struct ModSupportCheckFailure: Error, Equatable {
     let message: String
-}
-
-/// Display order for the XXMI mod list. "Added" orders use when each mod folder
-/// was added to the library (Finder's Date Added); mods without a date sort last.
-enum ModSortOrder: String, CaseIterable, Identifiable, Sendable {
-    case nameAscending, nameDescending, recentlyAdded, oldestAdded, enabledFirst
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .nameAscending: String(localized: "Name (A–Z)")
-        case .nameDescending: String(localized: "Name (Z–A)")
-        case .recentlyAdded: String(localized: "Recently Added")
-        case .oldestAdded: String(localized: "Oldest Added")
-        case .enabledFirst: String(localized: "Enabled First")
-        }
-    }
-
-    func sorted(_ mods: [ManagedMod]) -> [ManagedMod] {
-        switch self {
-        case .nameAscending: return mods.sorted { Self.nameOrder($0, $1) }
-        case .nameDescending: return mods.sorted { Self.nameOrder($1, $0) }
-        case .recentlyAdded: return mods.sorted { Self.addedOrder($0, $1, newestFirst: true) }
-        case .oldestAdded: return mods.sorted { Self.addedOrder($0, $1, newestFirst: false) }
-        case .enabledFirst:
-            let named = mods.sorted { Self.nameOrder($0, $1) }
-            return named.filter(\.enabled) + named.filter { !$0.enabled }
-        }
-    }
-
-    private static func addedOrder(_ lhs: ManagedMod, _ rhs: ManagedMod, newestFirst: Bool) -> Bool {
-        switch (lhs.addedAt, rhs.addedAt) {
-        case let (l?, r?) where l != r: return newestFirst ? l > r : l < r
-        case (.some, nil): return true
-        case (nil, .some): return false
-        default: return nameOrder(lhs, rhs)
-        }
-    }
-
-    private static func nameOrder(_ lhs: ManagedMod, _ rhs: ManagedMod) -> Bool {
-        switch lhs.name.localizedStandardCompare(rhs.name) {
-        case .orderedAscending: true
-        case .orderedDescending: false
-        case .orderedSame: lhs.id < rhs.id
-        }
-    }
 }

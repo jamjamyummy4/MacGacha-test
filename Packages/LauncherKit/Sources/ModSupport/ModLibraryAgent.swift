@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// MacGacha — https://github.com/deruta74/MacGacha — see LICENSE and NOTICE (additional term under GPL section 7(b)).
+import Foundation
+import LauncherCore
+
+/// What the mod agent is asked to do. The agent never touches files: it
+/// reads a briefing MacGacha writes (names, INI section names, problems and,
+/// for fixes, INI text) and answers with a plan of `ModLibraryEdit`s that
+/// MacGacha checks, shows and applies as one undoable change.
+public struct ModAgentRequest: Sendable, Equatable {
+    public var modIDs: [String]
+    /// Move mods into character folders.
+    public var sort: Bool
+    /// Give mods clear names.
+    public var rename: Bool
+    /// Fix problems Mod Check found, by editing INI files or turning off duplicates.
+    public var fix: Bool
+    /// Extra words from the user for this run.
+    public var instructions: String
+
+    public init(modIDs: [String], sort: Bool = true, rename: Bool = false, fix: Bool = false,
+        instructions: String = "") {
+        self.modIDs = modIDs
+        self.sort = sort
+        self.rename = rename
+        self.fix = fix
+        self.instructions = instructions
+    }
+}
+
+/// The text sent to the agent: fixed instructions, and the library facts.
+public struct ModAgentBriefing: Sendable, Equatable {
+    public let instructions: String
+    public let library: String
+    /// Mods described, for the UI ("12 mods").
+    public let modCount: Int
+
+    /// Both parts as one prompt, for an agent without a system prompt.
+    public var combined: String { instructions + "\n\n" + library }
+}
+
+/// A proposed edit with the agent's reason, for review before applying.
+public struct ModAgentProposal: Sendable, Equatable, Identifiable {
+    public let id: Int
+    public let edit: ModLibraryEdit
+    public let reason: String
+}
+
+public struct ModAgentPlan: Sendable, Equatable {
+    public let summary: String
+    public let proposals: [ModAgentProposal]
+    /// Things the agent couldn't or wouldn't do, for the user.
+    public let notes: [String]
+    /// Plan entries that were malformed and left out.
+    public let rejected: [String]
+
+    /// The JSON schema the answer must follow (structured outputs).
+    public static let schemaJSON = #"""
+    {"type": "object", "additionalProperties": false, "required": ["summary", "edits", "notes"],
+     "properties": {
+      "summary": {"type": "string"},
+      "notes": {"type": "array", "items": {"type": "string"}},
+      "edits": {"type": "array", "items": {
+        "type": "object", "additionalProperties": false, "required": ["op", "reason"],
+        "properties": {
+          "op": {"type": "string", "enum": ["createFolder", "move", "rename", "editINI", "setEnabled"]},
+          "mod": {"type": "string"}, "folder": {"type": "string"}, "name": {"type": "string"},
+          "file": {"type": "string"}, "contents": {"type": "string"}, "enabled": {"type": "boolean"},
+          "reason": {"type": "string"}}}}}}
+    """#
+
+    /// Reads the agent's answer: a JSON object, alone or inside other text
+    /// (a code fence, a sentence before it). Malformed edits are left out
+    /// and listed in `rejected`; edits for mods that aren't in `modIDs` too.
+    public static func parse(_ text: String, allowedModIDs: Set<String>) throws -> ModAgentPlan {
+        guard let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"), start < end,
+            let object = try? JSONSerialization.jsonObject(with: Data(text[start...end].utf8)) as? [String: Any]
+        else { throw LauncherError.io("The agent's answer wasn't a plan MacGacha can read") }
+        let summary = object["summary"] as? String ?? ""
+        let notes = (object["notes"] as? [Any] ?? []).compactMap { $0 as? String }
+        var proposals: [ModAgentProposal] = []
+        var rejected: [String] = []
+        for (index, raw) in (object["edits"] as? [Any] ?? []).enumerated() {
+            guard let item = raw as? [String: Any], let op = item["op"] as? String else {
+                rejected.append("#\(index + 1): not an edit")
+                continue
+            }
+            let reason = item["reason"] as? String ?? ""
+            let mod = item["mod"] as? String
+            if let mod, !allowedModIDs.contains(mod) {
+                rejected.append("#\(index + 1): \(mod) wasn't one of the mods asked about")
+                continue
+            }
+            var edit: ModLibraryEdit?
+            switch op {
+            case "createFolder":
+                if let name = item["folder"] as? String ?? item["name"] as? String { edit = .createFolder(name) }
+            case "move":
+                if let mod {
+                    let folder = (item["folder"] as? String).flatMap { $0.isEmpty || foldedName($0) == "unsorted" ? nil : $0 }
+                    edit = .move(modID: mod, toFolder: folder)
+                }
+            case "rename":
+                if let mod, let name = item["name"] as? String { edit = .rename(modID: mod, name: name) }
+            case "editINI":
+                if let mod, let file = item["file"] as? String, let contents = item["contents"] as? String {
+                    edit = .editINI(modID: mod, file: file, contents: contents)
+                }
+            case "setEnabled":
+                if let mod, let enabled = item["enabled"] as? Bool { edit = .setEnabled(modID: mod, enabled: enabled) }
+            default:
+                break
+            }
+            guard let edit else {
+                rejected.append("#\(index + 1): \(op) is missing a field")
+                continue
+            }
+            proposals.append(ModAgentProposal(id: proposals.count, edit: edit, reason: reason))
+        }
+        return ModAgentPlan(summary: summary, proposals: proposals, notes: notes, rejected: rejected)
+    }
+}
+
+extension ModSupportStore {
+    /// Writes the briefing for an agent run. `check` adds Mod Check's
+    /// findings, and with `request.fix` the text of the INI files of mods
+    /// that have problems.
+    public func agentBriefing(_ request: ModAgentRequest, check: ModCheckReport? = nil) async throws
+        -> ModAgentBriefing {
+        let layout = layout, fileOps = fileOps
+        return try await gate.run {
+            try await BlockingIO.run {
+                let fs = try ContainedFileSystem(root: layout.root, fileOps: fileOps)
+                let state = try Self.loadState(layout: layout, fs: fs)
+                let library = try Self.libraryFileSystem(state: state, layout: layout, fileOps: fileOps)
+                return Self.agentBriefing(request, state: state, library: library, profile: layout.profile,
+                    check: check)
+            }
+        }
+    }
+
+    static let maximumAgentINIBytesPerMod = 60_000
+    static let maximumAgentBriefingBytes = 600_000
+
+    static func agentBriefing(_ request: ModAgentRequest, state: ModSupportState, library: ContainedFileSystem,
+        profile: ModSupportProfile, check: ModCheckReport?) -> ModAgentBriefing {
+        let wanted = Set(request.modIDs)
+        let mods = state.mods.filter { wanted.contains($0.id) }
+        let characters = ModCharacterCatalog.characters(forCoreName: profile.coreName).map(\.name)
+        let problems = Dictionary(uniqueKeysWithValues: (check?.mods ?? []).map { ($0.id, $0) })
+        var conflicts: [String: [String]] = [:]
+        for conflict in check?.conflicts ?? [] {
+            for name in conflict.mods {
+                conflicts[name, default: []].append(contentsOf: conflict.mods.filter { $0 != name })
+            }
+        }
+
+        var jobs: [String] = []
+        if request.sort {
+            jobs.append("Sort: move each mod for one playable character into that character's folder (op \"move\"). Use an existing folder when one is that character, however it is spelled; otherwise use the character's English name from the list below (the folder is created for you). Mods that aren't one character's (UI, effects, weapons, NPCs, libraries) go in \"Shared\". If you aren't sure, leave the mod where it is and say why in notes.")
+        }
+        if request.rename {
+            jobs.append("Name: give mods clear names (op \"rename\"): \"<Character> <Outfit or change>\", keeping the author's name in brackets if the original name had it, for example \"Raiden Kimono (by Author)\". Keep names short and unique; don't rename a mod whose name is already clear.")
+        }
+        if request.fix {
+            jobs.append("Fix: for each problem listed, change the mod's INI text (op \"editINI\" with the whole new file text) only when the fix is certain: for example a file name the INI points to that exists under a slightly different name in the file list. To turn off a duplicate part, comment its lines out with \";\". When two mods change the same parts and both are on, you may turn one off (op \"setEnabled\" false) and say why. If a fix isn't certain, describe it in notes instead.")
+        }
+        if jobs.isEmpty { jobs.append("Describe these mods in notes; propose no edits.") }
+
+        let rules = ModLibraryNotes.userRules(library)
+        var instructions = """
+        You organize a 3DMigoto mod library for \(profile.gameID) (\(profile.coreName)) in MacGacha, a Mac game launcher. You don't run tools or touch files: you answer with one JSON object, and MacGacha checks every edit, shows it to the user, backs up what it changes and applies it as one change the user can undo.
+
+        Your jobs:
+        \(jobs.map { "- " + $0 }.joined(separator: "\n"))
+
+        How the library works:
+        - A top-level folder is either one mod or a mod folder (usually one per character) holding mods. Only two levels: "Mod folder/Mod".
+        - Mods are named by their "id" in your edits. Moving or renaming never affects the game: each enabled mod is copied in by id, and its saved settings follow it.
+        - Mods arrive as folders or ZIP/RAR/7z archives. Some archives hold the mod's files directly; others wrap them in one or more folders, often named after the character. MacGacha imports from the level with the mod's own INI, and "origin" keeps the archive and wrapper names: treat a character name there as strong evidence.
+        - INI section names such as [TextureOverrideRaidenShogunBody] and "namespace" lines usually name the character.
+        - Never propose changes to textures, models or buffers (.dds, .buf, .ib), never add programs, and never edit a file that isn't one of the mod's INI files.
+
+        Answer with only this JSON object, no other text:
+        {"summary": "one or two sentences for the user", "edits": [{"op": "createFolder"|"move"|"rename"|"editINI"|"setEnabled", "mod": "<id>", "folder": "<mod folder, or Unsorted for the top level>", "name": "<new name>", "file": "<INI path inside the mod>", "contents": "<whole new INI text>", "enabled": true|false, "reason": "short reason the user sees"}], "notes": ["anything the user should know"]}
+        Only include the fields an op needs. Propose nothing you aren't confident about.
+        """
+        if !rules.isEmpty {
+            instructions += "\n\nThe user's own sorting rules come first:\n" + rules
+        }
+        if !request.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            instructions += "\n\nThe user asked for this run: " + request.instructions
+        }
+
+        var lines: [String] = []
+        lines.append("Game characters: " + characters.joined(separator: ", "))
+        lines.append("Existing mod folders: " + ((state.folders ?? []).isEmpty ? "none"
+            : (state.folders ?? []).joined(separator: ", ")))
+        lines.append("Mods:")
+        var budget = maximumAgentBriefingBytes
+        for mod in mods {
+            var entry: [String: Any] = [
+                "id": mod.id, "name": mod.name, "folder": mod.group ?? "Unsorted", "enabled": mod.enabled,
+                "files": mod.fileCount,
+            ]
+            if let origin = mod.origin { entry["origin"] = origin }
+            let evidence = evidence(for: mod, library: library)
+            entry["iniFiles"] = evidence.iniFiles
+            var seen = Set<String>()
+            entry["sections"] = Array(evidence.sections.filter { seen.insert($0.lowercased()).inserted }.prefix(40))
+            if !evidence.namespaces.isEmpty { entry["namespaces"] = Array(evidence.namespaces.prefix(5)) }
+            var found: [String] = []
+            if let report = problems[mod.id] {
+                found += report.missingFiles.map { "missing file: " + $0 }
+                found += report.hiddenMissingIndexBuffers.map { "missing index buffer: " + $0 }
+                found += report.emptyBuffers.map { "empty buffer: " + $0 }
+            }
+            if let others = conflicts[mod.name], !others.isEmpty {
+                found.append("changes the same parts as: " + Set(others).sorted().joined(separator: ", "))
+            }
+            if !found.isEmpty { entry["problems"] = Array(found.prefix(30)) }
+            if request.fix, !found.isEmpty {
+                entry["fileList"] = modFileList(mod, library: library)
+                entry["iniText"] = iniTexts(mod, library: library)
+            }
+            guard let data = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]) else { continue }
+            guard data.count <= budget else {
+                lines.append("(more mods left out: the briefing is full)")
+                break
+            }
+            budget -= data.count
+            lines.append(String(decoding: data, as: UTF8.self))
+        }
+        return ModAgentBriefing(instructions: instructions, library: lines.joined(separator: "\n"), modCount: mods.count)
+    }
+
+    private static func modFileList(_ mod: ModSupportState.Mod, library: ContainedFileSystem) -> [String] {
+        guard let root = try? SafeRelativePath(mod.folderPath),
+            let scan = try? ModSupportFileSystem.scanTree(library, root: root, validateModContent: false, limit: .mod)
+        else { return [] }
+        return Array(scan.files.keys.sorted().prefix(300))
+    }
+
+    private static func iniTexts(_ mod: ModSupportState.Mod, library: ContainedFileSystem) -> [String: String] {
+        guard let root = try? SafeRelativePath(mod.folderPath),
+            let scan = try? ModSupportFileSystem.scanTree(library, root: root, validateModContent: false, limit: .mod)
+        else { return [:] }
+        var texts: [String: String] = [:]
+        var budget = maximumAgentINIBytesPerMod
+        for relative in scan.files.keys.sorted() where relative.lowercased().hasSuffix(".ini") {
+            guard let size = scan.files[relative], size <= Int64(budget),
+                let path = try? SafeRelativePath(mod.folderPath + "/" + relative),
+                let data = try? library.readFile(at: path, maxBytes: budget) else { continue }
+            budget -= data.count
+            texts[relative] = String(decoding: data, as: UTF8.self)
+        }
+        return texts
+    }
+}

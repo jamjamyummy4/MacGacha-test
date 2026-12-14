@@ -4,6 +4,9 @@ import Foundation
 import LauncherCore
 
 enum ModSupportConstants {
+    /// An empty file that makes a top-level library folder a folder of mods
+    /// (a character's, say) instead of one mod.
+    static let modFolderMarker = ".macgacha-folder"
     static let runtimeBundleID = "d3dmetal-wine11.20-gptk4.0b3"
     /// MacGacha's own Wine builds with DXMT, on which mods load experimentally:
     /// 3DMigoto is set up as on D3DMetal, with DXMT's d3d11.dll as its
@@ -136,12 +139,22 @@ struct ModSupportState: Codable, Sendable, Equatable {
         var name: String
         var enabled: Bool
         var fileCount: Int
-        /// The folder inside the library. Imported mods use their stable ID;
-        /// folders added in Finder keep their own name so a rescan does not
-        /// rename or copy user data.
+        /// The folder inside the library: "Name", or "Folder/Name" for a mod
+        /// inside one of the library's mod folders (`folders`). Imported mods
+        /// use their stable ID; folders added in Finder keep their own name so
+        /// a rescan does not rename or copy user data.
         var folder: String?
 
+        /// What it was imported from: the archive or folder name and any
+        /// folders that wrapped the mod (" / " between them). A hint for
+        /// sorting only; nil for mods found in the library.
+        var origin: String?
+
         var folderPath: String { folder ?? id }
+        /// The mod's own folder name, without the mod folder it sits in.
+        var folderName: String { modFolderName(folderPath) }
+        /// The library mod folder the mod sits in, or nil at the top level.
+        var group: String? { modGroup(folderPath) }
     }
 
     var schemaVersion = 1
@@ -155,9 +168,25 @@ struct ModSupportState: Codable, Sendable, Equatable {
     /// Library folders the user removed from MacGacha but kept on disk. Refresh
     /// never adopts them again. nil decodes older state and is never written.
     var ignoredFolders: [String]?
+    /// Top-level library folders that hold mods (one per character, say)
+    /// rather than being one: each has a `ModSupportConstants.modFolderMarker`
+    /// file. Mods directly in the library are "unsorted". nil when there are none.
+    var folders: [String]?
 
     func isIgnored(_ folder: String) -> Bool {
         ignoredFolders?.contains { foldedName($0) == foldedName(folder) } ?? false
+    }
+
+    /// "Name" or "Folder/Name", each part a valid display name.
+    static func isValidModPath(_ folder: String) -> Bool {
+        guard let path = try? SafeRelativePath(folder), (1...2).contains(path.components.count),
+            path.description == folder else { return false }
+        return path.components.allSatisfy { validateDisplayName($0) == $0 }
+    }
+
+    /// The mod folder group a library path names, if any.
+    func hasGroup(_ name: String) -> Bool {
+        folders?.contains { foldedName($0) == foldedName(name) } ?? false
     }
 
     func validate() throws {
@@ -172,10 +201,18 @@ struct ModSupportState: Codable, Sendable, Equatable {
         guard mods.count <= 10_000, (ignoredFolders?.count ?? 0) <= 10_000 else {
             throw LauncherError.journalCorrupt("mod support state is too large")
         }
+        var groups: Set<String> = []
+        for folder in folders ?? [] {
+            guard let path = try? SafeRelativePath(folder), path.components.count == 1, path.description == folder,
+                validateDisplayName(folder) == folder, !folder.hasPrefix("."),
+                groups.insert(foldedName(folder)).inserted else {
+                throw LauncherError.journalCorrupt("mod support state has an invalid mod folder group")
+            }
+        }
+        guard groups.count <= 1_000 else { throw LauncherError.journalCorrupt("mod support state is too large") }
         var ignored: Set<String> = []
         for folder in ignoredFolders ?? [] {
-            guard let path = try? SafeRelativePath(folder), path.components.count == 1, path.description == folder,
-                validateDisplayName(folder) == folder, ignored.insert(foldedName(folder)).inserted else {
+            guard Self.isValidModPath(folder), ignored.insert(foldedName(folder)).inserted else {
                 throw LauncherError.journalCorrupt("mod support state has an invalid ignored folder")
             }
         }
@@ -185,8 +222,8 @@ struct ModSupportState: Codable, Sendable, Equatable {
         for mod in mods {
             _ = try SafeIdentifier(mod.id)
             let folder = mod.folderPath
-            guard let folderPath = try? SafeRelativePath(folder), folderPath.components.count == 1,
-                folderPath.description == folder, validateDisplayName(folder) == folder else {
+            guard Self.isValidModPath(folder), mod.group.map({ groups.contains(foldedName($0)) }) ?? true,
+                !groups.contains(foldedName(folder)) else {
                 throw LauncherError.journalCorrupt("mod support state has an invalid mod folder")
             }
             guard mod.fileCount > 0, mod.fileCount <= ModSupportConstants.maximumModFiles,
@@ -203,13 +240,14 @@ struct ModSupportState: Codable, Sendable, Equatable {
         ModSupportSnapshot(installedVersion: installedVersion, injectionEnabled: injectionEnabled,
             riskAcknowledged: riskAcknowledged,
             mods: mods.map { ManagedMod(id: $0.id, name: $0.name, enabled: $0.enabled, fileCount: $0.fileCount,
-                folderPath: $0.folderPath, addedAt: addedDates[$0.id]) }
+                folderPath: $0.folderPath, addedAt: addedDates[$0.id], origin: $0.origin) }
                 .sorted {
                     let left = $0.name.lowercased(), right = $1.name.lowercased()
                     return left == right ? $0.id < $1.id : left < right
                 },
             modsDirectory: modsDirectory, ignoredFolders: (ignoredFolders ?? []).sorted {
-                $0.localizedStandardCompare($1) == .orderedAscending })
+                $0.localizedStandardCompare($1) == .orderedAscending },
+            folders: (folders ?? []).sorted { $0.localizedStandardCompare($1) == .orderedAscending })
     }
 }
 
@@ -224,8 +262,20 @@ func validateDisplayName(_ raw: String) -> String? {
 
 /// 3DMigoto skips files and folders whose names start with "DISABLED"
 /// (`exclude_recursive = DISABLED*`, case-insensitive).
+/// For a library path ("Folder/Name"), its last part decides.
 func isDisabledByName(_ name: String) -> Bool {
-    name.lowercased().hasPrefix("disabled")
+    modFolderName(name).lowercased().hasPrefix("disabled")
+}
+
+/// The last part of a library path: the mod's own folder name.
+func modFolderName(_ path: String) -> String {
+    path.split(separator: "/").last.map(String.init) ?? path
+}
+
+/// The first part of a two-part library path: the mod folder group.
+func modGroup(_ path: String) -> String? {
+    let parts = path.split(separator: "/")
+    return parts.count == 2 ? String(parts[0]) : nil
 }
 
 /// A folder name without a leading "DISABLED" and the separators after it,

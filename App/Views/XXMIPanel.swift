@@ -11,9 +11,7 @@ import UniformTypeIdentifiers
 struct XXMIPanel: View {
     @Environment(AppModel.self) private var model
     let gameID: String
-    @State private var searchText = ""
-    @AppStorage("xxmiModSortOrder") private var sortOrder: ModSortOrder = .nameAscending
-    @State private var pendingRemoval: ManagedMod?
+    @Environment(\.openWindow) private var openWindow
     @State private var confirmingRisk = false
     @State private var isDropTargeted = false
     @State private var settingsBackups: [ModUserSettingsBackup] = []
@@ -63,11 +61,6 @@ struct XXMIPanel: View {
         }
         .onChange(of: DebugCapture.shared.openRestoreMenu) { _, open in choosingBackup = open }
         #endif
-        .sheet(item: $pendingRemoval) { mod in
-            RemoveModSheet(mod: mod) { deletingFiles in
-                model.removeModSupport(mod.id, deletingFiles: deletingFiles, gameID: gameID)
-            }
-        }
     }
 
     private var supportedContent: some View {
@@ -132,11 +125,11 @@ struct XXMIPanel: View {
             if let activity = model.modSupportActivity(for: gameID) {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(activityLabel(activity))
+                    Text(activity.label)
                     Spacer()
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(activityLabel(activity))
+                .accessibilityLabel(activity.label)
             }
             if let error = model.modSupportError(for: gameID) {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -274,60 +267,46 @@ struct XXMIPanel: View {
 
     // MARK: - Mods
 
+    /// A summary; the library itself lives in the Mod Manager window.
     private var modsSection: some View {
         Section {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                TextField("Search Mods", text: $searchText)
-                    .textFieldStyle(.plain)
-                    .accessibilityLabel("Search Mods")
-                Picker("Sort Mods", selection: $sortOrder) {
-                    ForEach(ModSortOrder.allCases) { Text($0.title).tag($0) }
+            HStack(spacing: 12) {
+                Image(systemName: "square.stack.3d.up.fill")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(modCounts.total) mods, \(modCounts.enabled) on",
+                        comment: "XXMI mods summary; the arguments are counts")
+                    Text("\(modCounts.folders) folders, \(modCounts.unsorted) unsorted",
+                        comment: "XXMI mods summary; the arguments are counts")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .fixedSize()
-                .accessibilityLabel("Sort Mods")
+                Spacer(minLength: 12)
+                Button("Open Mod Manager") {
+                    openWindow(id: ModManagerCommands.windowID, value: gameID)
+                }
+                .help("Window ▸ Mod Manager (⇧⌘M)")
             }
             dropZone
-            if mods.isEmpty {
-                Text(searchText.isEmpty
-                    ? String(localized: "No mods are imported yet. Add a folder or ZIP archive to get started.")
-                    : String(localized: "No mods match your search."))
-                    .foregroundStyle(.secondary)
-                    .font(.callout)
-            } else {
-                ForEach(mods) { mod in
-                    ModRow(mod: mod, busy: model.isModSupportBusy(for: gameID),
-                        onToggle: { model.setModSupportEnabled(mod.id, enabled: $0, gameID: gameID) },
-                        onReveal: { model.revealModSupportMod(mod.id, gameID: gameID) },
-                        onRemove: { pendingRemoval = mod })
-                }
-            }
         } header: {
             HStack {
                 Text("Mods")
                 Spacer()
-                Button("Show Mods Folder") { model.revealModSupportFolder(gameID: gameID) }
-                    .buttonStyle(.link)
-                    .accessibilityLabel("Show Mods Folder in Finder")
-                Button("Refresh") { model.rescanModSupportLibrary(gameID: gameID) }
-                    .disabled(model.isModSupportBusy(for: gameID))
-                if let ignored = model.modSupportSnapshot(for: gameID)?.ignoredFolders, !ignored.isEmpty {
-                    Button("Restore Ignored (\(ignored.count))") { model.restoreIgnoredModSupport(gameID: gameID) }
-                        .disabled(model.isModSupportBusy(for: gameID))
-                        .help(ignored.joined(separator: "\n"))
-                }
                 Button("Import…") { chooseMod() }
                     .disabled(model.isModSupportBusy(for: gameID))
             }
         } footer: {
-            Text("Enabled mods are copied into each new launch, so editing or removing them never changes a running game. Only mod folders and ZIP archives are accepted.")
+            Text("Sort, rename and turn mods on or off in the Mod Manager. Enabled mods are copied into each new launch, so changes never touch a running game until you apply them.")
         }
     }
 
-    private var mods: [ManagedMod] {
-        model.filteredModSupportMods(matching: searchText, gameID: gameID, sortedBy: sortOrder)
+    private var modCounts: (total: Int, enabled: Int, folders: Int, unsorted: Int) {
+        let snapshot = model.modSupportSnapshot(for: gameID)
+        let mods = snapshot?.mods ?? []
+        return (mods.count, mods.filter(\.enabled).count, snapshot?.folders.count ?? 0,
+            mods.filter { $0.group == nil }.count)
     }
 
     private var dropZone: some View {
@@ -339,20 +318,19 @@ struct XXMIPanel: View {
                         style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
             }
             .overlay {
-                Label(isDropTargeted ? String(localized: "Drop to import") : String(localized: "Drop a mod folder or ZIP here"),
+                Label(isDropTargeted ? String(localized: "Drop to import") : String(localized: "Drop mod folders or ZIP, RAR or 7z archives here"),
                     systemImage: isDropTargeted ? "arrow.down.circle.fill" : "square.and.arrow.down")
                     .foregroundStyle(.secondary)
             }
             .frame(height: 56)
             .dropDestination(for: URL.self) { urls, _ in
-                guard !model.isModSupportBusy(for: gameID), urls.count == 1,
-                    let url = urls.first else { return false }
-                model.importModSupport(from: url, gameID: gameID)
+                guard !model.isModSupportBusy(for: gameID), !urls.isEmpty else { return false }
+                model.importModSupport(urls: urls, into: nil, gameID: gameID)
                 return true
             } isTargeted: { isDropTargeted = $0 }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Import mods")
-            .accessibilityHint("Drop a folder or ZIP archive to import a mod")
+            .accessibilityHint("Drop folders or archives to import mods")
             .accessibilityValue(isDropTargeted ? String(localized: "Ready to import") : "")
     }
 
@@ -547,30 +525,17 @@ struct XXMIPanel: View {
         )
     }
 
-    private func activityLabel(_ activity: ModSupportActivity) -> String {
-        switch activity {
-        case .installing: String(localized: "Installing XXMI…")
-        case .repairing: String(localized: "Repairing XXMI…")
-        case .updating: String(localized: "Updating XXMI…")
-        case .importing: String(localized: "Importing mod…")
-        case .removing: String(localized: "Removing mod…")
-        case .saving: String(localized: "Saving changes…")
-        case .moving: String(localized: "Moving mods folder…")
-        case .refreshing: String(localized: "Refreshing Mods…")
-        case .applyingLive: String(localized: "Applying mods to the running game…")
-        }
-    }
 
     private func chooseMod() {
         let panel = NSOpenPanel()
-        panel.title = String(localized: "Import Mod")
+        panel.title = String(localized: "Import Mods")
         panel.prompt = String(localized: "Import")
-        panel.message = String(localized: "Choose a mod folder or ZIP archive.")
+        panel.message = String(localized: "Choose mod folders or ZIP, RAR or 7z archives.")
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [.folder] + [UTType(filenameExtension: "zip")].compactMap { $0 }
-        if panel.runModal() == .OK, let url = panel.url { model.importModSupport(from: url, gameID: gameID) }
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.folder] + ["zip", "rar", "7z"].compactMap { UTType(filenameExtension: $0) }
+        if panel.runModal() == .OK { model.importModSupport(urls: panel.urls, into: nil, gameID: gameID) }
     }
 
     private func chooseModsFolderDestination() {
@@ -618,54 +583,9 @@ struct XXMIPanel: View {
     }
 }
 
-private struct ModRow: View {
-    let mod: ManagedMod
-    let busy: Bool
-    let onToggle: @MainActor @Sendable (Bool) -> Void
-    let onReveal: @MainActor @Sendable () -> Void
-    let onRemove: @MainActor @Sendable () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(mod.name).font(.body)
-                Text("\(mod.fileCount) files", comment: "Number of files in an imported mod; the argument is a count")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                if mod.disabledByName {
-                    Text("Off because its folder name starts with DISABLED. Rename the folder in Finder, then Refresh, to use it.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 12)
-            Toggle("Enabled", isOn: Binding(get: { mod.enabled && !mod.disabledByName }, set: onToggle))
-                .labelsHidden()
-                .disabled(busy || mod.disabledByName)
-                .accessibilityLabel(Text("Enable \(mod.name)", comment: "Mod toggle; the argument is the mod's name"))
-            Button(action: onReveal) {
-                Image(systemName: "folder")
-            }
-            .buttonStyle(.borderless)
-            .help("Show in Finder")
-            .accessibilityLabel(Text("Show \(mod.name) in Finder", comment: "Reveal a mod folder; the argument is the mod's name"))
-            Button(role: .destructive, action: onRemove) {
-                Image(systemName: "trash")
-            }
-            .buttonStyle(.borderless)
-            .disabled(busy)
-            .help("Remove Mod")
-            .accessibilityLabel(Text("Remove \(mod.name)", comment: "Remove a mod; the argument is the mod's name"))
-        }
-        .padding(.vertical, 2)
-    }
-}
-
 /// Removing a mod either deletes its library folder or keeps it on disk and
 /// stops MacGacha from picking it up again on Refresh.
-private struct RemoveModSheet: View {
+struct RemoveModSheet: View {
     @Environment(\.dismiss) private var dismiss
     let mod: ManagedMod
     let remove: (Bool) -> Void
