@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // MacGacha — https://github.com/deruta74/MacGacha — see LICENSE and NOTICE (additional term under GPL section 7(b)).
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -806,6 +807,28 @@ public struct ContainedFileSystem: Sendable, Hashable {
         }
         guard allowingExternalHardLinks || hardlinks.values.allSatisfy({ $0.count == $0.expected }) else { throw LauncherError.unsafePath(path?.description ?? "tree") }
         return result
+    }
+
+    /// A digest of a tree's names and metadata (type, mode, size, inode,
+    /// modification and change times), never its data. Any edit, rename,
+    /// replacement or permission change inside the tree changes it. Bounded
+    /// like `inspectTree`; never follows a link.
+    package func treeFingerprint(at path: SafeRelativePath) throws -> String {
+        guard let fd = try directory(path.components, create: false) else { throw LauncherError.io("Directory is missing") }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0 else { throw LauncherError.io("Cannot inspect directory") }
+        var hasher = SHA256()
+        hasher.update(data: Data("\(info.st_dev):\(info.st_ino)\n".utf8))
+        var budget = Self.entryLimit
+        try walkTree(fd, prefix: [], depth: 0, budget: &budget) { _, _, components, item in
+            let modified = "\(item.st_mtimespec.tv_sec).\(item.st_mtimespec.tv_nsec)"
+            let changed = "\(item.st_ctimespec.tv_sec).\(item.st_ctimespec.tv_nsec)"
+            let line = components.joined(separator: "/") + "\u{0}\(item.st_mode)\u{0}\(item.st_size)\u{0}\(item.st_ino)\u{0}"
+                + modified + "\u{0}" + changed + "\n"
+            hasher.update(data: Data(line.utf8))
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     /// Copies one regular file in bounded chunks, retaining executable permission bits.

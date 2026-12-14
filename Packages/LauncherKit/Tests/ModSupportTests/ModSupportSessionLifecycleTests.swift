@@ -315,6 +315,43 @@ private func liveLeftovers(_ root: URL) -> [String] {
         #expect(liveLeftovers(root).isEmpty)
     }
 
+    @Test func applyReusesUnchangedModsAndCopiesChangedOnes() async throws {
+        let root = try makeTestRoot(); defer { removeTestRoot(root) }
+        let store = try await installedStore(root)
+        try await store.importMod(from: makeModFolder(root: root, name: "Body"))
+        try await store.importMod(from: makeModFolder(root: root, name: "Hair"))
+        let prepared = try await prepare(store, root: root)
+        let mods = await store.snapshot().mods
+        let body = try #require(mods.first { $0.name == "Body" })
+        let hair = try #require(mods.first { $0.name == "Hair" })
+        // Marks only the session copies, so a reused copy keeps its mark.
+        let marker = Data("[Session]\n".utf8)
+        for mod in [body, hair] {
+            try marker.write(to: sessionMods(prepared).appendingPathComponent("\(mod.id)/mod.ini"))
+        }
+        let library = appPaths(root).root.appendingPathComponent("XXMI/Games/starrail/Mods")
+        try Data("[Edited]\n".utf8).write(to: library.appendingPathComponent("\(hair.folderPath)/mod.ini"))
+
+        let result = try await store.applyLiveMods(sessionDirectory: prepared.sessionDirectory)
+        await store.drainReclamation()
+        #expect(result.enabledMods == 2)
+        #expect(Set(children(sessionMods(prepared))) == [body.id, hair.id])
+        #expect(try Data(contentsOf: sessionMods(prepared).appendingPathComponent("\(body.id)/mod.ini")) == marker)
+        #expect(try Data(contentsOf: sessionMods(prepared).appendingPathComponent("\(hair.id)/mod.ini"))
+            == Data("[Edited]\n".utf8))
+        #expect(liveLeftovers(root).isEmpty)
+
+        // A renamed file changes the fingerprint too.
+        let bodyFolder = library.appendingPathComponent(body.folderPath)
+        try FileManager.default.moveItem(at: bodyFolder.appendingPathComponent("mod.ini"),
+            to: bodyFolder.appendingPathComponent("body.ini"))
+        _ = try await store.applyLiveMods(sessionDirectory: prepared.sessionDirectory)
+        await store.drainReclamation()
+        #expect(children(sessionMods(prepared).appendingPathComponent(body.id)).contains("body.ini"))
+        #expect(!FileManager.default.fileExists(atPath: sessionMods(prepared)
+            .appendingPathComponent("\(body.id)/mod.ini").path))
+    }
+
     @Test func unsafeLibraryContentKeepsThePreviousCompleteTree() async throws {
         let root = try makeTestRoot(); defer { removeTestRoot(root) }
         let store = try await installedStore(root)

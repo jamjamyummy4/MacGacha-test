@@ -3,6 +3,7 @@
 import Foundation
 import LauncherCore
 import RuntimeManager
+import Synchronization
 
 extension ModSupportStore {
     /// Copies an external archive into the private staging tree and validates the
@@ -235,46 +236,113 @@ extension ModSupportStore {
     /// Copies every enabled mod into `modsPath` under its stable ID and applies
     /// the compatibility pass to the copies only (with the DXMT edits when
     /// `runtimeBundleID` is a DXMT runtime).
+    ///
+    /// Mods are prepared in parallel: each is its own folder, and the work is
+    /// mostly file-system calls. With `reusing`, the report and Mods folder of
+    /// the running session, a mod whose library folder has the same
+    /// fingerprint as when that copy was made is cloned from the session
+    /// instead of copied and checked again, so a live apply only does the
+    /// work for the mods that changed.
     @discardableResult
     static func copyEnabledMods(state: ModSupportState, library: ContainedFileSystem,
         fs: ContainedFileSystem, modsPath: SafeRelativePath, libraryNamespaces: Set<String> = [],
-        runtimeBundleID: String? = nil) throws -> ModSessionReport {
+        runtimeBundleID: String? = nil,
+        reusing previous: (report: ModSessionReport, modsPath: SafeRelativePath)? = nil) throws -> ModSessionReport {
         let dxmt = runtimeBundleID.map { ModSupportConstants.experimentalRuntimeBundleIDs.contains($0) } ?? false
         try fs.createDirectory(at: modsPath)
-        var report = ModSessionReport()
-        report.runtimeBundleID = runtimeBundleID
-        let clock = ContinuousClock()
-        var timing = ModSessionReport.Timing()
-        var checks: [(name: String, seconds: Double)] = []
         // 3DMigoto skips a DISABLED… folder, so such a mod never loads.
-        for mod in state.mods where mod.enabled && !isDisabledByName(mod.folderPath) {
-            let sourcePath = try SafeRelativePath(mod.folderPath)
-            guard try library.itemType(at: sourcePath) == .directory else {
+        let enabled = state.mods.filter { $0.enabled && !isDisabledByName($0.folderPath) }
+        for mod in enabled {
+            guard try library.itemType(at: SafeRelativePath(mod.folderPath)) == .directory else {
                 throw LauncherError.io("An enabled mod is missing")
             }
+        }
+        var earlier: [String: ModSessionReport.Mod] = [:]
+        if let previous, previous.report.runtimeBundleID == runtimeBundleID {
+            for mod in previous.report.mods where mod.source != nil { earlier[mod.id] = mod }
+        }
+        let job = SessionCopyJob(library: library, fs: fs, modsPath: modsPath,
+            libraryNamespaces: libraryNamespaces, dxmt: dxmt, earlier: earlier, earlierPath: previous?.modsPath)
+        let results = Mutex([Result<PreparedSessionMod, any Error>?](repeating: nil, count: enabled.count))
+        let stop = Mutex(false)
+        // The calling thread takes part, so it sees this task's cancellation.
+        DispatchQueue.concurrentPerform(iterations: enabled.count) { index in
+            if Task.isCancelled { stop.withLock { $0 = true } }
+            guard !stop.withLock({ $0 }) else { return }
+            let result = Result { try job.prepare(enabled[index]) }
+            if case .failure = result { stop.withLock { $0 = true } }
+            results.withLock { $0[index] = result }
+        }
+        guard !Task.isCancelled else { throw LauncherError.cancelled }
+        var report = ModSessionReport()
+        report.runtimeBundleID = runtimeBundleID
+        var timing = ModSessionReport.Timing()
+        var checks: [(name: String, seconds: Double)] = []
+        for result in results.withLock({ $0 }) {
+            // A mod skipped after another failed has no result; the failure is thrown.
+            guard let result else { continue }
+            let prepared = try result.get()
+            timing.copySeconds += prepared.copySeconds
+            timing.checkSeconds += prepared.checkSeconds
+            // A reused copy had no check this time.
+            if prepared.checkSeconds > 0 { checks.append((prepared.report.name, prepared.checkSeconds)) }
+            report.mods.append(prepared.report)
+        }
+        guard report.mods.count == enabled.count else { throw LauncherError.cancelled }
+        timing.slowestChecks = checks.sorted { $0.seconds > $1.seconds }.prefix(5)
+            .map { "\($0.name): \(String(format: "%.3f", $0.seconds)) s" }
+        report.timing = timing
+        return report
+    }
+
+    struct PreparedSessionMod: Sendable {
+        var report: ModSessionReport.Mod
+        var copySeconds: Double
+        var checkSeconds: Double
+    }
+
+    /// One mod's session copy, safe to run for several mods at once: every
+    /// mod writes only its own `modsPath/<id>` folder.
+    struct SessionCopyJob: Sendable {
+        let library: ContainedFileSystem
+        let fs: ContainedFileSystem
+        let modsPath: SafeRelativePath
+        let libraryNamespaces: Set<String>
+        let dxmt: Bool
+        let earlier: [String: ModSessionReport.Mod]
+        let earlierPath: SafeRelativePath?
+
+        func prepare(_ mod: ModSupportState.Mod) throws -> PreparedSessionMod {
+            let clock = ContinuousClock()
+            let sourcePath = try SafeRelativePath(mod.folderPath)
             let destination = try SafeRelativePath(modsPath.description + "/" + mod.id)
+            // Taken before copying: an edit during the copy changes it, so a
+            // later apply copies the mod again rather than trusting this copy.
+            let source = try? library.treeFingerprint(at: sourcePath)
             let copyStart = clock.now
+            if let source, var reused = earlier[mod.id], reused.source == source, let earlierPath,
+                let from = try? SafeRelativePath(earlierPath.description + "/" + mod.id),
+                ModSupportTreeClone.cloneSessionCopy(in: fs, from: from, to: destination) {
+                reused.name = mod.name
+                return PreparedSessionMod(report: reused,
+                    copySeconds: ModSessionReport.Timing.seconds(clock.now - copyStart), checkSeconds: 0)
+            }
             // A clone shares the library's blocks: no data is written for it.
             let (scan, cloned) = try ModSupportFileSystem.cloneOrCopyContents(from: library,
                 sourceDirectory: sourcePath, to: fs, destinationDirectory: destination, limit: .mod,
                 executables: .skip)
             guard scan.iniCount > 0 else { throw LauncherError.io("An enabled mod contains no INI file") }
             let checkStart = clock.now
-            timing.copySeconds += ModSessionReport.Timing.seconds(checkStart - copyStart)
             // Only this session's copy changes; see ModSupportSessionCompat.
             var compat = try ModSupportSessionCompat.apply(fs: fs, modDirectory: destination,
                 id: mod.id, name: mod.name, libraryNamespaces: libraryNamespaces, dxmt: dxmt)
-            let checkSeconds = ModSessionReport.Timing.seconds(clock.now - checkStart)
-            timing.checkSeconds += checkSeconds
-            checks.append((mod.name, checkSeconds))
             compat.skippedFiles = Array(scan.skipped.prefix(ModSupportSessionCompat.maximumListedProblems))
             compat.cloned = cloned
-            report.mods.append(compat)
+            compat.source = source
+            return PreparedSessionMod(report: compat,
+                copySeconds: ModSessionReport.Timing.seconds(checkStart - copyStart),
+                checkSeconds: ModSessionReport.Timing.seconds(clock.now - checkStart))
         }
-        timing.slowestChecks = checks.sorted { $0.seconds > $1.seconds }.prefix(5)
-            .map { "\($0.name): \(String(format: "%.3f", $0.seconds)) s" }
-        report.timing = timing
-        return report
     }
 
     static func configureD3DX(fs: ContainedFileSystem, sessionPath: SafeRelativePath,

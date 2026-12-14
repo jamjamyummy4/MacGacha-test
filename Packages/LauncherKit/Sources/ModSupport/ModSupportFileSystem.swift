@@ -88,11 +88,12 @@ enum ModSupportFileSystem {
                     validateModContent: validateModContent, scan: &scan, limit: limit, executables: executables)
             case .regularFile:
                 let name = path.components.last!
-                if validateModContent, executables == .skip, try isExecutableModFile(fs, path: path) {
+                // One read of the first bytes decides both policies.
+                if validateModContent, try isExecutableModFile(fs, path: path) {
+                    guard executables == .skip else { throw LauncherError.io("Mods cannot contain executables") }
                     scan.skipped.append(try relativePath(path, under: root))
                     continue
                 }
-                if validateModContent { try validateRegularModFile(fs, path: path) }
                 guard let size = try fs.size(at: path), size >= 0 else {
                     throw LauncherError.io("Mod file size is invalid")
                 }

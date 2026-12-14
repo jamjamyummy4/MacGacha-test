@@ -76,6 +76,10 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
         public var dxmtVertexBufferCopies: [String] = []
         /// DXMT only: short ShaderRegex source swizzles written out to four letters.
         public var dxmtSwizzles = 0
+        /// `ContainedFileSystem.treeFingerprint` of the library folder this
+        /// copy was made from, taken before copying. A live apply keeps the
+        /// session's copy of a mod whose library folder still has it.
+        public var source: String?
 
         public init(id: String, name: String) {
             self.id = id
@@ -101,6 +105,7 @@ public struct ModSessionReport: Codable, Sendable, Equatable {
             dxmtVertexBufferCopies = try container.decodeIfPresent([String].self,
                 forKey: .dxmtVertexBufferCopies) ?? []
             dxmtSwizzles = try container.decodeIfPresent(Int.self, forKey: .dxmtSwizzles) ?? 0
+            source = try container.decodeIfPresent(String.self, forKey: .source)
         }
     }
 

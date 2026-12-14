@@ -77,6 +77,27 @@ enum ModSupportTreeClone {
         }
     }
 
+    /// Clones a mod folder of the running session into a new session tree.
+    /// That folder was checked and normalized when it was made and is what
+    /// the game loads now, so it is cloned as it is. Returns false on anything
+    /// unexpected (no clone support, missing folder), leaving nothing behind;
+    /// the caller then copies the mod from the library.
+    static func cloneSessionCopy(in fs: ContainedFileSystem, from source: SafeRelativePath,
+        to destination: SafeRelativePath) -> Bool {
+        guard let sourceName = source.components.last, let targetName = destination.components.last,
+            (try? fs.itemType(at: source)) == .directory, isMissing(fs, destination),
+            let sourceParent = try? pinned(fs, Array(source.components.dropLast())),
+            let targetParent = try? pinned(fs, Array(destination.components.dropLast())) else { return false }
+        let status: Int32? = try? sourceParent.withRootDirectoryDescriptor { from in
+            try targetParent.withRootDirectoryDescriptor { to in
+                clonefileat(from, sourceName, to, targetName, cloneFlags) == 0 ? 0 : errno
+            }
+        }
+        if status == 0 { return true }
+        if !isMissing(fs, destination) { removeStaging(fs, destination) }
+        return false
+    }
+
     /// Checks a cloned tree against the source scan and makes it an ordinary
     /// private tree. Throws on the first difference; the caller removes it.
     static func normalize(_ fs: ContainedFileSystem, staging: SafeRelativePath, matching scan: ModTreeScan) throws {
