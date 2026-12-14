@@ -15,10 +15,25 @@ struct GameSettingsSheet: View {
     @State private var customFpsTarget = false
     @State private var confirmingPrefixReset = false
 
-    /// MetalFX upscaling will be used, so Retina resolution is turned off for the launch.
-    private var upscaling: Bool {
-        let value = settings.wrappedValue
-        return value.metalFXUpscaling && value.backend == .dxmt && MetalFXUpscaling.applies(to: game.id)
+    private enum ResolutionChoice: Hashable { case standard, metalFX, retina }
+
+    /// One choice over the two saved switches. MetalFX applies only on DXMT
+    /// (the launch then keeps Retina off), so on D3DMetal a saved MetalFX
+    /// choice reads as whatever Retina says.
+    private var resolution: Binding<ResolutionChoice> {
+        Binding(
+            get: {
+                let value = settings.wrappedValue
+                if value.metalFXUpscaling && value.backend == .dxmt { return .metalFX }
+                return value.retina ? .retina : .standard
+            },
+            set: { choice in
+                var value = settings.wrappedValue
+                value.metalFXUpscaling = choice == .metalFX
+                value.retina = choice == .retina
+                settings.wrappedValue = value
+            }
+        )
     }
 
     private var settings: Binding<LaunchSettings> {
@@ -237,23 +252,31 @@ struct GameSettingsSheet: View {
                 }
                 Section {
                     if MetalFXUpscaling.applies(to: game.id) {
-                        Toggle("MetalFX upscaling", isOn: settings.metalFXUpscaling)
-                            .disabled(settings.wrappedValue.backend != .dxmt)
+                        Picker("Resolution", selection: resolution) {
+                            Text("Standard").tag(ResolutionChoice.standard)
+                            if settings.wrappedValue.backend == .dxmt {
+                                Text("MetalFX").tag(ResolutionChoice.metalFX)
+                            }
+                            Text("Retina").tag(ResolutionChoice.retina)
+                        }
+                        .pickerStyle(.segmented)
+                    } else {
+                        Toggle("Retina resolution", isOn: settings.retina)
                     }
-                    Toggle("Retina resolution", isOn: settings.retina)
-                        .disabled(upscaling)
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
-                        if MetalFXUpscaling.applies(to: game.id) {
+                        switch MetalFXUpscaling.applies(to: game.id) ? resolution.wrappedValue : .retina {
+                        case .standard:
+                            Text("The game draws at half the screen's resolution and macOS stretches it to fit. Fastest.")
                             if settings.wrappedValue.backend != .dxmt {
-                                Text("MetalFX upscaling needs DXMT graphics.")
-                            } else if upscaling {
-                                Text("The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed. Retina resolution stays off while this is on.")
-                            } else {
-                                Text("Faster: the game draws at half resolution and MetalFX sharpens it to the screen's full resolution.")
+                                Text("MetalFX needs DXMT graphics.")
                             }
+                        case .metalFX:
+                            Text("The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed.")
+                            Text("For a cleaner picture, raise Render Resolution in the game's graphics settings: above 1.0 the game draws extra detail before MetalFX sharpens it.")
+                        case .retina:
+                            Text("Sharper, but much heavier on the GPU.")
                         }
-                        Text("Sharper, but much heavier on the GPU.")
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
