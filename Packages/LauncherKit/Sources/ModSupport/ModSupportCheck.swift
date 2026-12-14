@@ -43,7 +43,8 @@ public struct ModEngineLog: Sendable, Equatable {
 
 public struct ModEngineWarning: Sendable, Equatable, Identifiable {
     public enum Kind: Sendable, Equatable {
-        /// "Failed to substantiate custom …": usually an empty buffer the mod shipped.
+        /// "Failed to substantiate custom …" (usually an empty buffer the mod
+        /// shipped) or "Failed to load custom … resource" (a missing file).
         case resourceFailed
         /// The mod refers to a variable or command list defined somewhere that isn't loaded.
         case missingReference
@@ -171,6 +172,10 @@ extension ModSupportStore {
                 report.conflicts = Self.conflicts(owners)
                 let names = Dictionary(state.mods.map { ($0.id.lowercased(), $0.name) }, uniquingKeysWith: { first, _ in first })
                 report.engineLog = logURL.flatMap { Self.readEngineLog($0, modNames: names) }
+                if var log = report.engineLog {
+                    Self.attributeMissingFiles(in: &log, mods: report.mods)
+                    report.engineLog = log
+                }
                 return report
             }
         }
@@ -417,6 +422,51 @@ extension ModSupportStore {
               })
         else { return line }
         return String(line[..<at.lowerBound])
+    }
+
+    /// 3DMigoto names only the file of a resource it could not load, and when
+    /// the INI's folder doesn't have it, the path it tried last is beside its
+    /// own DLL (`C:\windows\system32\.\Hat\a.buf`). Such a line goes to the
+    /// mods whose INIs name a missing file that path ends with.
+    static func attributeMissingFiles(in log: inout ModEngineLog, mods: [ModSessionReport.Mod]) {
+        let missing = mods.map { mod in
+            (name: mod.name, files: mod.missingFiles.compactMap { entry -> String? in
+                guard let separator = entry.range(of: ": ") else { return nil }
+                let file = normalizedResourcePath(String(entry[separator.upperBound...])
+                    .trimmingCharacters(in: .whitespaces))
+                return file.isEmpty || file.hasPrefix("..") ? nil : file
+            })
+        }
+        for index in log.warnings.indices where log.warnings[index].modNames.isEmpty {
+            guard let failedPath = failedResourcePath(log.warnings[index].text) else { continue }
+            var names: [String] = []
+            for mod in missing where !names.contains(mod.name)
+                && mod.files.contains(where: { file in failedPath == file || failedPath.hasSuffix("\\" + file) }) {
+                names.append(mod.name)
+            }
+            log.warnings[index].modNames = names
+        }
+    }
+
+    /// The path in "Failed to load custom texture resource <path>: <code>",
+    /// normalised as `normalizedResourcePath` does.
+    static func failedResourcePath(_ text: String) -> String? {
+        guard text.lowercased().hasPrefix("failed to load custom"),
+              let start = text.range(of: " resource "),
+              let end = text.range(of: ": ", options: .backwards),
+              start.upperBound < end.lowerBound
+        else { return nil }
+        return normalizedResourcePath(String(text[start.upperBound..<end.lowerBound]))
+    }
+
+    /// Lowercased, with backslashes, no `.\` steps and no leading `.\`.
+    static func normalizedResourcePath(_ path: String) -> String {
+        var normalized = path.lowercased().replacingOccurrences(of: "/", with: "\\")
+        while normalized.contains("\\.\\") {
+            normalized = normalized.replacingOccurrences(of: "\\.\\", with: "\\")
+        }
+        while normalized.hasPrefix(".\\") { normalized.removeFirst(2) }
+        return normalized
     }
 
     /// The mod folder after "mods\" in a 3DMigoto path, lowercased.

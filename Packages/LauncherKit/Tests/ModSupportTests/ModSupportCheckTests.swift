@@ -116,6 +116,26 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(!log.truncated)
 }
 
+@Test func filesThatFailedToLoadAreTracedToTheModNamingThem() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await checkStore(root)
+    _ = try await addMod(store, root: root, name: "Escoffier",
+        ini: "[TextureOverrideBody]\nhash = 1\n[ResourceHat]\ntype = Buffer\nfilename = .\\NoHat\\a.buf\n")
+    _ = try await addMod(store, root: root, name: "Yelan",
+        ini: "[TextureOverrideDress]\nhash = 2\n[ResourceDress]\nfilename = Dress.dds\n")
+    let hat = "Failed to load custom buffer resource C:\\windows\\system32\\.\\NoHat\\A.buf: 3"
+    let dress = "Failed to load custom texture resource Z:\\other\\dress.dds: 0x80070002"
+    let stray = "Failed to load custom texture resource C:\\windows\\system32\\.\\Dress1111.dds: 0x80070002"
+    let logs = appPaths(root).root.appendingPathComponent("Logs")
+    try writeFile(Data([hat, dress, stray].joined(separator: "\r\n").utf8),
+        to: logs.appendingPathComponent("starrail-20261213-211442.d3d11_log.txt"))
+
+    let log = try #require(try await store.checkMods().engineLog)
+    #expect(log.warnings.map(\.text) == [hat, dress, stray])
+    #expect(log.warnings.map(\.kind) == [.resourceFailed, .resourceFailed, .resourceFailed])
+    #expect(log.warnings.map(\.modNames) == [["Escoffier"], ["Yelan"], []])
+}
+
 @Test func storageSizesCoverTheGamesOwnFolders() async throws {
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     let store = try await checkStore(root)
