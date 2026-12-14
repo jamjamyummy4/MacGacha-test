@@ -6,7 +6,7 @@
   ],
   "package": {
     "id": "genshin-gimi",
-    "version": "8.9.4-macgacha.16",
+    "version": "8.9.4-macgacha.17",
     "gameID": "genshin",
     "targetExe": "GenshinImpact.exe",
     "supportedRuntimeBundleIDs": [
@@ -30,7 +30,7 @@
       "size": 55932,
       "sha256": "6aedb78400808a60ee53c540f2f592fb519491c6021a36eb5d2a48b4c7e91f9d"
     },
-    "versionNote": "Revisions .2 to .11 and .13 were on-device diagnostic builds and were not published. .12 removed TexFx's o6 output entirely; .14 restores its transparency pass through o2; .15 writes GIMI's short ShaderRegex source swizzles out to four letters for DXMT; .16 also widens TexFx's three-letter ${clr} capture."
+    "versionNote": "Revisions .2 to .11 and .13 were on-device diagnostic builds and were not published. .12 removed TexFx's o6 output entirely; .14 restores its transparency pass through o2; .15 writes GIMI's short ShaderRegex source swizzles out to four letters for DXMT; .16 also widens TexFx's three-letter ${clr} capture; .17 has TexFx test its ps-t69/ps-t70 slots with flags set by its command lists instead of resinfo, which DXMT answers with another texture's size for an empty slot."
   },
   "verifiedBinaries": {
     "runner": {
@@ -248,7 +248,7 @@
     "sourceTreeFileCount": 56,
     "runtimeRoot": "GIMI",
     "runtimeFileCount": 51,
-    "runtimeTreeSHA256": "dfafd270941bffda72008fb61e50a3029b4a81418c0e3a07dd7ad2f12ad77167"
+    "runtimeTreeSHA256": "f413f11d7127e4c3a8a280e030d17311d272e8b8bf55fbed702199f69039a182"
   },
   "runtimeFiles": {
     "Core/Debugger/Debugger.ini": {
@@ -376,8 +376,8 @@
       "sha256": "13c099a09db98d50282d7a154a5eec9c27c260f0b31360ce0c766c6b35c3c1bf"
     },
     "Core/GIMI/Libraries/TexFx/Main.ini": {
-      "size": 3051,
-      "sha256": "6b8dba7b83e91ec7d2839525e04d206583c6518a4047bdf4faf2e2f49893f0b0"
+      "size": 3240,
+      "sha256": "7cd845d20355795afbf2c8f2605aacb5a5d14557f6b9774aa8f2a3f70d61ff63"
     },
     "Core/GIMI/Libraries/TexFx/README.md": {
       "size": 10042,
@@ -388,16 +388,16 @@
       "sha256": "88920e423ddef66372fdbf4deee03c310f9f348b80650cb51c41f871f6e97c99"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/DiffusePixelShaderRegex.ini": {
-      "size": 9342,
-      "sha256": "d5cb83ab450501559bdf671d05559c1a9ae23da6db3cb89735fbc55601a1c970"
+      "size": 9440,
+      "sha256": "1330398bdc0de3a9d5bb35c9ea10ef31d2ffb971c2b475d87ce36b00448317d6"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/LegacyCommands.ini": {
       "size": 2914,
       "sha256": "b139df02b1193bc074747ad6616a6b3533d99606d55a30c3b79afe8956af4ee5"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/OutlinePixelShaderRegex.ini": {
-      "size": 4561,
-      "sha256": "d55846d9ef668198ba8a9e61fdaeeb3ac2bf3816359a407b99648916f1a80a64"
+      "size": 4766,
+      "sha256": "235efb6aa38f2451d523d6d5aef6877926c51e0820f3b7811245da1f2530516f"
     },
     "Core/GIMI/Libraries/TexFx/hic_sunt_dracones/TransparencyAnchors.ini": {
       "size": 2269,

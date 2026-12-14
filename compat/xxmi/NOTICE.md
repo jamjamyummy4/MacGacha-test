@@ -64,11 +64,15 @@ signed archive `13034531d4855e05273d9fbaf18539ec390432950ebd5986a115e5d3e5d8e275
   no longer declares `o6` and writes its values to `o2` during TexFx's
   transparency pass, and `TransparencyDriver.ini` binds the `o6` copy to `o2`
   for that pass, for D3DMetal. `Core/GIMI/Libraries/Offset.ini` and
-  `TexFx/hic_sunt_dracones/OutlinePixelShaderRegex.ini` have 26 two- or
+  `TexFx/hic_sunt_dracones/OutlinePixelShaderRegex.ini` have 25 two- or
   three-letter source swizzles in their ShaderRegex replacements written out
   to four letters, and `DiffusePixelShaderRegex.ini` gives its three-letter
-  `${clr}` source a fourth letter, for DXMT (all edits:
-  `scripts/xxmi-gimi-payload.py`). The Genshin package (`8.9.4-macgacha.16`)
+  `${clr}` source a fourth letter, for DXMT. `TexFx/Main.ini`'s
+  `CommandListSetFlags` also records whether `ps-t69` and `ps-t70` hold a
+  texture, and the two pixel-shader regexes test those flags instead of
+  `resinfo` (the outline regex records them after emptying both slots), also
+  for DXMT (all edits: `scripts/xxmi-gimi-payload.py`). The Genshin package
+  (`8.9.4-macgacha.17`)
   reuses the shared core binaries above unchanged.
 - **Third-party objects** linked into the v1.2.3 `d3d11.dll` (DirectXTK,
   PCRE2, NktHookLib and its x64 assembly helper) were rebuilt from source with

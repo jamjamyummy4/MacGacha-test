@@ -5,7 +5,7 @@
 
 Copies the tagged GIMI-Package `GIMI/` tree (`Core/`, `ShaderFixes/`,
 `d3dx.ini`) and the shared XXMI core `d3d11.dll` and `d3dcompiler_47.dll` into
-an empty output directory, then applies MacGacha's two compatibility edits.
+an empty output directory, then applies MacGacha's compatibility edits.
 
 1. D3DMetal:
 
@@ -32,6 +32,17 @@ A condition (`if_nz ${dim}.xy`) keeps its first letter. TexFx's `${clr}`
 capture is always a three-letter mask (`r3.xyz`, copied from a sample's
 destination) and is used as a source under a `.xyz` destination, so it gets a
 fourth letter the destination never reads (`${clr}x`).
+
+3. DXMT: TexFx tests whether a mod bound its mask (`ps-t69`) or custom outline
+colour (`ps-t70`) with `resinfo`, which reads 0 for an empty slot on Windows
+and D3DMetal. DXMT leaves an empty slot's texture handle at 0, and a query on
+that handle returns another texture's size, so the shader samples an unrelated
+texture: Genshin's outline colour turns dark blue for the second a character
+fades in. `CommandListSetFlags` now also records which of the two slots holds
+a texture (x69 bits 0x40 and 0x80, unused by TexFx), and the shaders test those
+bits instead. The outline pattern empties both slots before it draws, so it
+records them after emptying them. A texture bound on Windows always has a
+nonzero size, so the result there is unchanged.
 
 `Core/auto_update.xcmd` (an XXMI Launcher update script) is not staged. The
 result is verified against compat/xxmi/gimi-source-pins.json by the packager.
@@ -102,6 +113,52 @@ def reroute_texfx_o6(payload: Path) -> None:
     path.write_text(text, encoding="utf-8", newline="")
 
 
+TEXFX_MAIN = Path("Core/GIMI/Libraries/TexFx/Main.ini")
+OUTLINE_REGEX = TEXFX / "OutlinePixelShaderRegex.ini"
+SLOT_NOTE = "; MacGacha (DXMT): x69 0x40/0x80 say whether ps-t69/ps-t70 hold a texture, see xxmi-gimi-payload.py"
+SET_FLAGS = ("x69 = !($texfx_on % 2) + ($seizure % 2)*2 + ((($outline_mode + $outline_mode_supercide) > 0) % 2)*8"
+             " + ($uncensor % 3)*16\n")
+SLOT_FLAGS = (
+    SLOT_NOTE + "\n"
+    "if ps-t69 !== null\n"
+    "    x69 = x69 + 64\n"
+    "endif\n"
+    "if ps-t70 !== null\n"
+    "    x69 = x69 + 128\n"
+    "endif\n"
+)
+OUTLINE_SLOTS = "run = CommandListSetFlags\nps-t69 = null\nps-t70 = null\n"
+_SLOT_QUERY = re.compile(
+    r"(?m)^([ \t]*)resinfo_indexable\(texture2d\)\(float,float,float,float\) \$\{dim\}\.[xyzw]{4}, l\(0\), "
+    r"t(69|70)\.[xyzw]{4}\\n\n([ \t]*)if_nz \$\{dim\}\.[xyzw]{1,4}\\n\n")
+
+
+def gate_texfx_slot_reads(payload: Path) -> None:
+    path = payload / TEXFX_MAIN
+    text = path.read_text(encoding="utf-8-sig")
+    text = _replace(text, "\n" + SET_FLAGS, "\n" + SET_FLAGS + SLOT_FLAGS, 1, "TexFx flags line")
+    path.write_text(text, encoding="utf-8", newline="")
+
+    def gate(match: re.Match[str]) -> str:
+        bit = "0x40" if match.group(2) == "69" else "0x80"
+        return (f"{match.group(1)}{SLOT_NOTE}\n"
+                f"{match.group(1)}and ${{dim}}.x, ${{msg}}.x, l({bit})\\n\n"
+                f"{match.group(3)}if_nz ${{dim}}.x\\n\n")
+
+    for name, expected in ((DIFFUSE_REGEX, 2), (OUTLINE_REGEX, 2)):
+        path = payload / name
+        text = path.read_text(encoding="utf-8-sig")
+        text, count = _SLOT_QUERY.subn(gate, text)
+        if count != expected:
+            raise StageError(f"expected {expected} TexFx slot queries in {name.name}, found {count}")
+        if "resinfo" in text:
+            raise StageError(f"{name.name} still queries a TexFx slot")
+        if name == OUTLINE_REGEX:
+            text = _replace(text, "\n" + OUTLINE_SLOTS,
+                "\nps-t69 = null\nps-t70 = null\n" + SLOT_NOTE + "\nrun = CommandListSetFlags\n", 1,
+                "TexFx outline slot clears")
+        path.write_text(text, encoding="utf-8", newline="")
+
 # Source operands written with two or three swizzle letters. The Microsoft
 # compiler always prints four (`r0.xyxw`); 3DMigoto's assembler turns a shorter
 # one into a mask-mode source operand. D3DMetal accepts it, but DXMT's shader
@@ -112,7 +169,7 @@ CONDITION_OPS = {"if_nz", "if_z", "breakc_nz", "breakc_z", "continuec_nz", "cont
 TWO_DESTINATION_OPS = {"imul", "udiv", "umul", "sincos", "swapc", "uaddc", "usubb"}
 # Captures whose pattern always ends in exactly three swizzle letters.
 THREE_LETTER_CAPTURES = {"clr"}
-EXPECTED_SHORT_SWIZZLES = 27
+EXPECTED_SHORT_SWIZZLES = 26
 _INSTRUCTION = re.compile(r"^(\s*)([a-z][a-z0-9_]*(?:\([^)\s]*\))*)\s+(.*?)((?:\\n)?)\s*$")
 _SHORT_SOURCE = re.compile(r"^(-?\|?)(.*?)\.([xyzw]{2,3})(\|?)$")
 _CAPTURE_SOURCE = re.compile(r"^(-?\|?)\$\{(\w+)\}(\|?)$")
@@ -215,6 +272,7 @@ def stage(gimi_dir: Path, core_dir: Path, output: Path) -> None:
     for name in ("d3d11.dll", "d3dcompiler_47.dll"):
         shutil.copy2(core_dir / name, output / name)
     reroute_texfx_o6(output)
+    gate_texfx_slot_reads(output)
     normalize_short_source_swizzles(output)
 
 
