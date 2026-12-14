@@ -265,9 +265,11 @@ extension ModSupportStore {
     enum LoadBanner { case separator, newLoad }
 
     /// 3DMigoto's start and reload banners: a rule of dashes, " Reloading
-    /// d3dx.ini..." and "D3D11 DLL starting init - …".
+    /// d3dx.ini...", "D3D11 DLL starting init - …" and status lines such as
+    /// "> Reloaded config in 1.805s".
     static func loadBanner(_ line: String) -> LoadBanner? {
         if line.count >= 10, line.allSatisfy({ $0 == "-" || $0 == "=" }) { return .separator }
+        if line.hasPrefix(">") { return .separator }
         let lowered = line.lowercased()
         if lowered.hasPrefix("reloading d3dx.ini") || lowered.contains("dll starting init") { return .newLoad }
         return nil

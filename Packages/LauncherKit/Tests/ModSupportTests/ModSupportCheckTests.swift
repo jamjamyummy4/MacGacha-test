@@ -188,6 +188,7 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
         "D3D11 DLL starting init - v 0.0.0.0 - Mon Dec 14 19:26:18 2026",
         "Scope unbalanced",
         " - [\\Mods\\abc\\a.ini]",
+        "> Reloaded config in 1.805s",
     ]).joined(separator: "\n").utf8), to: reloaded)
     let latest = try #require(ModSupportStore.readEngineLog(reloaded, modNames: ["abc": "Alpha"]))
     #expect(latest.warnings.map(\.text) == ["Scope unbalanced"])
