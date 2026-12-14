@@ -28,7 +28,10 @@ mask-mode operand, which DXMT's shader converter cannot decode: the game aborts
 at world load. Each is rewritten to the four letters it means: repeated letters
 broadcast (`.yyy` to `.yyyy`); otherwise each lane reads itself (`.xw` under a
 `.xyw` destination to `.xyxw`), the reading the surrounding code intends.
-A condition (`if_nz ${dim}.xy`) keeps its first letter.
+A condition (`if_nz ${dim}.xy`) keeps its first letter. TexFx's `${clr}`
+capture is always a three-letter mask (`r3.xyz`, copied from a sample's
+destination) and is used as a source under a `.xyz` destination, so it gets a
+fourth letter the destination never reads (`${clr}x`).
 
 `Core/auto_update.xcmd` (an XXMI Launcher update script) is not staged. The
 result is verified against compat/xxmi/gimi-source-pins.json by the packager.
@@ -107,9 +110,12 @@ def reroute_texfx_o6(payload: Path) -> None:
 CONDITION_OPS = {"if_nz", "if_z", "breakc_nz", "breakc_z", "continuec_nz", "continuec_z",
                  "discard_nz", "discard_z", "retc_nz", "retc_z"}
 TWO_DESTINATION_OPS = {"imul", "udiv", "umul", "sincos", "swapc", "uaddc", "usubb"}
-EXPECTED_SHORT_SWIZZLES = 26
+# Captures whose pattern always ends in exactly three swizzle letters.
+THREE_LETTER_CAPTURES = {"clr"}
+EXPECTED_SHORT_SWIZZLES = 27
 _INSTRUCTION = re.compile(r"^(\s*)([a-z][a-z0-9_]*(?:\([^)\s]*\))*)\s+(.*?)((?:\\n)?)\s*$")
 _SHORT_SOURCE = re.compile(r"^(-?\|?)(.*?)\.([xyzw]{2,3})(\|?)$")
+_CAPTURE_SOURCE = re.compile(r"^(-?\|?)\$\{(\w+)\}(\|?)$")
 _DESTINATION_MASK = re.compile(r"\.([xyzw]{1,4})$")
 
 
@@ -150,6 +156,12 @@ def normalize_line(line: str) -> tuple[str, int]:
     for i in range(destinations, len(operands)):
         lead = operands[i][: len(operands[i]) - len(operands[i].lstrip())]
         operand = operands[i].strip()
+        capture = _CAPTURE_SOURCE.match(operand)
+        if capture and capture.group(2) in THREE_LETTER_CAPTURES:
+            prefix, name, suffix = capture.groups()
+            operands[i] = f"{lead}{prefix}${{{name}}}x{suffix}"
+            changed += 1
+            continue
         short = _SHORT_SOURCE.match(operand)
         if not short or short.group(2).startswith(("l(", "d(")):
             continue

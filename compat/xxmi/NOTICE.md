@@ -66,8 +66,9 @@ signed archive `13034531d4855e05273d9fbaf18539ec390432950ebd5986a115e5d3e5d8e275
   for that pass, for D3DMetal. `Core/GIMI/Libraries/Offset.ini` and
   `TexFx/hic_sunt_dracones/OutlinePixelShaderRegex.ini` have 26 two- or
   three-letter source swizzles in their ShaderRegex replacements written out
-  to four letters, for DXMT (both edits: `scripts/xxmi-gimi-payload.py`).
-  The Genshin package (`8.9.4-macgacha.15`)
+  to four letters, and `DiffusePixelShaderRegex.ini` gives its three-letter
+  `${clr}` source a fourth letter, for DXMT (all edits:
+  `scripts/xxmi-gimi-payload.py`). The Genshin package (`8.9.4-macgacha.16`)
   reuses the shared core binaries above unchanged.
 - **Third-party objects** linked into the v1.2.3 `d3d11.dll` (DirectXTK,
   PCRE2, NktHookLib and its x64 assembly helper) were rebuilt from source with
