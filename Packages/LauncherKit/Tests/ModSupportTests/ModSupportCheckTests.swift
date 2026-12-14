@@ -223,6 +223,8 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(log.warnings.filter { $0.kind == .other }.count == ModSupportStore.maximumEngineWarnings)
     #expect(log.truncated)
     #expect(ModSupportStore.kind(of: "match_priority=11") == .other)
+    #expect(ModSupportStore.kind(of: "Failed to load custom texture resource C:\\windows\\system32\\a.dds: 0x80070003") == .resourceFailed)
+    #expect(ModSupportStore.kind(of: "Scope unbalanced") == .notUnderstood)
     #expect(ModSupportStore.kind(of: "If this is intentional, add a match_priority=n to suppress warning") == .conflict)
     #expect(ModSupportStore.kind(of: "Unrecognised entry: allow_duplicate_hash=overrule") == .notUnderstood)
 }

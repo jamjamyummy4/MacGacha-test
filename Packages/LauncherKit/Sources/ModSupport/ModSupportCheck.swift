@@ -441,11 +441,11 @@ extension ModSupportStore {
         // An INI setting echoed at Detailed (`match_priority=11`) names no problem.
         if isSettingEcho(line) { return .other }
         let lowered = line.lowercased()
-        if lowered.contains("failed to substantiate") { return .resourceFailed }
+        if lowered.contains("failed to substantiate") || lowered.hasPrefix("failed to load custom") { return .resourceFailed }
         if lowered.contains("duplicate section") || lowered.contains("unrecognised entry")
             || lowered.contains("unrecognized entry") || lowered.contains("syntax error")
             || lowered.contains("missing \"if\"") || lowered.contains("missing \"endif\"")
-            || lowered.contains("command not terminated") { return .notUnderstood }
+            || lowered.contains("command not terminated") || lowered.hasPrefix("scope unbalanced") { return .notUnderstood }
         if lowered.contains("match_priority") || lowered.contains("duplicate") { return .conflict }
         if lowered.contains("unknown global variable") || lowered.contains("unknown variable")
             || lowered.contains("not found") { return .missingReference }

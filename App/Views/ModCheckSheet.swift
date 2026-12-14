@@ -466,7 +466,7 @@ struct ModCheckSheet: View {
                 explanation: String(localized: "A typo in the mod, a command from a newer 3DMigoto, or a section written twice. 3DMigoto skips the line, so the toggle or effect it belongs to may not work."))
             warningGroup(log.warnings.filter { $0.kind == .resourceFailed },
                 title: String(localized: "Resources That Failed to Load"),
-                explanation: String(localized: "Usually a buffer the mod shipped empty. That part or message is missing from the mod itself; harmless."))
+                explanation: String(localized: "The mod names a file or buffer that couldn't be loaded. A buffer shipped empty is harmless; a missing texture or file can make that part look wrong or disappear."))
             let other = log.warnings.filter { $0.kind == .other }
             if !other.isEmpty {
                 Section {

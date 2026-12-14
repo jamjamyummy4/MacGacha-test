@@ -56714,84 +56714,84 @@
         }
       }
     },
-    "Usually a buffer the mod shipped empty. That part or message is missing from the mod itself; harmless." : {
+    "The mod names a file or buffer that couldn't be loaded. A buffer shipped empty is harmless; a missing texture or file can make that part look wrong or disappear." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meist ein Puffer, den der Mod leer ausliefert. Dieser Teil oder diese Meldung fehlt im Mod selbst; harmlos."
+            "value" : "Der Mod nennt eine Datei oder einen Puffer, die nicht geladen werden konnten. Ein leer ausgelieferter Puffer ist harmlos; eine fehlende Textur oder Datei kann diesen Teil falsch aussehen oder verschwinden lassen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Normalmente es un búfer que el mod trae vacío. Esa parte o mensaje falta en el propio mod; inofensivo."
+            "value" : "El mod indica un archivo o búfer que no se pudo cargar. Un búfer que viene vacío es inofensivo; una textura o un archivo que falta puede hacer que esa parte se vea mal o desaparezca."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Généralement un tampon fourni vide par le mod. Cet élément ou ce message manque dans le mod lui-même ; sans danger."
+            "value" : "Le mod indique un fichier ou un tampon qui n'a pas pu être chargé. Un tampon fourni vide est sans danger ; une texture ou un fichier manquant peut faire disparaître cet élément ou lui donner un mauvais aspect."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Biasanya buffer yang dirilis kosong oleh mod. Bagian atau pesan itu memang tidak ada di mod-nya; tidak berbahaya."
+            "value" : "Mod menyebut file atau buffer yang tidak dapat dimuat. Buffer yang dirilis kosong tidak berbahaya; tekstur atau file yang hilang dapat membuat bagian itu tampak salah atau hilang."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多くの場合、MODが空のまま配布しているバッファです。そのパーツやメッセージはMOD自体にありません。問題ありません。"
+            "value" : "MODが指定したファイルまたはバッファを読み込めませんでした。空のまま配布されたバッファなら問題ありませんが、テクスチャやファイルが見つからない場合、そのパーツが正しく表示されないか消えることがあります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "대개 모드가 빈 상태로 배포한 버퍼입니다. 해당 부분이나 메시지가 모드 자체에 없는 것이며 무해합니다."
+            "value" : "모드가 지정한 파일이나 버퍼를 불러오지 못했습니다. 빈 상태로 배포된 버퍼라면 무해하지만, 텍스처나 파일이 없으면 해당 부분이 이상하게 보이거나 사라질 수 있습니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geralmente um buffer que o mod publicou vazio. Essa parte ou mensagem falta no próprio mod; inofensivo."
+            "value" : "O mod indica um arquivo ou buffer que não pôde ser carregado. Um buffer publicado vazio é inofensivo; uma textura ou arquivo ausente pode fazer essa parte parecer errada ou sumir."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обычно это буфер, который мод поставляет пустым. Этой части или сообщения нет в самом моде; безвредно."
+            "value" : "Мод ссылается на файл или буфер, который не удалось загрузить. Буфер, поставляемый пустым, безвреден; отсутствующая текстура или файл могут испортить вид этой части или скрыть её."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "มักเป็นบัฟเฟอร์ที่ม็อดเผยแพร่มาแบบว่างเปล่า ส่วนหรือข้อความนั้นไม่มีอยู่ในม็อดเอง ไม่เป็นอันตราย"
+            "value" : "ม็อดระบุไฟล์หรือบัฟเฟอร์ที่โหลดไม่ได้ บัฟเฟอร์ที่เผยแพร่มาแบบว่างเปล่าไม่เป็นอันตราย แต่เท็กซ์เจอร์หรือไฟล์ที่หายไปอาจทำให้ส่วนนั้นแสดงผลผิดหรือหายไป"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зазвичай це буфер, який мод постачає порожнім. Цієї частини чи повідомлення немає в самому моді; нешкідливо."
+            "value" : "Мод посилається на файл або буфер, який не вдалося завантажити. Буфер, що постачається порожнім, нешкідливий; відсутня текстура чи файл можуть зіпсувати вигляд цієї частини або приховати її."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thường là bộ đệm mà mod phát hành ở dạng trống. Phần hoặc thông báo đó không có trong chính mod; vô hại."
+            "value" : "Mod chỉ đến một tệp hoặc bộ đệm không tải được. Bộ đệm phát hành ở dạng trống thì vô hại; thiếu texture hoặc tệp có thể khiến phần đó hiển thị sai hoặc biến mất."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通常是模组发布时就为空的缓冲区。该部位或消息在模组本身中就不存在；无害。"
+            "value" : "模组指定的文件或缓冲区无法加载。发布时就为空的缓冲区无害；缺失的贴图或文件可能导致该部位显示异常或消失。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通常是模組發布時就為空的緩衝區。該部位或訊息在模組本身中就不存在；無害。"
+            "value" : "模組指定的檔案或緩衝區無法載入。發布時就為空的緩衝區無害；缺少的貼圖或檔案可能導致該部位顯示異常或消失。"
           }
         }
       }
