@@ -207,7 +207,9 @@ extension ModSupportStore {
     /// The log's messages, one entry per distinct message, attributed to the
     /// mods its lines name. A log too large to read whole (higher log levels)
     /// is read at its start, where the first load's warnings are, and its end,
-    /// where a later reload's are.
+    /// where a later reload's are. A load at `log_level=info` or `debug`
+    /// (Detailed, Everything) also logs routine lines, unmarked; there only
+    /// messages that read like warnings are kept (`readsLikeWarning`).
     /// 3DMigoto writes some messages over several lines (a duplicate hash
     /// with both sections, a syntax error with a `^` marker line); those are
     /// kept together as one message. A reload (F10) re-reads every INI and
@@ -233,8 +235,16 @@ extension ModSupportStore {
         let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         var log = ModEngineLog(url: url, date: date, warnings: [])
         var index: [String: Int] = [:]
+        var verbose = false
+        // For each kept warning: whether it would be kept in a verbose load.
+        var warningLike: [Bool] = []
+        var message: [String] = []
+        var indented = false
+        var remaining = 0
         func add(_ message: [String]) {
             let warning = engineWarning(message, modNames: modNames)
+            let like = readsLikeWarning(message, indented: indented, kind: warning.kind)
+            if verbose && !like { return }
             if let position = index[warning.id] {
                 log.warnings[position].count += 1
                 return
@@ -242,9 +252,16 @@ extension ModSupportStore {
             guard log.warnings.count < maximumEngineWarnings else { log.truncated = true; return }
             index[warning.id] = log.warnings.count
             log.warnings.append(warning)
+            warningLike.append(like)
         }
-        var message: [String] = []
-        var remaining = 0
+        // The load turns out to be verbose: drop what was kept before it said so.
+        func becomeVerbose() {
+            verbose = true
+            log.warnings = log.warnings.indices.filter { warningLike[$0] }.map { log.warnings[$0] }
+            warningLike = Array(repeating: true, count: log.warnings.count)
+            index = [:]
+            for (position, warning) in log.warnings.enumerated() { index[warning.id] = position }
+        }
         for lines in parts {
             // A message never continues across the part that was not read.
             if !message.isEmpty { add(message) }
@@ -253,6 +270,14 @@ extension ModSupportStore {
             for raw in lines {
                 let text = raw.trimmingCharacters(in: .whitespaces)
                 guard !text.isEmpty else { continue }
+                if text.hasPrefix("log_level=") {
+                    // 3DMigoto names its level only from `info` up, early in each load.
+                    if !message.isEmpty { add(message) }
+                    message = []
+                    remaining = 0
+                    if text == "log_level=info" || text == "log_level=debug" { becomeVerbose() }
+                    continue
+                }
                 if let banner = loadBanner(text) {
                     // Banner lines end the open message and aren't messages themselves.
                     if !message.isEmpty { add(message) }
@@ -262,6 +287,8 @@ extension ModSupportStore {
                         log.warnings = []
                         log.truncated = false
                         index = [:]
+                        verbose = false
+                        warningLike = []
                     }
                     continue
                 }
@@ -272,6 +299,7 @@ extension ModSupportStore {
                 }
                 if !message.isEmpty { add(message) }
                 message = [text]
+                indented = raw.first?.isWhitespace ?? false
                 remaining = continuationLines(after: text)
             }
         }
@@ -281,13 +309,32 @@ extension ModSupportStore {
 
     enum LoadBanner { case separator, newLoad }
 
+    /// Warnings whose start is not a fixed format: a command's syntax error
+    /// (built at run time), and those with a value first, found by later text
+    /// (an expression or bind notice, a lock notice, the HLSL compiler's errors).
+    static let engineWarningFragments = ["Syntax Error in `", " cannot be statically evaluated: ", " bound as input ",
+        ": Potential deadlock scenario detected", ": error X", ": warning X"]
+
+    /// Whether a message reads like one 3DMigoto writes as a warning: at the
+    /// start of its line, with a kind Check Mods knows, or starting like one of
+    /// its warning formats (`engineWarningPrefixes`). Its routine `info` and
+    /// `debug` lines are mostly indented, and the rest start differently.
+    static func readsLikeWarning(_ message: [String], indented: Bool, kind: ModEngineWarning.Kind) -> Bool {
+        guard !indented, let first = message.first else { return false }
+        if kind != .other { return true }
+        return engineWarningPrefixes.contains { first.hasPrefix($0) }
+            || engineWarningFragments.contains { first.contains($0) }
+    }
+
     /// 3DMigoto's start and reload banners: a rule of dashes, " Reloading
     /// d3dx.ini...", "D3D11 DLL starting init - …" and status lines such as
-    /// "> Reloaded config in 1.805s"; also MacGacha's notes in a shortened
-    /// export ("[MacGacha left out N bytes here]").
+    /// "> Reloaded config in 1.805s", the game and 3DMigoto paths after the
+    /// start banner; also MacGacha's notes in a shortened export
+    /// ("[MacGacha left out N bytes here]").
     static func loadBanner(_ line: String) -> LoadBanner? {
         if line.count >= 10, line.allSatisfy({ $0 == "-" || $0 == "=" }) { return .separator }
-        if line.hasPrefix(">") || line.hasPrefix("[MacGacha ") { return .separator }
+        if line.hasPrefix(">") || line.hasPrefix("[MacGacha ") || line.hasPrefix("Game path: ")
+            || line.hasPrefix("3DMigoto path: ") { return .separator }
         let lowered = line.lowercased()
         if lowered.hasPrefix("reloading d3dx.ini") || lowered.contains("dll starting init") { return .newLoad }
         return nil

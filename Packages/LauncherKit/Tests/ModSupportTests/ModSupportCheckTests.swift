@@ -207,6 +207,46 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     #expect(log.warnings[3].modNames == ["Delta"])
 }
 
+@Test func aDetailedEngineLogKeepsOnlyWarnings() throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let lines = [
+        "D3D11 DLL starting init - v 0.0.0.0 - Mon Dec 14 19:20:00 2026",
+        "Game path: C:\\Games\\GenshinImpact.exe",
+        "3DMigoto path: C:\\Games\\d3d11.dll",
+        "----------- d3dx.ini settings -----------",
+        "[Logging]",
+        "  log_level=info",
+        "[Present]",
+        "  run = CommandListSkin",
+        "Unrecognised entry: pps-t0=ResourceTex",
+        " - [TextureOverrideBody] @ [\\Mods\\abc\\a.ini]",
+        "    ReloadShader shader not found: body",
+        "  override found for shader",
+        "Failed to load custom texture resource \\Mods\\abc\\tex.dds: 0x80070002",
+        "Substantiated custom Texture2D [ResourceTex], bind_flags=0x008",
+        "Syntax Error in `post` command: `$x = $`",
+        "                                      ^ Invalid variable: $",
+        "  [Present] @ [\\Mods\\abc\\a.ini]",
+        "shaders\\a.hlsl(3,1): error X3000: syntax error",
+    ]
+    let url = root.appendingPathComponent("genshin-1.d3d11_log.txt")
+    try writeFile(Data(lines.joined(separator: "\n").utf8), to: url)
+    let log = try #require(ModSupportStore.readEngineLog(url, modNames: ["abc": "Alpha"]))
+    #expect(log.warnings.map(\.text) == [
+        "Unrecognised entry: pps-t0=ResourceTex",
+        "Failed to load custom texture resource \\Mods\\abc\\tex.dds: 0x80070002",
+        "Invalid variable: $",
+        "shaders\\a.hlsl(3,1): error X3000: syntax error",
+    ])
+    // The same log at "Problems only" has no log_level line; then every line is a message, as before,
+    // but the paths after the start banner are not.
+    let plain = root.appendingPathComponent("genshin-2.d3d11_log.txt")
+    try writeFile(Data(lines.filter { !$0.contains("log_level=") }.joined(separator: "\n").utf8), to: plain)
+    let all = try #require(ModSupportStore.readEngineLog(plain, modNames: ["abc": "Alpha"]))
+    #expect(all.warnings.count == 11)
+    #expect(!all.warnings.contains { $0.text.hasPrefix("Game path") || $0.text.hasPrefix("3DMigoto path") })
+}
+
 @Test func aLargeEngineLogIsReadAtItsStartAndEnd() throws {
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     var data = Data([
