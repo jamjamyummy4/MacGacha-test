@@ -27,6 +27,12 @@ struct ModSupportModelTests {
             destination: URL(fileURLWithPath: "/Volumes/Games/MacGacha-ZZZ-Mods/x"), libraries: []))
     }
 
+    // Binary resources are generated locally and are required for distribution.
+    private nonisolated static var bundledPackageAvailable: Bool {
+        Bundle.main.url(forResource: "hsr-srmi", withExtension: "zip", subdirectory: "XXMI") != nil
+            || Bundle.main.url(forResource: "hsr-srmi", withExtension: "zip") != nil
+    }
+
     @Test(.enabled(if: bundledPackageAvailable)) func installsBundledPackageOfflineAndLeavesInjectionOff() async throws {
         let package = try await BundledXXMIPackage.load()
         let root = try temporaryRoot()

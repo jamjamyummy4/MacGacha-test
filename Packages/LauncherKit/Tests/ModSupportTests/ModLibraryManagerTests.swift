@@ -255,6 +255,14 @@ private func mod(named name: String, in store: ModSupportStore) async throws -> 
     #expect(name(["Firefly", "Maid Dress"]) == "Maid Dress")
 }
 
+@Test func importOriginsKeepEveryValidPart() {
+    #expect(ModSupportStore.importOrigin(["Pack.zip", "Firefly", "Maid"]) == "Pack.zip / Firefly / Maid")
+    #expect(ModSupportStore.importOrigin(["Pack.zip", "  ", "Firefly"]) == "Pack.zip / Firefly")
+    #expect(ModSupportStore.importOrigin(["", "a\u{0}b"]) == nil)
+    let long = String(repeating: "x", count: 200)
+    #expect(ModSupportStore.importOrigin([long, long, long, long]) == [long, long].joined(separator: " / "))
+}
+
 @Test func agentPlansKeepOnlyWellFormedEditsForTheAskedMods() throws {
     let answer = """
         Here is the plan:

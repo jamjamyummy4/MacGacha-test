@@ -148,6 +148,17 @@ extension ModSupportStore {
         return bare ? archiveName : inner
     }
 
+    /// "Archive.zip / Wrapper / Inner": each part checked on its own (a
+    /// display name can't hold "/"), at most 600 bytes; nil when none is valid.
+    static func importOrigin(_ parts: [String]) -> String? {
+        var kept: [String] = []
+        for part in parts.compactMap(validateDisplayName) {
+            guard (kept + [part]).joined(separator: " / ").utf8.count <= 600 else { break }
+            kept.append(part)
+        }
+        return kept.isEmpty ? nil : kept.joined(separator: " / ")
+    }
+
     /// Removes macOS's `__MACOSX` folders, `._` resource-fork files and
     /// `.DS_Store` files from a staged import. 3DMigoto would read a
     /// `._name.ini` as a broken INI. True when anything was removed.
@@ -275,7 +286,7 @@ extension ModSupportStore {
                 folder: folder)
             // The archive or folder name and the folders it wrapped the mod in
             // often name the character; the sorter reads them.
-            mod.origin = validateDisplayName(([source.lastPathComponent] + wrappers).joined(separator: " / "))
+            mod.origin = importOrigin([source.lastPathComponent] + wrappers)
             state.mods.append(mod)
             try saveState(state, layout: layout, fs: fs)
             return ModImportResult(name: name, skippedFiles: skipped)
