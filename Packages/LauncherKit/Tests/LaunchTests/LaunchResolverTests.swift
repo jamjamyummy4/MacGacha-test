@@ -220,8 +220,8 @@ private let fourK = DisplayPointSize(width: 1920, height: 1080, scale: 2, modes:
 @Test func metalFXAboveHalfGoesFullScreenAtAnEmulatedMode() throws {
     let value = try resolveUpscaled("genshin", display: fourK, scale: 75)
     #expect(value.metalFXUpscale?.step == MetalFXUpscaling.Step(percent: 75, width: 2880, height: 1620))
-    #expect(Array(value.arguments.suffix(8)) == ["-monitor", "1", "-screen-fullscreen", "1",
-        "-screen-width", "2880", "-screen-height", "1620"])
+    #expect(Array(value.arguments.suffix(10)) == ["-monitor", "1", "-screen-fullscreen", "1",
+        "-window-mode", "exclusive", "-screen-width", "2880", "-screen-height", "1620"])
     #expect(!value.arguments.contains("-popupwindow"))
     #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.metalSpatialUpscaleFactor=1.3334") == true)
     // Wine sizes the window in pixels and only pretends to change the mode.

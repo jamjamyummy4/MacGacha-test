@@ -16,7 +16,9 @@ import LauncherCore
 ///   Exclusive full screen would switch the real display mode.
 /// - A larger step (`Step`): Wine's Retina mode on and Wine's emulated mode
 ///   changes on (`EmulateModeset`, in the prefix's `X11 Driver` key, which
-///   win32u reads for every driver). The game goes full screen at one of the
+///   win32u reads for every driver). The game goes exclusive full screen
+///   (`-window-mode exclusive`; its default borderless full screen never
+///   changes the mode, so it would draw at the screen's full size) at one of the
 ///   sizes Wine then offers; Wine changes no real mode and maps the window to
 ///   the whole display, so the swap chain is the step's size while the window
 ///   fills the screen, and the factor brings the output to the screen's pixels.
@@ -123,7 +125,12 @@ public enum MetalFXUpscaling {
             return ["-screen-fullscreen", "0", "-popupwindow",
                 "-screen-width", String(plan.display.width), "-screen-height", String(plan.display.height)]
         }
-        return ["-screen-fullscreen", "1", "-screen-width", String(step.width), "-screen-height", String(step.height)]
+        // Exclusive full screen: Genshin's default full screen is a borderless
+        // window the size of the desktop, which never asks Wine for a mode,
+        // so the game would draw at the screen's full size. Exclusive makes
+        // DXMT call ChangeDisplaySettingsEx, which Wine only pretends to do.
+        return ["-screen-fullscreen", "1", "-window-mode", "exclusive",
+            "-screen-width", String(step.width), "-screen-height", String(step.height)]
     }
 
     /// For the session log.
