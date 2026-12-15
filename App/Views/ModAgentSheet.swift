@@ -122,12 +122,16 @@ struct ModAgentSheet: View {
                 Section("Jobs") {
                     Toggle("Sort into character folders", isOn: $sort)
                         .help("Moves each mod into its character's folder; you review every move first")
+                        .accessibilityLabel(Text("Sort into character folders"))
                     Toggle("Give clear names", isOn: $rename)
                         .help("Renames mods with unclear names, such as an archive's name, after the character and outfit")
+                        .accessibilityLabel(Text("Give clear names"))
                     Toggle("Fix problems that Check finds", isOn: $fix)
                         .help("Sends the INI text of mods with problems. Each fix it proposes is shown line by line before you apply it.")
+                        .accessibilityLabel(Text("Fix problems that Check finds"))
                     Toggle("Describe mods and what their keys do", isOn: $describe)
                         .help("Writes a description, tags and what each key and setting does, from the mods' INI files and readmes")
+                        .accessibilityLabel(Text("Describe mods and what their keys do"))
                     TextField("Anything else? (optional)", text: $instructions, axis: .vertical)
                         .lineLimit(2...4)
                 }

@@ -10895,7 +10895,7 @@
       }
     },
     "Can be changed in game. Keys: %lld, settings: %lld" : {
-      "comment" : "Tag help; the arguments are counts",
+      "comment" : "Mod tag help; the arguments are counts",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -51074,6 +51074,172 @@
         }
       }
     },
+    "Opens the agent with this mod; it proposes fixes and you review each change before it is applied" : {
+      "comment" : "Button help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den Agenten mit diesem Mod; er schlägt Korrekturen vor, und du prüfst jede Änderung, bevor sie angewendet wird"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el agente con este mod; propone correcciones y revisas cada cambio antes de aplicarlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l’agent avec ce mod ; il propose des corrections et vous vérifiez chaque modification avant qu’elle soit appliquée"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membuka agen dengan mod ini; agen mengusulkan perbaikan dan kamu meninjau tiap perubahan sebelum diterapkan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この MOD でエージェントを開きます。修正案が出され、適用前にすべての変更を確認できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 모드로 에이전트를 엽니다. 에이전트가 수정안을 제안하고, 적용 전에 모든 변경을 검토합니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o agente com este mod; ele propõe correções e você revisa cada alteração antes de aplicá-la"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает агента с этим модом; он предлагает исправления, и вы проверяете каждое изменение до применения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดเอเจนต์พร้อมม็อดนี้ เอเจนต์จะเสนอการแก้ไข และคุณตรวจทานทุกการเปลี่ยนแปลงก่อนนำไปใช้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкриває агента з цим модом; він пропонує виправлення, і ви перевіряєте кожну зміну до застосування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở tác tử với mod này; nó đề xuất cách sửa và bạn xem lại từng thay đổi trước khi áp dụng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用此模组打开智能体；它会提出修复，每项更改在应用前都由你审核"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用此模組打開智慧代理；它會提出修復，每項變更在套用前都由你審核"
+          }
+        }
+      }
+    },
+    "Opens the folder that holds the mod library in Finder" : {
+      "comment" : "Menu item help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den Ordner mit der Mod-Bibliothek im Finder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre en el Finder la carpeta que contiene la biblioteca de mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre dans le Finder le dossier qui contient la bibliothèque de mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membuka folder pustaka mod di Finder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD ライブラリのフォルダを Finder で開きます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder에서 모드 라이브러리 폴더를 엽니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre no Finder a pasta da biblioteca de mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает папку библиотеки модов в Finder"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดโฟลเดอร์คลังม็อดใน Finder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкриває теку бібліотеки модів у Finder"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở thư mục chứa thư viện mod trong Finder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中打开模组资源库所在的文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Finder 中打開模組資料庫所在的資料夾"
+          }
+        }
+      }
+    },
     "Opens the mod's folder in Finder" : {
       "comment" : "Button help",
       "localizations" : {
@@ -60795,6 +60961,89 @@
         }
       }
     },
+    "Reverses this change. Anything changed again since is left as it is." : {
+      "comment" : "History Undo button help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht diese Änderung rückgängig. Was seitdem erneut geändert wurde, bleibt, wie es ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshace este cambio. Lo que se haya vuelto a cambiar desde entonces se queda como está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annule cette modification. Ce qui a été modifié de nouveau depuis reste tel quel."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membatalkan perubahan ini. Yang sudah diubah lagi sejak itu dibiarkan apa adanya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この変更を取り消します。その後に再び変更されたものはそのままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 변경을 되돌립니다. 그 이후 다시 바뀐 것은 그대로 둡니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfaz esta alteração. O que foi alterado de novo desde então fica como está."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменяет это изменение. То, что с тех пор изменили снова, остаётся как есть."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลิกทำการเปลี่ยนแปลงนี้ สิ่งที่ถูกเปลี่ยนอีกครั้งหลังจากนั้นจะคงไว้ตามเดิม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасовує цю зміну. Те, що відтоді змінили знову, лишається як є."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác thay đổi này. Những gì đã đổi lại kể từ đó được giữ nguyên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销此更改。此后再次更改过的内容保持不变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤銷此變更。此後再次變更過的內容保持不變。"
+          }
+        }
+      }
+    },
     "Rosetta" : {
       "comment" : "Metal HUD element: whether the game runs through Rosetta",
       "localizations" : {
@@ -69925,7 +70174,7 @@
       }
     },
     "Tags: %@" : {
-      "comment" : "Agent proposal detail; the argument is a list of tags",
+      "comment" : "Agent proposal detail; the argument is a list",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -71261,85 +71510,85 @@
         }
       }
     },
-    "The game draws at %lld×%lld in full screen, and MetalFX sharpens it to the screen's full resolution. Wine only pretends to change the screen's resolution, so the screen itself stays as it is. Leave the game's own display mode on Fullscreen. If the picture is cut off or the wrong size, choose Half resolution." : {
-      "comment" : "Game Settings, MetalFX footer; the arguments are the game's width and height",
+    "The game draws at %@ in full screen, and MetalFX sharpens it to the screen's full resolution. Wine only pretends to change the screen's resolution, so the screen itself stays as it is. Leave the game's own display mode on Fullscreen. If the picture is cut off or the wrong size, choose Half resolution." : {
+      "comment" : "Game Settings, MetalFX footer; the argument is the game's size, such as 1800×1169",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Spiel zeichnet im Vollbild mit %1$lld×%2$lld, und MetalFX schärft es auf die volle Auflösung des Bildschirms. Wine täuscht den Auflösungswechsel nur vor, der Bildschirm selbst bleibt unverändert. Lass den Anzeigemodus des Spiels auf Vollbild. Ist das Bild abgeschnitten oder falsch groß, wähle „Halbe Auflösung“."
+            "value" : "Das Spiel zeichnet im Vollbild mit %@, und MetalFX schärft es auf die volle Auflösung des Bildschirms. Wine täuscht den Auflösungswechsel nur vor, der Bildschirm selbst bleibt unverändert. Lass den Anzeigemodus des Spiels auf Vollbild. Ist das Bild abgeschnitten oder falsch groß, wähle „Halbe Auflösung“."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El juego dibuja a %1$lld×%2$lld en pantalla completa y MetalFX lo afina a la resolución completa de la pantalla. Wine solo simula el cambio de resolución, así que la pantalla no cambia. Deja el modo de pantalla del juego en Pantalla completa. Si la imagen sale cortada o con el tamaño incorrecto, elige Media resolución."
+            "value" : "El juego dibuja a %@ en pantalla completa y MetalFX lo afina a la resolución completa de la pantalla. Wine solo simula el cambio de resolución, así que la pantalla no cambia. Deja el modo de pantalla del juego en Pantalla completa. Si la imagen sale cortada o con el tamaño incorrecto, elige Media resolución."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le jeu dessine en %1$lld×%2$lld en plein écran, et MetalFX l’affine à la pleine résolution de l’écran. Wine simule seulement le changement de résolution : l’écran lui-même ne change pas. Laissez le mode d’affichage du jeu sur Plein écran. Si l’image est coupée ou de mauvaise taille, choisissez Demi-résolution."
+            "value" : "Le jeu dessine en %@ en plein écran, et MetalFX l’affine à la pleine résolution de l’écran. Wine simule seulement le changement de résolution : l’écran lui-même ne change pas. Laissez le mode d’affichage du jeu sur Plein écran. Si l’image est coupée ou de mauvaise taille, choisissez Demi-résolution."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Game menggambar pada %1$lld×%2$lld dalam layar penuh, dan MetalFX menajamkannya ke resolusi penuh layar. Wine hanya berpura-pura mengubah resolusi layar, jadi layarnya sendiri tetap. Biarkan mode tampilan game pada Layar Penuh. Jika gambar terpotong atau ukurannya salah, pilih Setengah resolusi."
+            "value" : "Game menggambar pada %@ dalam layar penuh, dan MetalFX menajamkannya ke resolusi penuh layar. Wine hanya berpura-pura mengubah resolusi layar, jadi layarnya sendiri tetap. Biarkan mode tampilan game pada Layar Penuh. Jika gambar terpotong atau ukurannya salah, pilih Setengah resolusi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ゲームはフルスクリーンの %1$lld×%2$lld で描画し、MetalFX が画面のフル解像度に仕上げます。Wine は解像度を変えたように見せるだけなので、画面自体は変わりません。ゲームの表示モードはフルスクリーンのままにしてください。映像が切れたりサイズがおかしい場合は「半分の解像度」を選んでください。"
+            "value" : "ゲームはフルスクリーンの %@ で描画し、MetalFX が画面のフル解像度に仕上げます。Wine は解像度を変えたように見せるだけなので、画面自体は変わりません。ゲームの表示モードはフルスクリーンのままにしてください。映像が切れたりサイズがおかしい場合は「半分の解像度」を選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "게임은 전체 화면에서 %1$lld×%2$lld로 그리고, MetalFX가 화면의 전체 해상도로 선명하게 만듭니다. Wine은 해상도를 바꾸는 척만 하므로 화면 자체는 그대로입니다. 게임의 디스플레이 모드는 전체 화면으로 두세요. 화면이 잘리거나 크기가 맞지 않으면 ‘절반 해상도’를 선택하세요."
+            "value" : "게임은 전체 화면에서 %@로 그리고, MetalFX가 화면의 전체 해상도로 선명하게 만듭니다. Wine은 해상도를 바꾸는 척만 하므로 화면 자체는 그대로입니다. 게임의 디스플레이 모드는 전체 화면으로 두세요. 화면이 잘리거나 크기가 맞지 않으면 ‘절반 해상도’를 선택하세요."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O jogo desenha em %1$lld×%2$lld em tela cheia, e o MetalFX aprimora para a resolução total da tela. O Wine só finge mudar a resolução, então a tela em si fica como está. Deixe o modo de exibição do jogo em Tela cheia. Se a imagem ficar cortada ou do tamanho errado, escolha Metade da resolução."
+            "value" : "O jogo desenha em %@ em tela cheia, e o MetalFX aprimora para a resolução total da tela. O Wine só finge mudar a resolução, então a tela em si fica como está. Deixe o modo de exibição do jogo em Tela cheia. Se a imagem ficar cortada ou do tamanho errado, escolha Metade da resolução."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Игра рисует в полноэкранном режиме %1$lld×%2$lld, а MetalFX доводит картинку до полного разрешения экрана. Wine лишь изображает смену разрешения, сам экран не меняется. Оставьте в игре полноэкранный режим. Если картинка обрезана или не того размера, выберите «Половинное разрешение»."
+            "value" : "Игра рисует в полноэкранном режиме %@, а MetalFX доводит картинку до полного разрешения экрана. Wine лишь изображает смену разрешения, сам экран не меняется. Оставьте в игре полноэкранный режим. Если картинка обрезана или не того размера, выберите «Половинное разрешение»."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เกมจะวาดที่ %1$lld×%2$lld แบบเต็มหน้าจอ และ MetalFX จะทำให้คมชัดเป็นความละเอียดเต็มของหน้าจอ Wine แค่ทำทีเปลี่ยนความละเอียด หน้าจอจริงจึงไม่เปลี่ยน ให้ตั้งโหมดแสดงผลของเกมเป็นเต็มหน้าจอไว้ หากภาพถูกตัดหรือขนาดไม่ถูกต้อง ให้เลือกความละเอียดครึ่งหนึ่ง"
+            "value" : "เกมจะวาดที่ %@ แบบเต็มหน้าจอ และ MetalFX จะทำให้คมชัดเป็นความละเอียดเต็มของหน้าจอ Wine แค่ทำทีเปลี่ยนความละเอียด หน้าจอจริงจึงไม่เปลี่ยน ให้ตั้งโหมดแสดงผลของเกมเป็นเต็มหน้าจอไว้ หากภาพถูกตัดหรือขนาดไม่ถูกต้อง ให้เลือกความละเอียดครึ่งหนึ่ง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Гра малює в повноекранному режимі %1$lld×%2$lld, а MetalFX доводить картинку до повної роздільності екрана. Wine лише вдає зміну роздільності, сам екран не змінюється. Залиште в грі повноекранний режим. Якщо картинку обрізано чи вона не того розміру, виберіть «Половинна роздільність»."
+            "value" : "Гра малює в повноекранному режимі %@, а MetalFX доводить картинку до повної роздільності екрана. Wine лише вдає зміну роздільності, сам екран не змінюється. Залиште в грі повноекранний режим. Якщо картинку обрізано чи вона не того розміру, виберіть «Половинна роздільність»."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Game vẽ ở %1$lld×%2$lld toàn màn hình, và MetalFX làm nét lên độ phân giải đầy đủ của màn hình. Wine chỉ giả vờ đổi độ phân giải, nên màn hình thật vẫn giữ nguyên. Hãy để chế độ hiển thị của game ở Toàn màn hình. Nếu hình bị cắt hoặc sai kích thước, hãy chọn Nửa độ phân giải."
+            "value" : "Game vẽ ở %@ toàn màn hình, và MetalFX làm nét lên độ phân giải đầy đủ của màn hình. Wine chỉ giả vờ đổi độ phân giải, nên màn hình thật vẫn giữ nguyên. Hãy để chế độ hiển thị của game ở Toàn màn hình. Nếu hình bị cắt hoặc sai kích thước, hãy chọn Nửa độ phân giải."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "游戏以 %1$lld×%2$lld 全屏绘制，MetalFX 将其锐化到屏幕的完整分辨率。Wine 只是假装更改分辨率，屏幕本身保持不变。请将游戏的显示模式保持为全屏。如果画面被裁切或尺寸不对，请选择“一半分辨率”。"
+            "value" : "游戏以 %@ 全屏绘制，MetalFX 将其锐化到屏幕的完整分辨率。Wine 只是假装更改分辨率，屏幕本身保持不变。请将游戏的显示模式保持为全屏。如果画面被裁切或尺寸不对，请选择“一半分辨率”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "遊戲以 %1$lld×%2$lld 全螢幕繪製，MetalFX 將其銳化到螢幕的完整解析度。Wine 只是假裝變更解析度，螢幕本身保持不變。請將遊戲的顯示模式保持為全螢幕。如果畫面被裁切或尺寸不對，請選擇「一半解析度」。"
+            "value" : "遊戲以 %@ 全螢幕繪製，MetalFX 將其銳化到螢幕的完整解析度。Wine 只是假裝變更解析度，螢幕本身保持不變。請將遊戲的顯示模式保持為全螢幕。如果畫面被裁切或尺寸不對，請選擇「一半解析度」。"
           }
         }
       }
@@ -79745,6 +79994,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還原"
+          }
+        }
+      }
+    },
+    "Undo %@" : {
+      "comment" : "History; the argument is the change",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rückgängig machen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batalkan %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を取り消す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 실행 취소"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfazer %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลิกทำ %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасувати: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤銷 %@"
           }
         }
       }

@@ -309,8 +309,9 @@ struct GameSettingsSheet: View {
                             }
                         case .metalFX:
                             if let step = metalFXStep {
-                                Text("The game draws at \(step.width)×\(step.height) in full screen, and MetalFX sharpens it to the screen's full resolution. Wine only pretends to change the screen's resolution, so the screen itself stays as it is. Leave the game's own display mode on Fullscreen. If the picture is cut off or the wrong size, choose Half resolution.",
-                                    comment: "Game Settings, MetalFX footer; the arguments are the game's width and height")
+                                let size = "\(step.width)×\(step.height)"
+                                Text("The game draws at \(size) in full screen, and MetalFX sharpens it to the screen's full resolution. Wine only pretends to change the screen's resolution, so the screen itself stays as it is. Leave the game's own display mode on Fullscreen. If the picture is cut off or the wrong size, choose Half resolution.",
+                                    comment: "Game Settings, MetalFX footer; the argument is the game's size, such as 1800×1169")
                             } else {
                                 Text("The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed.")
                                 if let display = metalFXDisplay, MetalFXUpscaling.steps(for: display).isEmpty {

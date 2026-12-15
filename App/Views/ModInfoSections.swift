@@ -328,10 +328,15 @@ struct ModInfoSections: View {
         if !current.isEmpty { parts.append(current) }
         guard let first = parts.first else { return fallback }
         let rest = parts.dropFirst().map { word in
-            word.count > 1 && word.allSatisfy { $0.isUppercase || $0.isNumber } ? word : word.lowercased()
+            if acronyms.contains(word.lowercased()) { return word.uppercased() }
+            return word.count > 1 && word.allSatisfy { $0.isUppercase || $0.isNumber } ? word : word.lowercased()
         }
-        return ([first.prefix(1).uppercased() + first.dropFirst()] + rest).joined(separator: " ")
+        let lead = acronyms.contains(first.lowercased()) ? first.uppercased() : first.prefix(1).uppercased() + first.dropFirst()
+        return ([lead] + rest).joined(separator: " ")
     }
+
+    /// Words mod authors often write in lower case that read better as acronyms.
+    private static let acronyms: Set<String> = ["ui", "gui", "hud", "hp", "fx", "vfx", "sfx", "rgb", "nsfw", "id"]
 
     /// The user's or agent's note for a key or setting, if any.
     private func note(_ id: String) -> String? {
@@ -446,6 +451,7 @@ struct ModInfoSections: View {
                 .controlSize(.mini)
                 .labelsHidden()
                 .help("On (1) or off (0)")
+                .accessibilityLabel(Text(verbatim: title(setting)))
         } else if options.count > 1, options.count <= 24 {
             Picker("Value", selection: Binding(get: {
                 options.first { Double($0) == Double(setting.value) } ?? setting.value
@@ -455,8 +461,10 @@ struct ModInfoSections: View {
             .labelsHidden()
             .fixedSize()
             .help("The values the mod uses. Write what each means under the setting's details.")
+            .accessibilityLabel(Text(verbatim: title(setting)))
         } else {
             SettingValueField(value: setting.value) { change(setting, to: $0) }
+                .accessibilityLabel(Text(verbatim: title(setting)))
         }
     }
 

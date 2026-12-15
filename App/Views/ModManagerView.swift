@@ -512,6 +512,7 @@ struct ModManagerView: View {
                 ModProblemList(report: report)
                 HStack {
                     Button("Ask the Agent to Fix…") { sheet = .fix([mod.id]) }
+                        .help("Opens the agent with this mod; it proposes fixes and you review each change before it is applied")
                     Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
                 }
             }
@@ -644,6 +645,7 @@ struct ModManagerView: View {
                 }
                 Divider()
                 Button("Show Mods Folder") { model.revealModSupportFolder(gameID: gameID) }
+                    .help("Opens the folder that holds the mod library in Finder")
                 Toggle("Apply Changes to Running Game Automatically", isOn: $autoApply)
                     .help("While the game runs, copies each change into it right away; press F10 in game to reload")
             } label: {
@@ -873,6 +875,7 @@ private struct ModInspector: View {
                 Section("Problems") {
                     ModProblemList(report: report, limit: 12)
                     Button("Ask the Agent to Fix…") { onFix([mod.id]) }
+                        .help("Opens the agent with this mod; it proposes fixes and you review each change before it is applied")
                 }
             }
             if let unreadable = check?.unreadable.first(where: { $0.id == mod.id }) {
@@ -1093,12 +1096,17 @@ private struct ModHistoryPopover: View {
                                             model.undoModLibraryChange(change.id, gameID: gameID)
                                         }
                                         .disabled(model.isModSupportBusy(for: gameID))
+                                        .help("Reverses this change. Anything changed again since is left as it is.")
+                                        .accessibilityLabel(Text("Undo \(Self.title(change))",
+                                            comment: "History; the argument is the change"))
                                     }
                                 }
                             }
                         }
                     }
-                    .frame(maxHeight: 320)
+                    // A popover sizes a ScrollView to almost nothing, so give it
+                    // a height: about 48 points a row, up to 320.
+                    .frame(height: min(CGFloat(changes.count) * 48, 320))
                 }
             } else {
                 ProgressView()
