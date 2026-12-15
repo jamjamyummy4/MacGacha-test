@@ -446,11 +446,7 @@ struct ModInfoSections: View {
                 // The control carries the setting's name for VoiceOver.
                 .accessibilityHidden(true)
                 Spacer(minLength: 6)
-                if let note = note(setting.id) {
-                    settingControl(setting).help(note)
-                } else {
-                    settingControl(setting)
-                }
+                settingControl(setting, note: note(setting.id))
             }
             if expanded {
                 VStack(alignment: .leading, spacing: 6) {
@@ -485,7 +481,9 @@ struct ModInfoSections: View {
     }
 
     @ViewBuilder
-    private func settingControl(_ setting: ModSetting) -> some View {
+    /// The setting's control. Its help is the user's note when there is one,
+    /// else what the control takes.
+    private func settingControl(_ setting: ModSetting, note: String?) -> some View {
         // The kind of control comes from the values the mod's INI uses (and
         // its starting value), not from the current value: otherwise typing
         // 1 into a field that only knew 0 would turn it into a switch.
@@ -495,14 +493,17 @@ struct ModInfoSections: View {
         let options = known.contains(where: { Double($0) == current }) ? known : known + [setting.value]
         if Set(known.compactMap(Double.init)) == [0, 1], current == 0 || current == 1 {
             let isOn = Binding(get: { Double(setting.value) == 1 }, set: { change(setting, to: $0 ? "1" : "0") })
+            let help = note.map { Text(verbatim: $0) } ?? Text("On (1) or off (0)")
             Toggle(title(setting), isOn: isOn)
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
-                .help("On (1) or off (0)")
+                .help(help)
                 // A mini switch with a hidden label exposes no press action,
                 // so VoiceOver couldn't flip it; give it a plain checkbox's.
-                .accessibilityRepresentation { Toggle(title(setting), isOn: isOn) }
+                // The representation replaces the switch's accessibility
+                // entirely, so it needs the help again.
+                .accessibilityRepresentation { Toggle(title(setting), isOn: isOn).help(help) }
         } else if known.count > 1, options.count <= 24 {
             Picker(title(setting), selection: Binding(get: {
                 options.first { Double($0) == current } ?? setting.value
@@ -511,9 +512,10 @@ struct ModInfoSections: View {
             }
             .labelsHidden()
             .fixedSize()
-            .help("The values the mod uses. Write what each means under the setting's details.")
+            .help(note.map { Text(verbatim: $0) }
+                ?? Text("The values the mod uses. Write what each means under the setting's details."))
         } else {
-            SettingValueField(name: title(setting), value: setting.value) { change(setting, to: $0) }
+            SettingValueField(name: title(setting), value: setting.value, note: note) { change(setting, to: $0) }
         }
     }
 
@@ -589,12 +591,14 @@ struct ModInfoSections: View {
 private struct SettingValueField: View {
     let name: String
     let value: String
+    let note: String?
     let commit: (String) -> Void
     @State private var text: String
     @FocusState private var focused: Bool
 
-    init(name: String, value: String, commit: @escaping (String) -> Void) {
+    init(name: String, value: String, note: String?, commit: @escaping (String) -> Void) {
         self.name = name
+        self.note = note
         self.value = value
         self.commit = commit
         _text = State(initialValue: value)
@@ -609,7 +613,7 @@ private struct SettingValueField: View {
             .onSubmit(apply)
             .onChange(of: focused) { _, focused in if !focused { apply() } }
             .onChange(of: value) { _, value in if !focused { text = value } }
-            .help("A number. Press Return to use it.")
+            .help(note.map { Text(verbatim: $0) } ?? Text("A number. Press Return to use it."))
     }
 
     private func apply() {
