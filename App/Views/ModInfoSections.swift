@@ -486,18 +486,26 @@ struct ModInfoSections: View {
 
     @ViewBuilder
     private func settingControl(_ setting: ModSetting) -> some View {
-        let options = setting.options.contains(where: { Double($0) == Double(setting.value) })
-            ? setting.options : setting.options + [setting.value]
-        let numbers = Set(options.compactMap(Double.init))
-        if numbers == [0, 1] {
-            Toggle(title(setting), isOn: Binding(get: { Double(setting.value) == 1 }, set: { change(setting, to: $0 ? "1" : "0") }))
+        // The kind of control comes from the values the mod's INI uses (and
+        // its starting value), not from the current value: otherwise typing
+        // 1 into a field that only knew 0 would turn it into a switch.
+        let known = setting.options.contains(where: { Double($0) == Double(setting.variable.value) })
+            ? setting.options : setting.options + [setting.variable.value]
+        let current = Double(setting.value)
+        let options = known.contains(where: { Double($0) == current }) ? known : known + [setting.value]
+        if Set(known.compactMap(Double.init)) == [0, 1], current == 0 || current == 1 {
+            let isOn = Binding(get: { Double(setting.value) == 1 }, set: { change(setting, to: $0 ? "1" : "0") })
+            Toggle(title(setting), isOn: isOn)
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
                 .help("On (1) or off (0)")
-        } else if options.count > 1, options.count <= 24 {
+                // A mini switch with a hidden label exposes no press action,
+                // so VoiceOver couldn't flip it; give it a plain checkbox's.
+                .accessibilityRepresentation { Toggle(title(setting), isOn: isOn) }
+        } else if known.count > 1, options.count <= 24 {
             Picker(title(setting), selection: Binding(get: {
-                options.first { Double($0) == Double(setting.value) } ?? setting.value
+                options.first { Double($0) == current } ?? setting.value
             }, set: { change(setting, to: $0) })) {
                 ForEach(options, id: \.self) { Text(verbatim: $0).tag($0) }
             }

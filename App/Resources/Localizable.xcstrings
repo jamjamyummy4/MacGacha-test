@@ -20279,7 +20279,7 @@
       }
     },
     "Details for %@" : {
-      "comment" : "Accessibility label of a mod setting's details button; the argument is the setting's name"
+      "comment" : "Mod setting; the argument is the setting's name"
     },
     "Drag mods onto a folder in the sidebar to sort them, or drop new ones here." : {
       "localizations" : {
