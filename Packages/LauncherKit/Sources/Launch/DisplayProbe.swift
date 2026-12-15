@@ -4,6 +4,13 @@ import ColorSync
 import CoreGraphics
 import Foundation
 
+/// A width and height, in whatever unit its owner says.
+public struct DisplayModeSize: Sendable, Equatable, Hashable {
+    public let width: Int
+    public let height: Int
+    public init(width: Int, height: Int) { self.width = width; self.height = height }
+}
+
 /// A display's current size in points, which is how Wine sees it with
 /// Retina resolution off, and how many pixels it has per point.
 public struct DisplayPointSize: Sendable, Equatable, Hashable {
@@ -11,7 +18,13 @@ public struct DisplayPointSize: Sendable, Equatable, Hashable {
     public let height: Int
     /// 2 on Retina screens, 1 on most external ones.
     public let scale: Double
-    public init(width: Int, height: Int, scale: Double) { self.width = width; self.height = height; self.scale = scale }
+    /// The sizes of the display's modes as CoreGraphics lists them with
+    /// low-resolution duplicates (points for scaled modes), which is the list
+    /// Wine's Mac driver reports. Empty when unknown.
+    public let modes: [DisplayModeSize]
+    public init(width: Int, height: Int, scale: Double, modes: [DisplayModeSize] = []) {
+        self.width = width; self.height = height; self.scale = scale; self.modes = modes
+    }
 }
 
 public struct ConnectedDisplay: Sendable, Equatable, Hashable {
@@ -75,8 +88,15 @@ public struct SystemDisplayProbe: DisplayProbe {
         // A rotated display swaps its bounds but not its mode's pixel size.
         let pixels = Double(max(mode.pixelWidth, mode.pixelHeight))
         let points = Double(max(bounds.width, bounds.height))
+        let options = [kCGDisplayShowDuplicateLowResolutionModes as String: true] as CFDictionary
+        let all = CGDisplayCopyAllDisplayModes(id, options) as? [CGDisplayMode] ?? []
+        var modes: [DisplayModeSize] = []
+        for mode in all.prefix(1024) where mode.width > 0 && mode.height > 0 && mode.width <= 100_000 && mode.height <= 100_000 {
+            let size = DisplayModeSize(width: mode.width, height: mode.height)
+            if !modes.contains(size) { modes.append(size) }
+        }
         return DisplayPointSize(width: Int(bounds.width.rounded()), height: Int(bounds.height.rounded()),
-            scale: pixels / points)
+            scale: pixels / points, modes: modes)
     }
 
     /// Stable partition: preserve CoreGraphics order among the non-main displays.

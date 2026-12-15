@@ -745,6 +745,21 @@ import TestSupport
         }
     }
 
+    @Test func emulatedModesAreSetOnlyWhenAsked() async throws {
+        try await BlockingIO.run {
+            let temp = try TempDir(), fixture = try await PreparationFixture(root: temp.url)
+            try await fixture.preparer(FakeProcessRunner()).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            for value in [true, false] {
+                let runner = FakeProcessRunner()
+                try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request(retina: true, emulateModeset: value))
+                #expect(runner.invocations.map(\.arguments).contains(["reg", "add", "HKCU\\Software\\Wine\\X11 Driver", "/v", "EmulateModeset", "/t", "REG_SZ", "/d", value ? "y" : "n", "/f"]))
+            }
+            let runner = FakeProcessRunner()
+            try await fixture.preparer(runner).ensure(prefix: fixture.prefix, wineBinary: fixture.wine, request: fixture.request())
+            #expect(!runner.invocations.contains { $0.arguments.contains("EmulateModeset") })
+        }
+    }
+
     @Test(arguments: ["ProxyEnable", "ProxyServer", "ProxyOverride", "RetinaMode", "FullPath"])
     func interruptedRunCompletesNextTime(failure: String) async throws {
         try await BlockingIO.run {
@@ -899,8 +914,8 @@ private struct PreparationFixture: Sendable {
         prefix = try await PrefixManager(paths: paths, runner: FakeProcessRunner(), inspector: IdlePrefixInspector()).createPrefix(game: "genshin", backend: .dxmt, wineBinary: wine)
         try fs.createDirectory(at: SafeRelativePath("Prefixes/genshin-dxmt/drive_c/windows/system32"))
     }
-    func request(retina: Bool = false, nvidia: Bool = false) -> PreparationRequest {
-        PreparationRequest(retina: retina, steamShim: shim, dxmtExtras: [], nvidiaKeys: nvidia)
+    func request(retina: Bool = false, nvidia: Bool = false, emulateModeset: Bool? = nil) -> PreparationRequest {
+        PreparationRequest(retina: retina, steamShim: shim, dxmtExtras: [], nvidiaKeys: nvidia, emulateModeset: emulateModeset)
     }
     func preparer(_ runner: any ProcessRunner, fileOps: any FileOps = SystemFileOps(), log: EventLog? = nil) -> LaunchPreparation {
         LaunchPreparation(paths: paths, runner: runner, fileOps: fileOps, inspector: IdlePrefixInspector(),

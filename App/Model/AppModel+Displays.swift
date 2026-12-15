@@ -10,7 +10,7 @@ import Launch
     func refreshConnectedDisplays() {
         let names = displayNames()
         connectedDisplays = displayProbe.connectedDisplays().map {
-            ConnectedDisplay(id: $0.id, name: names[$0.id] ?? $0.name, isMain: $0.isMain)
+            ConnectedDisplay(id: $0.id, name: names[$0.id] ?? $0.name, isMain: $0.isMain, pointSize: $0.pointSize)
         }
     }
 }

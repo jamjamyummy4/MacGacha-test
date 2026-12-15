@@ -36,6 +36,33 @@ struct GameSettingsSheet: View {
         )
     }
 
+    /// The display the game opens on, for MetalFX's steps.
+    private var metalFXDisplay: DisplayPointSize? {
+        let chosen = settings.wrappedValue.display.flatMap { choice in model.connectedDisplays.first { $0.id == choice.id } }
+        return (chosen ?? model.connectedDisplays.first(where: \.isMain))?.pointSize
+    }
+
+    private var metalFXStep: MetalFXUpscaling.Step? {
+        metalFXDisplay.flatMap {
+            MetalFXUpscaling.step(nearest: settings.wrappedValue.metalFXRenderScale, in: MetalFXUpscaling.steps(for: $0))
+        }
+    }
+
+    private var metalFXScale: Binding<Int> {
+        Binding(
+            get: { metalFXStep?.percent ?? MetalFXUpscaling.halfPercent },
+            set: { percent in
+                var value = settings.wrappedValue
+                value.metalFXRenderScale = percent
+                settings.wrappedValue = value
+            }
+        )
+    }
+
+    private static func stepLabel(_ step: MetalFXUpscaling.Step) -> String {
+        "\(step.percent.formatted(.percent)) (\(step.width)×\(step.height))"
+    }
+
     private var settings: Binding<LaunchSettings> {
         Binding(
             get: { model.launchSettings(for: game.id) },
@@ -260,6 +287,15 @@ struct GameSettingsSheet: View {
                             Text("Retina").tag(ResolutionChoice.retina)
                         }
                         .pickerStyle(.segmented)
+                        if resolution.wrappedValue == .metalFX, let display = metalFXDisplay {
+                            Picker("Render scale", selection: metalFXScale) {
+                                Text("Half resolution").tag(MetalFXUpscaling.halfPercent)
+                                ForEach(MetalFXUpscaling.steps(for: display), id: \.self) { step in
+                                    Text(verbatim: Self.stepLabel(step)).tag(step.percent)
+                                }
+                            }
+                            .help("How much of the screen's resolution the game draws at before MetalFX sharpens it to full resolution")
+                        }
                     } else {
                         Toggle("Retina resolution", isOn: settings.retina)
                     }
@@ -272,7 +308,15 @@ struct GameSettingsSheet: View {
                                 Text("MetalFX needs DXMT graphics.")
                             }
                         case .metalFX:
-                            Text("The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed.")
+                            if let step = metalFXStep {
+                                Text("The game draws at \(step.width)×\(step.height) in full screen, and MetalFX sharpens it to the screen's full resolution. Wine only pretends to change the screen's resolution, so the screen itself stays as it is. Leave the game's own display mode on Fullscreen. If the picture is cut off or the wrong size, choose Half resolution.",
+                                    comment: "Game Settings, MetalFX footer; the arguments are the game's width and height")
+                            } else {
+                                Text("The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed.")
+                                if let display = metalFXDisplay, MetalFXUpscaling.steps(for: display).isEmpty {
+                                    Text("This screen has no sizes between half and full resolution with its shape, so half resolution is the only step.")
+                                }
+                            }
                             Text("For a cleaner picture, raise Render Resolution in the game's graphics settings: above 1.0 the game draws extra detail before MetalFX sharpens it.")
                         case .retina:
                             Text("Sharper, but much heavier on the GPU.")

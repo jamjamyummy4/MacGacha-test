@@ -146,9 +146,10 @@ func onlyGenshinEditionsRequireWPFSoftwareRendering(backend: RuntimeBackend, com
 private let retinaScreen = DisplayPointSize(width: 1512, height: 982, scale: 2)
 
 private func resolveUpscaled(_ game: String, backend: RuntimeBackend = .dxmt, retina: Bool = true,
-    display: DisplayPointSize? = retinaScreen, upscaling: Bool = true) throws -> ResolvedLaunch {
+    display: DisplayPointSize? = retinaScreen, upscaling: Bool = true, scale: Int = 50) throws -> ResolvedLaunch {
     var settings = LaunchSettings.defaults(for: game)
     settings.backend = backend; settings.retina = retina; settings.metalFXUpscaling = upscaling
+    settings.metalFXRenderScale = scale
     let main = "00000000-0000-0000-0000-000000000001"
     return try LaunchResolver.resolve(recipe: #require(Recipes.recipe(for: game)), settings: settings,
         installRoot: installRoot, prefix: prefix, wineBinary: wine, proxyPort: 12345,
@@ -158,7 +159,8 @@ private func resolveUpscaled(_ game: String, backend: RuntimeBackend = .dxmt, re
 
 @Test(arguments: ["genshin", "genshin-cn"]) func metalFXUpscalingFillsTheScreenAtHalfResolution(game: String) throws {
     let value = try resolveUpscaled(game)
-    #expect(value.metalFXUpscale == retinaScreen)
+    #expect(value.metalFXUpscale == MetalFXUpscaling.Plan(display: retinaScreen, step: nil))
+    #expect(value.preparation.emulateModeset == false)
     #expect(value.environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"] == "1")
     #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.metalSpatialUpscaleFactor=2.00") == true)
     #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.preferredMaxFrameRate=60") == true)
@@ -191,6 +193,50 @@ private func resolveUpscaled(_ game: String, backend: RuntimeBackend = .dxmt, re
         #expect(!value.arguments.contains("-popupwindow"))
         #expect(value.preparation.retina)
     }
+}
+
+// A MacBook Pro 14" at its default "looks like 1512 × 982" and a 4K screen at "looks like 1920 × 1080".
+private let laptop = DisplayPointSize(width: 1512, height: 982, scale: 2, modes: [
+    DisplayModeSize(width: 1147, height: 745), DisplayModeSize(width: 1352, height: 878),
+    DisplayModeSize(width: 1512, height: 982), DisplayModeSize(width: 1800, height: 1169)])
+private let fourK = DisplayPointSize(width: 1920, height: 1080, scale: 2, modes: [
+    DisplayModeSize(width: 1920, height: 1080), DisplayModeSize(width: 2560, height: 1440)])
+
+@Test func metalFXStepsAreWineSizesWithTheScreensShape() {
+    #expect(MetalFXUpscaling.steps(for: laptop) == [MetalFXUpscaling.Step(percent: 60, width: 1800, height: 1169)])
+    #expect(MetalFXUpscaling.steps(for: fourK).map(\.percent) == [67, 75, 83])
+    #expect(MetalFXUpscaling.steps(for: fourK).map(\.width) == [2560, 2880, 3200])
+    // A portrait screen gets the same sizes turned on their side.
+    let portrait = DisplayPointSize(width: 1080, height: 1920, scale: 2)
+    #expect(MetalFXUpscaling.steps(for: portrait).first == MetalFXUpscaling.Step(percent: 67, width: 1440, height: 2560))
+    #expect(MetalFXUpscaling.steps(for: DisplayPointSize(width: 1920, height: 1080, scale: 1)).isEmpty)
+    let steps = MetalFXUpscaling.steps(for: fourK)
+    #expect(MetalFXUpscaling.step(nearest: 50, in: steps) == nil)
+    #expect(MetalFXUpscaling.step(nearest: 70, in: steps)?.percent == 67)
+    #expect(MetalFXUpscaling.step(nearest: 71, in: steps)?.percent == 75)
+    #expect(MetalFXUpscaling.step(nearest: 95, in: steps)?.percent == 83)
+}
+
+@Test func metalFXAboveHalfGoesFullScreenAtAnEmulatedMode() throws {
+    let value = try resolveUpscaled("genshin", display: fourK, scale: 75)
+    #expect(value.metalFXUpscale?.step == MetalFXUpscaling.Step(percent: 75, width: 2880, height: 1620))
+    #expect(Array(value.arguments.suffix(8)) == ["-monitor", "1", "-screen-fullscreen", "1",
+        "-screen-width", "2880", "-screen-height", "1620"])
+    #expect(!value.arguments.contains("-popupwindow"))
+    #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.metalSpatialUpscaleFactor=1.3334") == true)
+    // Wine sizes the window in pixels and only pretends to change the mode.
+    #expect(value.preparation.retina)
+    #expect(value.preparation.emulateModeset == true)
+}
+
+@Test func metalFXFallsBackToHalfWithoutAStep() throws {
+    let value = try resolveUpscaled("genshin", display: retinaScreen, scale: 75)
+    #expect(value.metalFXUpscale == MetalFXUpscaling.Plan(display: retinaScreen, step: nil))
+    #expect(value.arguments.contains("-popupwindow"))
+    #expect(value.preparation.emulateModeset == false)
+    // Only Genshin on DXMT touches the setting.
+    #expect(try resolveUpscaled("genshin", backend: .d3dmetal).preparation.emulateModeset == nil)
+    #expect(try resolveUpscaled("starrail").preparation.emulateModeset == nil)
 }
 
 @Test(arguments: ["genshin", "starrail", "zzz"], [RuntimeBackend.dxmt, .d3dmetal]) func patchesOffIsDirectLaunch(game: String, backend: RuntimeBackend) throws {

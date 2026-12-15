@@ -134,6 +134,15 @@ import TestSupport
         #expect(encoded["metalFXUpscaling"] as? Bool == true)
         #expect(try JSONDecoder().decode(LaunchSettings.self, from: data) == settings)
     }
+    @Test func metalFXRenderScaleDefaultsToHalfAndStaysInRange() throws {
+        #expect(try JSONDecoder().decode(LaunchSettings.self, from: Data(#"{"backend":"dxmt"}"#.utf8)).metalFXRenderScale == 50)
+        #expect(try JSONDecoder().decode(LaunchSettings.self, from: Data(#"{"metalFXRenderScale":200}"#.utf8)).metalFXRenderScale == 95)
+        var settings = LaunchSettings.defaults(for: "genshin")
+        settings.metalFXRenderScale = 75
+        #expect(try JSONDecoder().decode(LaunchSettings.self, from: JSONEncoder().encode(settings)) == settings)
+        settings.metalFXRenderScale = 20
+        #expect(throws: LauncherError.self) { try settings.validate() }
+    }
     @Test func unlockSettingsRoundTrip() throws {
         var settings = LaunchSettings.defaults(for: "genshin-cn")
         settings.unlockFPS = true; settings.unlockTarget = 360

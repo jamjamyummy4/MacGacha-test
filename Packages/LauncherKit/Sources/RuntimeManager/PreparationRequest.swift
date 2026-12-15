@@ -21,10 +21,13 @@ public struct PreparationRequest: Equatable, Sendable {
     /// The ZZZ edition whose saved WebView render method is cleared, if any.
     public let webViewRenderReset: Region?
     public let wpfSoftwareRendering: Bool
+    /// Wine's emulated display mode changes (`EmulateModeset`): written as on
+    /// or off when set, left alone when nil.
+    public let emulateModeset: Bool?
 
     public init(retina: Bool, steamShim: URL?, dxmtExtras: [String], nvidiaKeys: Bool, crypt32Native: Bool = false,
         starRailFrameRate: StarRailFrameRate? = nil, starRailRegion: Region = .global, windowsVersion: WineWindowsVersion? = nil,
-        webViewRenderReset: Region? = nil, wpfSoftwareRendering: Bool = false) {
+        webViewRenderReset: Region? = nil, wpfSoftwareRendering: Bool = false, emulateModeset: Bool? = nil) {
         self.windowsVersion = windowsVersion
         self.retina = retina; self.steamShim = steamShim
         self.dxmtExtras = dxmtExtras; self.nvidiaKeys = nvidiaKeys
@@ -32,5 +35,6 @@ public struct PreparationRequest: Equatable, Sendable {
         self.starRailFrameRate = starRailFrameRate; self.starRailRegion = starRailRegion
         self.webViewRenderReset = webViewRenderReset
         self.wpfSoftwareRendering = wpfSoftwareRendering
+        self.emulateModeset = emulateModeset
     }
 }

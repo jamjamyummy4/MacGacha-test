@@ -67,12 +67,16 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
     public var unlockTarget: Int
     /// DXMT's MetalFX spatial upscaler (see `MetalFXUpscaling`). Off by default.
     public var metalFXUpscaling: Bool
+    /// The width the game draws at with MetalFX, as a share of the screen's
+    /// (`MetalFXUpscaling.percentRange`; 50 is half resolution). The launch
+    /// uses the nearest step the display has.
+    public var metalFXRenderScale: Int
 
     public init(backend: RuntimeBackend, retina: Bool, frameLimit: Int?, directX12: Bool, compatibilityPatches: Bool, display: DisplayChoice? = nil,
         unlockFPS: Bool = false, unlockTarget: Int = 120, surroundSound: Bool = false, metalHUD: Bool = false,
         metalHUDContents: MetalHUDContents = .standard, metalHUDElements: [MetalHUDElement] = [.fps, .frameinterval, .gputime],
         metalHUDPosition: MetalHUDPosition = .topRight, metalHUDSize: MetalHUDSize = .standard,
-        metalFXUpscaling: Bool = false) {
+        metalFXUpscaling: Bool = false, metalFXRenderScale: Int = MetalFXUpscaling.halfPercent) {
         self.backend = backend; self.retina = retina; self.frameLimit = frameLimit
         self.directX12 = directX12; self.compatibilityPatches = compatibilityPatches; self.display = display
         self.unlockFPS = unlockFPS; self.unlockTarget = unlockTarget; self.surroundSound = surroundSound
@@ -80,6 +84,7 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
         self.metalHUDContents = metalHUDContents; self.metalHUDElements = metalHUDElements
         self.metalHUDPosition = metalHUDPosition; self.metalHUDSize = metalHUDSize
         self.metalFXUpscaling = metalFXUpscaling
+        self.metalFXRenderScale = metalFXRenderScale
     }
 
     public static func defaults(for game: String) -> Self {
@@ -88,7 +93,7 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: CodingKey { case backend, retina, frameLimit, directX12, compatibilityPatches, display, unlockFPS, unlockTarget, surroundSound, metalHUD,
-        metalHUDContents, metalHUDElements, metalHUDPosition, metalHUDSize, metalFXUpscaling }
+        metalHUDContents, metalHUDElements, metalHUDPosition, metalHUDSize, metalFXUpscaling, metalFXRenderScale }
     // The store supplies the game so absent fields get that game's defaults.
     // A standalone decoder uses the shared defaults (60 FPS, DirectX 12 off).
     static let gameKey = CodingUserInfoKey(rawValue: "MacGacha.launchSettings.game")!
@@ -116,6 +121,8 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
         unlockFPS = try c.decodeIfPresent(Bool.self, forKey: .unlockFPS) ?? defaults.unlockFPS
         unlockTarget = try c.decodeIfPresent(Int.self, forKey: .unlockTarget) ?? defaults.unlockTarget
         metalFXUpscaling = try c.decodeIfPresent(Bool.self, forKey: .metalFXUpscaling) ?? defaults.metalFXUpscaling
+        let scale = try c.decodeIfPresent(Int.self, forKey: .metalFXRenderScale) ?? defaults.metalFXRenderScale
+        metalFXRenderScale = min(MetalFXUpscaling.percentRange.upperBound, max(MetalFXUpscaling.percentRange.lowerBound, scale))
         try validate(for: decoder.userInfo[Self.gameKey] as? String)
     }
 
@@ -134,6 +141,7 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
         try c.encode(metalHUDSize, forKey: .metalHUDSize)
         try c.encode(unlockFPS, forKey: .unlockFPS); try c.encode(unlockTarget, forKey: .unlockTarget)
         try c.encode(metalFXUpscaling, forKey: .metalFXUpscaling)
+        try c.encode(metalFXRenderScale, forKey: .metalFXRenderScale)
     }
 
     public func validate(for game: String? = nil) throws {
@@ -143,6 +151,9 @@ public struct LaunchSettings: Codable, Equatable, Sendable {
         }
         if let frameLimit, ![30, 60, 90, 120].contains(frameLimit) {
             throw LauncherError.io("Frame limit must be Off, 30, 60, 90 or 120")
+        }
+        guard MetalFXUpscaling.percentRange.contains(metalFXRenderScale) else {
+            throw LauncherError.io("MetalFX render scale must be between 50 and 95 percent")
         }
         guard (61...360).contains(unlockTarget) else { throw LauncherError.io("Unlock target must be between 61 and 360") }
         if let game, GameDefinition.find(game)?.family == .starrail, unlockTarget != 120 {

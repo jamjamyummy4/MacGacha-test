@@ -92,6 +92,10 @@ public struct LaunchPreparation: Sendable {
             }
         }
         try await run(binary, ["reg", "add", "HKCU\\Software\\Wine\\Mac Driver", "/v", "RetinaMode", "/t", "REG_SZ", "/d", request.retina ? "y" : "n", "/f"], environment)
+        if let emulate = request.emulateModeset {
+            // win32u reads this from the X11 Driver key whatever the driver.
+            try await run(binary, ["reg", "add", "HKCU\\Software\\Wine\\X11 Driver", "/v", "EmulateModeset", "/t", "REG_SZ", "/d", emulate ? "y" : "n", "/f"], environment)
+        }
         // Apply per launch even to an already prepared prefix. The persistence
         // barrier below must succeed before launch or revision publication.
         if let version = request.windowsVersion {

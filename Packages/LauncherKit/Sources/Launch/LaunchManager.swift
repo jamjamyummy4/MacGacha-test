@@ -550,9 +550,7 @@ public actor LaunchManager {
             }
             if settings.metalFXUpscaling, settings.backend == .dxmt, MetalFXUpscaling.applies(to: game.id) {
                 // "unavailable": no display size, or a screen with no more pixels than points.
-                note(context, "metalfx=" + (resolved.metalFXUpscale.map {
-                    "\($0.width)x\($0.height) x\(MetalFXUpscaling.factor($0))"
-                } ?? "unavailable"))
+                note(context, "metalfx=" + (resolved.metalFXUpscale.map(MetalFXUpscaling.summary) ?? "unavailable"))
             }
             let processLaunch: ResolvedLaunch
             let expectedGamePath = WinePath.windowsPath(for: recipe.executable.resolved(against: installRoot))

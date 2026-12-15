@@ -30,8 +30,8 @@ public struct ResolvedLaunch: Equatable, Sendable {
     public let componentCopies: [LaunchComponentCopy]
     public let displayFallback: Bool
     public let fpsInjector: ResolvedFpsInjector?
-    /// The display DXMT's MetalFX upscaler outputs to, when it is on.
-    public var metalFXUpscale: DisplayPointSize? = nil
+    /// How DXMT's MetalFX upscaler is used, when it is on.
+    public var metalFXUpscale: MetalFXUpscaling.Plan? = nil
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.executable == rhs.executable && lhs.arguments == rhs.arguments && lhs.environment == rhs.environment
@@ -199,14 +199,16 @@ public enum LaunchResolver {
             currentDirectory: installRoot, hidden: settings.compatibilityPatches ? recipe.hidden : [],
             copyIfPresent: settings.compatibilityPatches ? recipe.copyIfPresent : [],
             blockedHosts: settings.compatibilityPatches ? recipe.blockedHosts : [],
-            preparation: PreparationRequest(retina: settings.retina && upscale == nil, steamShim: steamShim,
+            preparation: PreparationRequest(retina: upscale.map { $0.step != nil } ?? settings.retina, steamShim: steamShim,
                 dxmtExtras: dxmt ? (["winemetal.dll"] + (starRail ? ["nvngx.dll"] : [])) : [], nvidiaKeys: dxmt && starRail,
                 crypt32Native: requiredComponents.contains(.crypt32Fix),
                 starRailFrameRate: offersStarRailUnlock(recipe.game) ? (settings.unlockFPS ? .unlock120 : .restore) : nil,
                 starRailRegion: starRail ? (definition?.region ?? .global) : .global,
                 windowsVersion: definition.flatMap { [.genshin, .zzz, .honkaiImpact, .petitPlanet].contains($0.family) ? .win11 : nil },
                 webViewRenderReset: definition.flatMap { $0.family == .zzz && $0.region == .mainlandChina ? $0.region : nil },
-                wpfSoftwareRendering: definition?.family == .genshin),
+                wpfSoftwareRendering: definition?.family == .genshin,
+                // Set on every Genshin DXMT launch so a step's emulated modes don't outlive it.
+                emulateModeset: dxmt && MetalFXUpscaling.applies(to: recipe.game) ? upscale?.step != nil : nil),
             requiredComponents: requiredComponents, componentCopies: componentCopies, displayFallback: displayFallback, fpsInjector: fpsInjector,
             metalFXUpscale: upscale)
     }

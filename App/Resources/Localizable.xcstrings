@@ -29162,6 +29162,89 @@
         }
       }
     },
+    "Half resolution" : {
+      "comment" : "MetalFX render scale choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halbe Auflösung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Media resolución"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demi-résolution"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setengah resolusi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半分の解像度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "절반 해상도"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metade da resolução"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Половинное разрешение"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความละเอียดครึ่งหนึ่ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Половинна роздільність"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nửa độ phân giải"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一半分辨率"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一半解析度"
+          }
+        }
+      }
+    },
     "Has no keys or settings: it looks the same whenever it's on" : {
       "comment" : "Mod tag help",
       "localizations" : {
@@ -29899,6 +29982,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "3DMigoto 寫入 d3d11_log.txt 的內容多寡。MacGacha 會將該檔案拷貝到其日誌資料夾。"
+          }
+        }
+      }
+    },
+    "How much of the screen's resolution the game draws at before MetalFX sharpens it to full resolution" : {
+      "comment" : "Picker help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit welchem Anteil der Bildschirmauflösung das Spiel zeichnet, bevor MetalFX auf volle Auflösung schärft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué parte de la resolución de la pantalla dibuja el juego antes de que MetalFX la afine a resolución completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La part de la résolution de l’écran à laquelle le jeu dessine avant que MetalFX ne l’affine en pleine résolution"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seberapa besar resolusi layar yang digambar game sebelum MetalFX menajamkannya ke resolusi penuh"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX がフル解像度に仕上げる前に、ゲームが画面解像度のどれだけで描画するか"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX가 전체 해상도로 선명하게 만들기 전에 게임이 화면 해상도의 얼마로 그릴지"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto da resolução da tela o jogo desenha antes de o MetalFX aprimorar para a resolução total"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С какой долей разрешения экрана игра рисует, прежде чем MetalFX доведёт картинку до полного разрешения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกมจะวาดที่ความละเอียดเท่าใดของหน้าจอ ก่อนที่ MetalFX จะทำให้คมชัดเป็นความละเอียดเต็ม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З якою часткою роздільності екрана гра малює, перш ніж MetalFX доведе картинку до повної роздільності"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game vẽ ở bao nhiêu phần độ phân giải màn hình trước khi MetalFX làm nét lên độ phân giải đầy đủ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏以屏幕分辨率的多少进行绘制，然后由 MetalFX 锐化到完整分辨率"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遊戲以螢幕解析度的多少進行繪製，然後由 MetalFX 銳化到完整解析度"
           }
         }
       }
@@ -41430,6 +41596,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MetalFX 需要使用 DXMT 圖形。"
+          }
+        }
+      }
+    },
+    "MetalFX render scale" : {
+      "comment" : "Launch Details row",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX-Renderskalierung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escala de renderizado de MetalFX"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échelle de rendu MetalFX"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skala render MetalFX"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX のレンダースケール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 렌더 배율"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escala de renderização do MetalFX"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Масштаб рендеринга MetalFX"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สเกลการเรนเดอร์ MetalFX"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Масштаб рендерингу MetalFX"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tỷ lệ kết xuất MetalFX"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 渲染比例"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalFX 算繪比例"
           }
         }
       }
@@ -57977,6 +58226,89 @@
         }
       }
     },
+    "Render scale" : {
+      "comment" : "Game Settings picker",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renderskalierung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escala de renderizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échelle de rendu"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skala render"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レンダースケール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "렌더 배율"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escala de renderização"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Масштаб рендеринга"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สเกลการเรนเดอร์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Масштаб рендерингу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tỷ lệ kết xuất"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染比例"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "算繪比例"
+          }
+        }
+      }
+    },
     "Repair" : {
       "localizations" : {
         "de" : {
@@ -69827,6 +70159,89 @@
         }
       }
     },
+    "The game draws at %lld×%lld in full screen, and MetalFX sharpens it to the screen's full resolution. Wine only pretends to change the screen's resolution, so the screen itself stays as it is. Leave the game's own display mode on Fullscreen. If the picture is cut off or the wrong size, choose Half resolution." : {
+      "comment" : "Game Settings, MetalFX footer; the arguments are the game's width and height",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel zeichnet im Vollbild mit %1$lld×%2$lld, und MetalFX schärft es auf die volle Auflösung des Bildschirms. Wine täuscht den Auflösungswechsel nur vor, der Bildschirm selbst bleibt unverändert. Lass den Anzeigemodus des Spiels auf Vollbild. Ist das Bild abgeschnitten oder falsch groß, wähle „Halbe Auflösung“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego dibuja a %1$lld×%2$lld en pantalla completa y MetalFX lo afina a la resolución completa de la pantalla. Wine solo simula el cambio de resolución, así que la pantalla no cambia. Deja el modo de pantalla del juego en Pantalla completa. Si la imagen sale cortada o con el tamaño incorrecto, elige Media resolución."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu dessine en %1$lld×%2$lld en plein écran, et MetalFX l’affine à la pleine résolution de l’écran. Wine simule seulement le changement de résolution : l’écran lui-même ne change pas. Laissez le mode d’affichage du jeu sur Plein écran. Si l’image est coupée ou de mauvaise taille, choisissez Demi-résolution."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game menggambar pada %1$lld×%2$lld dalam layar penuh, dan MetalFX menajamkannya ke resolusi penuh layar. Wine hanya berpura-pura mengubah resolusi layar, jadi layarnya sendiri tetap. Biarkan mode tampilan game pada Layar Penuh. Jika gambar terpotong atau ukurannya salah, pilih Setengah resolusi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲームはフルスクリーンの %1$lld×%2$lld で描画し、MetalFX が画面のフル解像度に仕上げます。Wine は解像度を変えたように見せるだけなので、画面自体は変わりません。ゲームの表示モードはフルスクリーンのままにしてください。映像が切れたりサイズがおかしい場合は「半分の解像度」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임은 전체 화면에서 %1$lld×%2$lld로 그리고, MetalFX가 화면의 전체 해상도로 선명하게 만듭니다. Wine은 해상도를 바꾸는 척만 하므로 화면 자체는 그대로입니다. 게임의 디스플레이 모드는 전체 화면으로 두세요. 화면이 잘리거나 크기가 맞지 않으면 ‘절반 해상도’를 선택하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O jogo desenha em %1$lld×%2$lld em tela cheia, e o MetalFX aprimora para a resolução total da tela. O Wine só finge mudar a resolução, então a tela em si fica como está. Deixe o modo de exibição do jogo em Tela cheia. Se a imagem ficar cortada ou do tamanho errado, escolha Metade da resolução."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игра рисует в полноэкранном режиме %1$lld×%2$lld, а MetalFX доводит картинку до полного разрешения экрана. Wine лишь изображает смену разрешения, сам экран не меняется. Оставьте в игре полноэкранный режим. Если картинка обрезана или не того размера, выберите «Половинное разрешение»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกมจะวาดที่ %1$lld×%2$lld แบบเต็มหน้าจอ และ MetalFX จะทำให้คมชัดเป็นความละเอียดเต็มของหน้าจอ Wine แค่ทำทีเปลี่ยนความละเอียด หน้าจอจริงจึงไม่เปลี่ยน ให้ตั้งโหมดแสดงผลของเกมเป็นเต็มหน้าจอไว้ หากภาพถูกตัดหรือขนาดไม่ถูกต้อง ให้เลือกความละเอียดครึ่งหนึ่ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гра малює в повноекранному режимі %1$lld×%2$lld, а MetalFX доводить картинку до повної роздільності екрана. Wine лише вдає зміну роздільності, сам екран не змінюється. Залиште в грі повноекранний режим. Якщо картинку обрізано чи вона не того розміру, виберіть «Половинна роздільність»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game vẽ ở %1$lld×%2$lld toàn màn hình, và MetalFX làm nét lên độ phân giải đầy đủ của màn hình. Wine chỉ giả vờ đổi độ phân giải, nên màn hình thật vẫn giữ nguyên. Hãy để chế độ hiển thị của game ở Toàn màn hình. Nếu hình bị cắt hoặc sai kích thước, hãy chọn Nửa độ phân giải."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏以 %1$lld×%2$lld 全屏绘制，MetalFX 将其锐化到屏幕的完整分辨率。Wine 只是假装更改分辨率，屏幕本身保持不变。请将游戏的显示模式保持为全屏。如果画面被裁切或尺寸不对，请选择“一半分辨率”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遊戲以 %1$lld×%2$lld 全螢幕繪製，MetalFX 將其銳化到螢幕的完整解析度。Wine 只是假裝變更解析度，螢幕本身保持不變。請將遊戲的顯示模式保持為全螢幕。如果畫面被裁切或尺寸不對，請選擇「一半解析度」。"
+          }
+        }
+      }
+    },
     "The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed." : {
       "localizations" : {
         "de" : {
@@ -75007,6 +75422,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此檔案不是純文字，因此 MacGacha 不會變更它。"
+          }
+        }
+      }
+    },
+    "This screen has no sizes between half and full resolution with its shape, so half resolution is the only step." : {
+      "comment" : "Game Settings, MetalFX footer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Bildschirm hat keine Größen zwischen halber und voller Auflösung mit seinem Seitenverhältnis, daher ist halbe Auflösung die einzige Stufe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pantalla no tiene tamaños entre media y completa resolución con su proporción, así que media resolución es el único paso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet écran n’a aucune taille entre demi et pleine résolution avec ses proportions : la demi-résolution est donc le seul choix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layar ini tidak punya ukuran antara setengah dan resolusi penuh dengan rasio aspeknya, jadi setengah resolusi satu-satunya pilihan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この画面には、同じ縦横比で半分とフル解像度の間のサイズがないため、半分の解像度だけを選べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 화면에는 같은 화면비로 절반과 전체 해상도 사이의 크기가 없어 절반 해상도만 고를 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tela não tem tamanhos entre metade e a resolução total com sua proporção, então metade da resolução é a única opção."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У этого экрана нет размеров с его пропорциями между половинным и полным разрешением, поэтому доступно только половинное."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าจอนี้ไม่มีขนาดที่มีสัดส่วนเดียวกันระหว่างความละเอียดครึ่งหนึ่งและเต็ม จึงเลือกได้เพียงความละเอียดครึ่งหนึ่ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей екран не має розмірів із його пропорціями між половинною та повною роздільністю, тож доступна лише половинна."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Màn hình này không có kích thước nào cùng tỷ lệ giữa nửa và toàn bộ độ phân giải, nên chỉ có nửa độ phân giải."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此屏幕没有与其比例相同、介于一半与完整分辨率之间的尺寸，因此只能选择一半分辨率。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此螢幕沒有與其比例相同、介於一半與完整解析度之間的尺寸，因此只能選擇一半解析度。"
           }
         }
       }
