@@ -395,10 +395,12 @@ enum ModManagerPreferences {
         }
     }
 
-    func undoModLibraryChange(_ id: String, gameID: String) {
+    func undoModLibraryChange(_ id: String, title: String, gameID: String) {
         runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
             let result = try await store.undoLibraryChange(id: id)
-            guard !result.keptSteps.isEmpty else { return nil }
+            guard !result.keptSteps.isEmpty else {
+                return String(localized: "Undone: \(title).", comment: "Notice after undoing a mod library change; the argument is the History entry")
+            }
             return String(localized: "Undone, except \(result.keptSteps.count) changes made again since: \(result.keptSteps.prefix(3).joined(separator: ", ")).",
                 comment: "Notice after undoing a mod library change; the arguments are a count and a list")
         }

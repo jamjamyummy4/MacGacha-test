@@ -3,6 +3,7 @@
 import Testing
 @testable import MacGacha
 
+@MainActor
 struct ModInfoNameTests {
     @Test func variableNamesReadAsSentenceCaseWithAcronyms() {
         #expect(ModInfoSections.words("Frill_Leg", fallback: "") == "Frill leg")

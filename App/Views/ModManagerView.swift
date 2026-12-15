@@ -183,6 +183,7 @@ struct ModManagerView: View {
                         .contextMenu {
                             Button("Rename Folder…") { sheet = .renameFolder(folder) }
                             Button("Show in Finder") { model.revealModSupportFolder(named: folder, gameID: gameID) }
+                                .help("Opens the folder in Finder")
                             Divider()
                             Button("Delete Folder", role: .destructive) {
                                 if section == .folder(folder) { section = .unsorted }
@@ -437,6 +438,7 @@ struct ModManagerView: View {
             Divider()
             if mods.count == 1, let mod = mods.first {
                 Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
+                    .help("Opens the mod's folder in Finder")
                 Button("Remove…", role: .destructive) { removing = mod }
             }
         }
@@ -514,6 +516,7 @@ struct ModManagerView: View {
                     Button("Ask the Agent to Fix…") { sheet = .fix([mod.id]) }
                         .help("Opens the agent with this mod; it proposes fixes and you review each change before it is applied")
                     Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
+                        .help("Opens the mod's folder in Finder")
                 }
             }
         }
@@ -525,6 +528,7 @@ struct ModManagerView: View {
                 Text("Its problems and clashes aren't shown. The game may still load it.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
+                    .help("Opens the mod's folder in Finder")
             }
         }
         let partners = clashPartners(mod)
@@ -1093,7 +1097,7 @@ private struct ModHistoryPopover: View {
                                         Text("Undone").font(.caption).foregroundStyle(.secondary)
                                     } else {
                                         Button("Undo") {
-                                            model.undoModLibraryChange(change.id, gameID: gameID)
+                                            model.undoModLibraryChange(change.id, title: Self.title(change), gameID: gameID)
                                         }
                                         .disabled(model.isModSupportBusy(for: gameID))
                                         .help("Reverses this change. Anything changed again since is left as it is.")

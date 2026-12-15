@@ -114,6 +114,8 @@ struct ModAgentSheet: View {
                         Text("All Mods (\(library.count))", comment: "Agent scope; the argument is a count")
                             .tag(Scope.all)
                     }
+                    .accessibilityLabel(Text("Work On"))
+                    .help("Which mods the agent looks at")
                     if scope != .unsorted {
                         Text("Mods already in a folder are checked too, and moved when their folder looks wrong.")
                             .font(.caption).foregroundStyle(.secondary)
@@ -134,6 +136,8 @@ struct ModAgentSheet: View {
                         .accessibilityLabel(Text("Describe mods and what their keys do"))
                     TextField("Anything else? (optional)", text: $instructions, axis: .vertical)
                         .lineLimit(2...4)
+                        .accessibilityLabel(Text("Anything else? (optional)"))
+                        .help("Extra instructions for the agent, in your own words")
                 }
                 Section("Run With") {
                     Picker("Provider", selection: $provider) {
@@ -179,6 +183,8 @@ struct ModAgentSheet: View {
             }
         }
         TextField("claude path (optional)", text: $claudePath, prompt: Text(ClaudeCodeAgent.usualPath))
+            .accessibilityLabel(Text("claude path (optional)"))
+            .help("Where Claude Code's claude command is, if MacGacha doesn't find it by itself")
         Text("Uses Claude Code's own sign-in and plan. Its file, shell and web tools stay off: it only reads what MacGacha sends.")
             .font(.caption).foregroundStyle(.secondary)
     }

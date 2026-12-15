@@ -446,14 +446,13 @@ struct ModInfoSections: View {
             ? setting.options : setting.options + [setting.value]
         let numbers = Set(options.compactMap(Double.init))
         if numbers == [0, 1] {
-            Toggle("On", isOn: Binding(get: { Double(setting.value) == 1 }, set: { change(setting, to: $0 ? "1" : "0") }))
+            Toggle(title(setting), isOn: Binding(get: { Double(setting.value) == 1 }, set: { change(setting, to: $0 ? "1" : "0") }))
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
                 .help("On (1) or off (0)")
-                .accessibilityLabel(Text(verbatim: title(setting)))
         } else if options.count > 1, options.count <= 24 {
-            Picker("Value", selection: Binding(get: {
+            Picker(title(setting), selection: Binding(get: {
                 options.first { Double($0) == Double(setting.value) } ?? setting.value
             }, set: { change(setting, to: $0) })) {
                 ForEach(options, id: \.self) { Text(verbatim: $0).tag($0) }
@@ -461,10 +460,8 @@ struct ModInfoSections: View {
             .labelsHidden()
             .fixedSize()
             .help("The values the mod uses. Write what each means under the setting's details.")
-            .accessibilityLabel(Text(verbatim: title(setting)))
         } else {
-            SettingValueField(value: setting.value) { change(setting, to: $0) }
-                .accessibilityLabel(Text(verbatim: title(setting)))
+            SettingValueField(name: title(setting), value: setting.value) { change(setting, to: $0) }
         }
     }
 
@@ -538,19 +535,21 @@ struct ModInfoSections: View {
 
 /// A number typed in, applied on Return or when the field loses focus.
 private struct SettingValueField: View {
+    let name: String
     let value: String
     let commit: (String) -> Void
     @State private var text: String
     @FocusState private var focused: Bool
 
-    init(value: String, commit: @escaping (String) -> Void) {
+    init(name: String, value: String, commit: @escaping (String) -> Void) {
+        self.name = name
         self.value = value
         self.commit = commit
         _text = State(initialValue: value)
     }
 
     var body: some View {
-        TextField("Value", text: $text)
+        TextField(name, text: $text)
             .labelsHidden()
             .multilineTextAlignment(.trailing)
             .frame(width: 70)

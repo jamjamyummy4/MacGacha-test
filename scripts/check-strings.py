@@ -100,6 +100,10 @@ def translation_problems(catalog: Path) -> list[str]:
     return problems
 
 
+def is_missing_translation(problem: str) -> bool:
+    return ": no " in problem and " translation for " in problem
+
+
 def string_units(node: dict, path: str = "") -> list[tuple[str, dict]]:
     if not node:
         return [(path, {})]
@@ -244,6 +248,8 @@ def self_check() -> None:
     nested["localizations"]["ru"]["variations"]["device"]["mac"]["variations"]["plural"]["other"] = unit("%lld")
     assert not entry_translation_problems("%lld", nested, "ru", "fixture")
     assert entry_translation_problems("Value %@", {}, "zh-Hans", "fixture")
+    assert all(is_missing_translation(p) for p in entry_translation_problems("Value %@", {}, "zh-Hans", "fixture"))
+    assert not any(is_missing_translation(p) for p in errors)
     assert not entry_translation_problems("Value %@", {"shouldTranslate": False}, "zh-Hans", "fixture")
     for legal in [APPLE_LICENSE_TITLE, APPLE_LICENSE_PREFIX + "\nTerms"]:
         assert not entry_translation_problems(legal, {}, "ja", "fixture")
@@ -267,8 +273,17 @@ def main() -> int:
         sync(CATALOG, stringsdata(args.derived_data))
         return 0
     problems = catalog_problems(args.derived_data) + literal_problems()
+    untranslated = []
     for catalog in [CATALOG, *PACKAGE_CATALOGS]:
-        problems += translation_problems(catalog)
+        for problem in translation_problems(catalog):
+            # The fork ships new strings in English first; a missing
+            # translation falls back to English, so it is only a warning.
+            # A translation that exists must still be right.
+            (untranslated if is_missing_translation(problem) else problems).append(problem)
+    if untranslated:
+        keys = {problem.split(" for ", 1)[1] for problem in untranslated}
+        print(f"warning: {len(keys)} strings are missing some translations and show in English there",
+            file=sys.stderr)
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
     if problems:

@@ -89,10 +89,15 @@ struct SortingRulesView: View {
             Toggle(isOn: rule.enabled) { EmptyView() }
                 .toggleStyle(.checkbox)
                 .labelsHidden()
-                .help(rule.wrappedValue.enabled ? String(localized: "On") : String(localized: "Off: kept but ignored"))
+                .help(rule.wrappedValue.enabled
+                    ? String(localized: "On. Click to turn this rule off; it's kept but ignored.")
+                    : String(localized: "Off: kept but ignored. Click to turn this rule on."))
+                .accessibilityLabel(rule.wrappedValue.text.isEmpty
+                    ? Text("Rule") : Text(verbatim: rule.wrappedValue.text))
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Rule", text: rule.text, prompt: Text(verbatim: Self.example))
                     .textFieldStyle(.plain)
+                    .accessibilityLabel(Text("Rule"))
                     .focused($focused, equals: rule.wrappedValue.id)
                     .foregroundStyle(rule.wrappedValue.enabled ? .primary : .secondary)
                 hint(rule.wrappedValue)

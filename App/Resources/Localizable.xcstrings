@@ -357,7 +357,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n'a pas pu joindre ses serveurs, car /etc/hosts les redirige"
+            "value" : "%@ n’a pas pu joindre ses serveurs, car /etc/hosts les redirige"
           }
         },
         "id" : {
@@ -605,7 +605,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de jouer à %@ avant la fin de l'installation."
+            "value" : "Impossible de jouer à %@ avant la fin de l’installation."
           }
         },
         "id" : {
@@ -688,7 +688,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s'est fermé au démarrage"
+            "value" : "%@ s’est fermé au démarrage"
           }
         },
         "id" : {
@@ -771,7 +771,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n'a pas pu joindre ses serveurs. Le Wi-Fi de l'école ou du travail les bloque peut-être"
+            "value" : "%@ n’a pas pu joindre ses serveurs. Le Wi-Fi de l’école ou du travail les bloque peut-être"
           }
         },
         "id" : {
@@ -1020,7 +1020,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est un jeu Windows. MacGacha l'exécute avec ces composants de compatibilité, adaptés aux paramètres du jeu."
+            "value" : "%@ est un jeu Windows. MacGacha l’exécute avec ces composants de compatibilité, adaptés aux paramètres du jeu."
           }
         },
         "id" : {
@@ -1351,7 +1351,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est prêt. MacGacha l'utilisera dès qu'aucun jeu ni téléchargement ne sera en cours."
+            "value" : "%@ est prêt. MacGacha l’utilisera dès qu’aucun jeu ni téléchargement ne sera en cours."
           }
         },
         "id" : {
@@ -1434,7 +1434,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est en cours d'exécution"
+            "value" : "%@ est en cours d’exécution"
           }
         },
         "id" : {
@@ -1517,7 +1517,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est en cours d'exécution — quittez-le pour jouer à celui-ci"
+            "value" : "%@ est en cours d’exécution — quittez-le pour jouer à celui-ci"
           }
         },
         "id" : {
@@ -1771,7 +1771,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ de l'espace libre indiqué par le Finder est occupé par macOS (instantanés Time Machine et caches) et n'est pas encore utilisable. macOS le libère progressivement, ou vous pouvez le libérer dans Réglages Système › Général › Stockage."
+            "value" : "%@ de l’espace libre indiqué par le Finder est occupé par macOS (instantanés Time Machine et caches) et n’est pas encore utilisable. macOS le libère progressivement, ou vous pouvez le libérer dans Réglages Système › Général › Stockage."
           }
         },
         "id" : {
@@ -1937,7 +1937,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ fonctionne avec Wine, conçu pour les processeurs Intel. Rosetta 2 d'Apple le traduit sur ce Mac. Il est fourni gratuitement par Apple et s'installe en une minute environ."
+            "value" : "%@ fonctionne avec Wine, conçu pour les processeurs Intel. Rosetta 2 d’Apple le traduit sur ce Mac. Il est fourni gratuitement par Apple et s’installe en une minute environ."
           }
         },
         "id" : {
@@ -2892,7 +2892,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "/etc/hosts redirige les serveurs de ce jeu, la connexion risque d'échouer"
+            "value" : "/etc/hosts redirige les serveurs de ce jeu, la connexion risque d’échouer"
           }
         },
         "id" : {
@@ -3796,7 +3796,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une mise à jour des dépendances nécessite d'accepter les conditions de licence d'Apple"
+            "value" : "Une mise à jour des dépendances nécessite d’accepter les conditions de licence d’Apple"
           }
         },
         "id" : {
@@ -4289,7 +4289,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un outil requis n'a pas pu terminer. Consultez les diagnostics pour en savoir plus."
+            "value" : "Un outil requis n’a pas pu terminer. Consultez les diagnostics pour en savoir plus."
           }
         },
         "id" : {
@@ -4537,7 +4537,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une faute de frappe dans le mod, une commande d'un 3DMigoto plus récent ou une section écrite deux fois. 3DMigoto ignore la ligne, donc l'option ou l'effet auquel elle appartient peut ne pas fonctionner."
+            "value" : "Une faute de frappe dans le mod, une commande d’un 3DMigoto plus récent ou une section écrite deux fois. 3DMigoto ignore la ligne, donc l’option ou l’effet auquel elle appartient peut ne pas fonctionner."
           }
         },
         "id" : {
@@ -4865,7 +4865,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Au-delà de 120 FPS, les versions récentes du jeu ont déconnecté des joueurs avec l'erreur 10310-4001."
+            "value" : "Au-delà de 120 FPS, les versions récentes du jeu ont déconnecté des joueurs avec l’erreur 10310-4001."
           }
         },
         "id" : {
@@ -5111,7 +5111,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acceptez les conditions de licence avant d'installer ce composant."
+            "value" : "Acceptez les conditions de licence avant d’installer ce composant."
           }
         },
         "id" : {
@@ -5849,7 +5849,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les ressources audio ajoutées sont téléchargées, celles retirées libèrent de l'espace. Conservez-en au moins une."
+            "value" : "Les ressources audio ajoutées sont téléchargées, celles retirées libèrent de l’espace. Conservez-en au moins une."
           }
         },
         "id" : {
@@ -6014,7 +6014,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute « Exporter l'historique des vœux… » au menu de chaque jeu. Désactivé, MacGacha ne lit pas le lien de l'historique et ne contacte pas HoYoverse pour cela."
+            "value" : "Ajoute « Exporter l’historique des vœux… » au menu de chaque jeu. Désactivé, MacGacha ne lit pas le lien de l’historique et ne contacte pas HoYoverse pour cela."
           }
         },
         "id" : {
@@ -7270,7 +7270,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un autre lanceur a peut-être ajouté ces entrées. Supprimez ces noms d'hôte de /etc/hosts, par exemple avec sudo nano /etc/hosts dans Terminal, puis relancez le jeu. MacGacha ne modifie jamais ce fichier."
+            "value" : "Un autre lanceur a peut-être ajouté ces entrées. Supprimez ces noms d’hôte de /etc/hosts, par exemple avec sudo nano /etc/hosts dans Terminal, puis relancez le jeu. MacGacha ne modifie jamais ce fichier."
           }
         },
         "id" : {
@@ -7352,7 +7352,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une autre opération est déjà en cours. Attendez qu'elle se termine, puis réessayez."
+            "value" : "Une autre opération est déjà en cours. Attendez qu’elle se termine, puis réessayez."
           }
         },
         "id" : {
@@ -11653,7 +11653,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifiez une fois n'importe quelle option des paramètres graphiques du jeu, puis cliquez à nouveau sur Démarrer pour jouer à 120 FPS"
+            "value" : "Modifiez une fois n’importe quelle option des paramètres graphiques du jeu, puis cliquez à nouveau sur Démarrer pour jouer à 120 FPS"
           }
         },
         "id" : {
@@ -12349,7 +12349,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier un jeu en cours d'exécution enfreint les conditions d'utilisation de HoYoverse et peut entraîner le bannissement du compte. Le projet genshin-fps-unlock, dont la méthode est utilisée ici, indique que le seul déblocage des FPS n'entraîne pas de bannissement, mais MacGacha ne peut pas le garantir."
+            "value" : "Modifier un jeu en cours d’exécution enfreint les conditions d’utilisation de HoYoverse et peut entraîner le bannissement du compte. Le projet genshin-fps-unlock, dont la méthode est utilisée ici, indique que le seul déblocage des FPS n’entraîne pas de bannissement, mais MacGacha ne peut pas le garantir."
           }
         },
         "id" : {
@@ -13768,7 +13768,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérification de l'espace libre…"
+            "value" : "Vérification de l’espace libre…"
           }
         },
         "id" : {
@@ -13932,7 +13932,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérification de la taille et de l'espace libre…"
+            "value" : "Vérification de la taille et de l’espace libre…"
           }
         },
         "id" : {
@@ -18622,7 +18622,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de démarrer l'assistant réseau pour %@"
+            "value" : "Impossible de démarrer l’assistant réseau pour %@"
           }
         },
         "id" : {
@@ -19218,7 +19218,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "D3DMetal est un logiciel Apple. Vous devrez accepter les conditions de licence d'Apple avant son téléchargement."
+            "value" : "D3DMetal est un logiciel Apple. Vous devrez accepter les conditions de licence d’Apple avant son téléchargement."
           }
         },
         "id" : {
@@ -22755,7 +22755,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Téléchargement… Entrées jusqu'ici : %lld"
+            "value" : "Téléchargement… Entrées jusqu’ici : %lld"
           }
         },
         "id" : {
@@ -23660,7 +23660,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La modification et le test des niveaux dans Miliastra Wonderland ne fonctionneront plus tant que vous ne l'aurez pas réinstallé."
+            "value" : "La modification et le test des niveaux dans Miliastra Wonderland ne fonctionneront plus tant que vous ne l’aurez pas réinstallé."
           }
         },
         "id" : {
@@ -23991,7 +23991,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des entrées de /etc/hosts envoient les serveurs du jeu vers une autre adresse, le jeu n'a donc pas pu se connecter."
+            "value" : "Des entrées de /etc/hosts envoient les serveurs du jeu vers une autre adresse, le jeu n’a donc pas pu se connecter."
           }
         },
         "id" : {
@@ -24566,7 +24566,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporter l'historique des vœux"
+            "value" : "Exporter l’historique des vœux"
           }
         },
         "id" : {
@@ -24648,7 +24648,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporter l'historique des vœux…"
+            "value" : "Exporter l’historique des vœux…"
           }
         },
         "id" : {
@@ -24712,6 +24712,9 @@
           }
         }
       }
+    },
+    "Extra instructions for the agent, in your own words" : {
+      "comment" : "Text field help"
     },
     "Extracting Miliastra Sandbox…" : {
       "localizations" : {
@@ -26623,7 +26626,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limite de fréquence d'images"
+            "value" : "Limite de fréquence d’images"
           }
         },
         "id" : {
@@ -28024,7 +28027,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les dossiers des jeux, les versions qu'ils utilisent et tout ce dont un jeu en cours ou la récupération de fichiers a besoin n'apparaissent jamais ici."
+            "value" : "Les dossiers des jeux, les versions qu’ils utilisent et tout ce dont un jeu en cours ou la récupération de fichiers a besoin n’apparaissent jamais ici."
           }
         },
         "id" : {
@@ -28352,7 +28355,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les jeux occupent beaucoup d'espace. Choisissez un disque avec au moins 100 Go disponibles."
+            "value" : "Les jeux occupent beaucoup d’espace. Choisissez un disque avec au moins 100 Go disponibles."
           }
         },
         "id" : {
@@ -28434,7 +28437,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les jeux qui utilisent cette version ne démarreront pas tant que vous ne l'aurez pas réinstallée."
+            "value" : "Les jeux qui utilisent cette version ne démarreront pas tant que vous ne l’aurez pas réinstallée."
           }
         },
         "id" : {
@@ -28681,7 +28684,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obtenir Game Porting Toolkit auprès d'Apple"
+            "value" : "Obtenir Game Porting Toolkit auprès d’Apple"
           }
         },
         "id" : {
@@ -30164,7 +30167,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le hunting est un outil de 3DMigoto pour les créateurs de mods : ses touches mettent en évidence et ignorent les shaders et tampons du jeu pour trouver leurs hashs. « Activé » active ces touches ; « Désactivé jusqu’à activation en jeu » les laisse désactivées jusqu'à ce que sa propre touche soit pressée. Pour jouer, « Désactivé » ou la valeur par défaut du paquet est préférable."
+            "value" : "Le hunting est un outil de 3DMigoto pour les créateurs de mods : ses touches mettent en évidence et ignorent les shaders et tampons du jeu pour trouver leurs hashs. « Activé » active ces touches ; « Désactivé jusqu’à activation en jeu » les laisse désactivées jusqu’à ce que sa propre touche soit pressée. Pour jouer, « Désactivé » ou la valeur par défaut du paquet est préférable."
           }
         },
         "id" : {
@@ -30328,7 +30331,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si aucune fenêtre ne s'affiche, ouvrez Terminal et exécutez softwareupdate --install-rosetta."
+            "value" : "Si aucune fenêtre ne s’affiche, ouvrez Terminal et exécutez softwareupdate --install-rosetta."
           }
         },
         "id" : {
@@ -30738,7 +30741,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importer D3DMetal depuis Game Porting Toolkit d'Apple"
+            "value" : "Importer D3DMetal depuis Game Porting Toolkit d’Apple"
           }
         },
         "id" : {
@@ -32170,7 +32173,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tampon d'indices : cet élément n'est pas dessiné."
+            "value" : "Tampon d’indices : cet élément n’est pas dessiné."
           }
         },
         "id" : {
@@ -33977,7 +33980,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Environnement d'exécution installé"
+            "value" : "Environnement d’exécution installé"
           }
         },
         "id" : {
@@ -36042,7 +36045,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conservée pour l'instant"
+            "value" : "Conservée pour l’instant"
           }
         },
         "id" : {
@@ -37453,7 +37456,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moins d'une minute restante"
+            "value" : "Moins d’une minute restante"
           }
         },
         "id" : {
@@ -37947,7 +37950,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limite les téléchargements, mises à jour et pré-téléchargements des jeux pour que les autres apps du réseau restent rapides. Les changements s'appliquent aussitôt aux téléchargements en cours."
+            "value" : "Limite les téléchargements, mises à jour et pré-téléchargements des jeux pour que les autres apps du réseau restent rapides. Les changements s’appliquent aussitôt aux téléchargements en cours."
           }
         },
         "id" : {
@@ -38357,7 +38360,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Environnement d'exécution local"
+            "value" : "Environnement d’exécution local"
           }
         },
         "id" : {
@@ -38767,7 +38770,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Journaux de ce qu'affichent le jeu et Wine pendant que vous jouez. Ils restent sur ce Mac et facilitent les signalements de bugs. Lorsqu'ils sont désactivés, MacGacha ne conserve que le nécessaire pour remettre les fichiers du jeu en place."
+            "value" : "Journaux de ce qu’affichent le jeu et Wine pendant que vous jouez. Ils restent sur ce Mac et facilitent les signalements de bugs. Lorsqu’ils sont désactivés, MacGacha ne conserve que le nécessaire pour remettre les fichiers du jeu en place."
           }
         },
         "id" : {
@@ -38931,7 +38934,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche du lien de l'historique…"
+            "value" : "Recherche du lien de l’historique…"
           }
         },
         "id" : {
@@ -39919,7 +39922,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacGacha ne sait pas encore ce dont %@ a besoin. Choisissez les environnements d'exécution manuellement ou réessayez dans un instant."
+            "value" : "MacGacha ne sait pas encore ce dont %@ a besoin. Choisissez les environnements d’exécution manuellement ou réessayez dans un instant."
           }
         },
         "id" : {
@@ -40001,7 +40004,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacGacha n'a pas pu identifier l'édition de ce dossier. Sélectionnez une installation officielle avec sa configuration de launcher."
+            "value" : "MacGacha n’a pas pu identifier l’édition de ce dossier. Sélectionnez une installation officielle avec sa configuration de launcher."
           }
         },
         "id" : {
@@ -40165,7 +40168,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacGacha n'a pas pu ouvrir le programme d'installation de Rosetta d'Apple. Ouvrez Terminal, exécutez softwareupdate --install-rosetta, puis réessayez."
+            "value" : "MacGacha n’a pas pu ouvrir le programme d’installation de Rosetta d’Apple. Ouvrez Terminal, exécutez softwareupdate --install-rosetta, puis réessayez."
           }
         },
         "id" : {
@@ -40329,7 +40332,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacGacha remet en place les fichiers du jeu. Vous pourrez jouer une fois l'opération terminée."
+            "value" : "MacGacha remet en place les fichiers du jeu. Vous pourrez jouer une fois l’opération terminée."
           }
         },
         "id" : {
@@ -40412,7 +40415,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacGacha met à jour les dépendances tout seul, mais cette mise à jour nécessite d'abord votre accord. %@ sera prêt à jouer dès qu'elle sera installée."
+            "value" : "MacGacha met à jour les dépendances tout seul, mais cette mise à jour nécessite d’abord votre accord. %@ sera prêt à jouer dès qu’elle sera installée."
           }
         },
         "id" : {
@@ -40494,7 +40497,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacGacha charge dans le jeu un petit assistant qui relève uniquement sa limite de fréquence d'images. Il ne modifie ni les fichiers du jeu ni rien d'autre dans le jeu."
+            "value" : "MacGacha charge dans le jeu un petit assistant qui relève uniquement sa limite de fréquence d’images. Il ne modifie ni les fichiers du jeu ni rien d’autre dans le jeu."
           }
         },
         "id" : {
@@ -40659,7 +40662,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacGacha supprime de %@ les fichiers du jeu qu'il gère. Les autres fichiers de ce dossier sont conservés."
+            "value" : "MacGacha supprime de %@ les fichiers du jeu qu’il gère. Les autres fichiers de ce dossier sont conservés."
           }
         },
         "id" : {
@@ -41234,7 +41237,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Données de maillage : cet élément n'est pas dessiné."
+            "value" : "Données de maillage : cet élément n’est pas dessiné."
           }
         },
         "id" : {
@@ -41809,7 +41812,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mise à l'échelle MetalFX"
+            "value" : "Mise à l’échelle MetalFX"
           }
         },
         "id" : {
@@ -43700,7 +43703,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Miliastra Sandbox n'a pas été mis à jour : %@"
+            "value" : "Miliastra Sandbox n’a pas été mis à jour : %@"
           }
         },
         "id" : {
@@ -44277,7 +44280,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus d'options pour %@"
+            "value" : "Plus d’options pour %@"
           }
         },
         "id" : {
@@ -46882,7 +46885,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun événement pour l'instant"
+            "value" : "Aucun événement pour l’instant"
           }
         },
         "id" : {
@@ -46964,7 +46967,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus aucun jeu ne l'utilise. Les fichiers des jeux et les connexions enregistrées sont ailleurs et restent."
+            "value" : "Plus aucun jeu ne l’utilise. Les fichiers des jeux et les connexions enregistrées sont ailleurs et restent."
           }
         },
         "id" : {
@@ -47046,7 +47049,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun jeu n'utilise cette version et elle n'est pas épinglée. Vous pouvez la réinstaller depuis Dépendances."
+            "value" : "Aucun jeu n’utilise cette version et elle n’est pas épinglée. Vous pouvez la réinstaller depuis Dépendances."
           }
         },
         "id" : {
@@ -49184,87 +49187,8 @@
         }
       }
     },
-    "Off: kept but ignored" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus: bleibt erhalten, wird ignoriert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivada: se conserva pero se ignora"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désactivée : gardée mais ignorée"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mati: disimpan tetapi diabaikan"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフ：残しますが無視されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "꺼짐: 남아 있지만 무시됨"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desligada: mantida, mas ignorada"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выкл.: сохраняется, но не учитывается"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ปิด: เก็บไว้แต่ไม่ใช้"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вимк.: зберігається, але не враховується"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tắt: giữ lại nhưng bỏ qua"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭：保留但不生效"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉：保留但不生效"
-          }
-        }
-      }
+    "Off: kept but ignored. Click to turn this rule on." : {
+      "comment" : "Sorting rule switch help"
     },
     "OK" : {
       "localizations" : {
@@ -50006,6 +49930,9 @@
           }
         }
       }
+    },
+    "On. Click to turn this rule off; it's kept but ignored." : {
+      "comment" : "Sorting rule switch help"
     },
     "One of your sorting rules" : {
       "localizations" : {
@@ -50927,7 +50854,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez l'image disque de Game Porting Toolkit d'Apple, puis relancez l'analyse, ou choisissez le dossier qui la contient."
+            "value" : "Ouvrez l’image disque de Game Porting Toolkit d’Apple, puis relancez l’analyse, ou choisissez le dossier qui la contient."
           }
         },
         "id" : {
@@ -51009,7 +50936,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S'ouvre dans votre navigateur"
+            "value" : "S’ouvre dans votre navigateur"
           }
         },
         "id" : {
@@ -51156,6 +51083,9 @@
           }
         }
       }
+    },
+    "Opens the folder in Finder" : {
+      "comment" : "Menu item help"
     },
     "Opens the folder that holds the mod library in Finder" : {
       "comment" : "Menu item help",
@@ -52904,7 +52834,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "P'tite Planète"
+            "value" : "P’tite Planète"
           }
         },
         "id" : {
@@ -53480,7 +53410,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lit l'illustration animée du jeu lorsque HoYoPlay la fournit. Les images fixes consomment moins d'énergie."
+            "value" : "Lit l’illustration animée du jeu lorsque HoYoPlay la fournit. Les images fixes consomment moins d’énergie."
           }
         },
         "id" : {
@@ -54474,7 +54404,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Délai d'affichage"
+            "value" : "Délai d’affichage"
           }
         },
         "id" : {
@@ -55792,7 +55722,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lire les conditions de licence d'Apple"
+            "value" : "Lire les conditions de licence d’Apple"
           }
         },
         "id" : {
@@ -59582,7 +59512,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Relancer l'analyse"
+            "value" : "Relancer l’analyse"
           }
         },
         "id" : {
@@ -61801,7 +61731,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Environnements d'exécution"
+            "value" : "Environnements d’exécution"
           }
         },
         "id" : {
@@ -63960,7 +63890,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Règle la fréquence sur 120 FPS dans les paramètres graphiques du jeu avant chaque lancement. Tant que cette option est activée, le jeu masque son réglage de fréquence d'images. La désactiver rétablit la fréquence à 60 FPS."
+            "value" : "Règle la fréquence sur 120 FPS dans les paramètres graphiques du jeu avant chaque lancement. Tant que cette option est activée, le jeu masque son réglage de fréquence d’images. La désactiver rétablit la fréquence à 60 FPS."
           }
         },
         "id" : {
@@ -64373,7 +64303,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La configuration n'a pas abouti : %@"
+            "value" : "La configuration n’a pas abouti : %@"
           }
         },
         "id" : {
@@ -64701,7 +64631,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher à nouveau la fenêtre d'Apple"
+            "value" : "Afficher à nouveau la fenêtre d’Apple"
           }
         },
         "id" : {
@@ -65358,7 +65288,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher l'arrière-plan animé"
+            "value" : "Afficher l’arrière-plan animé"
           }
         },
         "id" : {
@@ -65789,7 +65719,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Affiche les jeux des serveurs de cette région. Un téléchargement ou un jeu de l'autre région continue lorsque vous changez. La Chine continentale est en bêta : la connexion n'a pas encore été testée."
+            "value" : "Affiche les jeux des serveurs de cette région. Un téléchargement ou un jeu de l’autre région continue lorsque vous changez. La Chine continentale est en bêta : la connexion n’a pas encore été testée."
           }
         },
         "id" : {
@@ -66531,7 +66461,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certains fichiers du jeu ne sont pas encore restaurés. MacGacha continue d'essayer — ou choisissez Réessayer la restauration dans le menu …."
+            "value" : "Certains fichiers du jeu ne sont pas encore restaurés. MacGacha continue d’essayer — ou choisissez Réessayer la restauration dans le menu …."
           }
         },
         "id" : {
@@ -68527,7 +68457,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter cette mise à jour. Les jeux continuent d'utiliser la version actuelle."
+            "value" : "Arrêter cette mise à jour. Les jeux continuent d’utiliser la version actuelle."
           }
         },
         "id" : {
@@ -69184,7 +69114,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le son surround n'était pas disponible pour ce lancement, le jeu a donc utilisé la stéréo"
+            "value" : "Le son surround n’était pas disponible pour ce lancement, le jeu a donc utilisé la stéréo"
           }
         },
         "id" : {
@@ -70357,7 +70287,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus long que d'habitude"
+            "value" : "Plus long que d’habitude"
           }
         },
         "id" : {
@@ -70685,7 +70615,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet écran n'est pas connecté, le jeu s'ouvre donc sur l'écran principal. Les modifications s'appliquent la prochaine fois que vous cliquez sur Démarrer."
+            "value" : "Cet écran n’est pas connecté, le jeu s’ouvre donc sur l’écran principal. Les modifications s’appliquent la prochaine fois que vous cliquez sur Démarrer."
           }
         },
         "id" : {
@@ -71445,7 +71375,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le jeu s'est fermé — remise en place de ses fichiers…"
+            "value" : "Le jeu s’est fermé — remise en place de ses fichiers…"
           }
         },
         "id" : {
@@ -71610,7 +71540,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le jeu s'affiche en demi-résolution dans une fenêtre sans bordure qui remplit l'écran, et MetalFX l'affine jusqu'à la pleine résolution de l'écran. Laissez le mode d'affichage du jeu sur Fenêtré."
+            "value" : "Le jeu s’affiche en demi-résolution dans une fenêtre sans bordure qui remplit l’écran, et MetalFX l’affine jusqu’à la pleine résolution de l’écran. Laissez le mode d’affichage du jeu sur Fenêtré."
           }
         },
         "id" : {
@@ -71692,7 +71622,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le jeu s'affiche à la moitié de la résolution de l'écran et macOS l'étire pour remplir l'écran. Le plus rapide."
+            "value" : "Le jeu s’affiche à la moitié de la résolution de l’écran et macOS l’étire pour remplir l’écran. Le plus rapide."
           }
         },
         "id" : {
@@ -72105,7 +72035,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'éditeur de Miliastra Wonderland. Le jeu l'ouvre quand vous modifiez ou testez un niveau."
+            "value" : "L’éditeur de Miliastra Wonderland. Le jeu l’ouvre quand vous modifiez ou testez un niveau."
           }
         },
         "id" : {
@@ -73424,7 +73354,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le téléchargement n'a pas pu se terminer. Vérifiez votre connexion et réessayez."
+            "value" : "Le téléchargement n’a pas pu se terminer. Vérifiez votre connexion et réessayez."
           }
         },
         "id" : {
@@ -73588,7 +73518,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur de téléchargement n'a pas pu traiter la demande. Veuillez réessayer plus tard."
+            "value" : "Le serveur de téléchargement n’a pas pu traiter la demande. Veuillez réessayer plus tard."
           }
         },
         "id" : {
@@ -73752,7 +73682,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d'enregistrer le fichier à cet endroit. Choisissez-en un autre et réessayez."
+            "value" : "Impossible d’enregistrer le fichier à cet endroit. Choisissez-en un autre et réessayez."
           }
         },
         "id" : {
@@ -73834,7 +73764,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le fichier utilise le format UIGF, que des outils de suivi comme paimon.moe et starrailstation importent. Il reste sur ce Mac jusqu'à ce que vous le partagiez."
+            "value" : "Le fichier utilise le format UIGF, que des outils de suivi comme paimon.moe et starrailstation importent. Il reste sur ce Mac jusqu’à ce que vous le partagiez."
           }
         },
         "id" : {
@@ -74083,7 +74013,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La limite de fréquence d'images est de %lld FPS, le jeu ne la dépassera donc pas. Réglez la limite sur 120 ou « Désactivé » pour jouer à 120 FPS."
+            "value" : "La limite de fréquence d’images est de %lld FPS, le jeu ne la dépassera donc pas. Réglez la limite sur 120 ou « Désactivé » pour jouer à 120 FPS."
           }
         },
         "id" : {
@@ -74165,7 +74095,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La limite de fréquence d'images est définie dans la couche graphique, et non dans le jeu. Les modifications s'appliquent la prochaine fois que vous cliquez sur Démarrer."
+            "value" : "La limite de fréquence d’images est définie dans la couche graphique, et non dans le jeu. Les modifications s’appliquent la prochaine fois que vous cliquez sur Démarrer."
           }
         },
         "id" : {
@@ -74247,7 +74177,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déblocage de la fréquence d'images n'a pas fonctionné cette fois, le jeu a tourné à sa fréquence normale"
+            "value" : "Le déblocage de la fréquence d’images n’a pas fonctionné cette fois, le jeu a tourné à sa fréquence normale"
           }
         },
         "id" : {
@@ -74329,7 +74259,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le jeu s'est fermé au démarrage."
+            "value" : "Le jeu s’est fermé au démarrage."
           }
         },
         "id" : {
@@ -74493,7 +74423,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le jeu mixe l'audio en 7.1. Sur un casque et des AirPods, il est lu en audio spatial, et une sortie 5.1 ou 7.1 reçoit directement les canaux. Choisissez aussi la sortie surround dans les réglages audio du jeu."
+            "value" : "Le jeu mixe l’audio en 7.1. Sur un casque et des AirPods, il est lu en audio spatial, et une sortie 5.1 ou 7.1 reçoit directement les canaux. Choisissez aussi la sortie surround dans les réglages audio du jeu."
           }
         },
         "id" : {
@@ -74739,7 +74669,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'écran principal est celui qui affiche la barre des menus. Les modifications s'appliquent la prochaine fois que vous cliquez sur Démarrer."
+            "value" : "L’écran principal est celui qui affiche la barre des menus. Les modifications s’appliquent la prochaine fois que vous cliquez sur Démarrer."
           }
         },
         "id" : {
@@ -75067,7 +74997,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'opération n'a pas pu se terminer. Vérifiez l'accès au dossier sélectionné et réessayez."
+            "value" : "L’opération n’a pas pu se terminer. Vérifiez l’accès au dossier sélectionné et réessayez."
           }
         },
         "id" : {
@@ -75149,7 +75079,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'opération a été annulée."
+            "value" : "L’opération a été annulée."
           }
         },
         "id" : {
@@ -75232,7 +75162,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'opération suspendue est abandonnée. %@"
+            "value" : "L’opération suspendue est abandonnée. %@"
           }
         },
         "id" : {
@@ -75396,7 +75326,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'opération enregistrée n'a pas pu être récupérée. Consultez les diagnostics pour en savoir plus."
+            "value" : "L’opération enregistrée n’a pas pu être récupérée. Consultez les diagnostics pour en savoir plus."
           }
         },
         "id" : {
@@ -75970,7 +75900,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'espace disque disponible est insuffisant. Libérez de l'espace et réessayez."
+            "value" : "L’espace disque disponible est insuffisant. Libérez de l’espace et réessayez."
           }
         },
         "id" : {
@@ -76052,7 +75982,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'espace est insuffisant pour tout installer en une fois, MacGacha installera donc en plusieurs parties. Le jeu ne sera pas jouable avant la fin."
+            "value" : "L’espace est insuffisant pour tout installer en une fois, MacGacha installera donc en plusieurs parties. Le jeu ne sera pas jouable avant la fin."
           }
         },
         "id" : {
@@ -76546,7 +76476,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ils ne contiennent aucune donnée, donc 3DMigoto affiche un avertissement orange quand il les utilise. La plupart contiennent un message ou un réglage que le mod a omis, sans conséquence ; un tampon de maillage vide signifie que cet élément n'est pas dessiné."
+            "value" : "Ils ne contiennent aucune donnée, donc 3DMigoto affiche un avertissement orange quand il les utilise. La plupart contiennent un message ou un réglage que le mod a omis, sans conséquence ; un tampon de maillage vide signifie que cet élément n’est pas dessiné."
           }
         },
         "id" : {
@@ -76959,7 +76889,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette distribution, Bilibili comprise, n'est pas encore prise en charge. Utilisez une installation officielle Global ou Chine continentale."
+            "value" : "Cette distribution, Bilibili comprise, n’est pas encore prise en charge. Utilisez une installation officielle Global ou Chine continentale."
           }
         },
         "id" : {
@@ -77206,7 +77136,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d'utiliser ce dossier : il chevauche un autre jeu ou un emplacement protégé, ou il s'agit d'un lien."
+            "value" : "Impossible d’utiliser ce dossier : il chevauche un autre jeu ou un emplacement protégé, ou il s’agit d’un lien."
           }
         },
         "id" : {
@@ -77288,7 +77218,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce dossier n'est pas vide. Choisissez un dossier vide ou utilisez une installation existante."
+            "value" : "Ce dossier n’est pas vide. Choisissez un dossier vide ou utilisez une installation existante."
           }
         },
         "id" : {
@@ -77541,7 +77471,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette opération nécessite %1$@ d'un coup, mais seuls %2$@ sont disponibles. MacGacha peut plutôt la terminer en plusieurs parties. %3$@ ne sera pas jouable avant la fin."
+            "value" : "Cette opération nécessite %1$@ d’un coup, mais seuls %2$@ sont disponibles. MacGacha peut plutôt la terminer en plusieurs parties. %3$@ ne sera pas jouable avant la fin."
           }
         },
         "id" : {
@@ -77705,7 +77635,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nombre d'affichages"
+            "value" : "Nombre d’affichages"
           }
         },
         "id" : {
@@ -80264,6 +80194,9 @@
         }
       }
     },
+    "Undone: %@." : {
+      "comment" : "Notice after undoing a mod library change; the argument is the History entry"
+    },
     "Uninstall" : {
       "localizations" : {
         "de" : {
@@ -80445,7 +80378,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La désinstallation n'a pas abouti"
+            "value" : "La désinstallation n’a pas abouti"
           }
         },
         "id" : {
@@ -80691,7 +80624,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Environnement d'exécution inconnu"
+            "value" : "Environnement d’exécution inconnu"
           }
         },
         "id" : {
@@ -80855,7 +80788,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Débloquer la fréquence d'images"
+            "value" : "Débloquer la fréquence d’images"
           }
         },
         "id" : {
@@ -80938,7 +80871,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Débloquer la fréquence d'images de %@ ?"
+            "value" : "Débloquer la fréquence d’images de %@ ?"
           }
         },
         "id" : {
@@ -83818,7 +83751,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le mod indique un fichier ou un tampon qui n'a pas pu être chargé. Un tampon fourni vide est sans danger ; une texture ou un fichier manquant peut faire disparaître cet élément ou lui donner un mauvais aspect."
+            "value" : "Le mod indique un fichier ou un tampon qui n’a pas pu être chargé. Un tampon fourni vide est sans danger ; une texture ou un fichier manquant peut faire disparaître cet élément ou lui donner un mauvais aspect."
           }
         },
         "id" : {
@@ -83961,89 +83894,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通常是遊戲中寫法的角色名稱。"
-          }
-        }
-      }
-    },
-    "Value" : {
-      "comment" : "Accessibility label of a number field",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valeur"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nilai"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "値"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "값"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valor"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Значение"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ค่า"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Значення"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Giá trị"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "值"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "值"
           }
         }
       }
@@ -85058,7 +84908,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attendez la fin du téléchargement de l'autre jeu ou suspendez-le"
+            "value" : "Attendez la fin du téléchargement de l’autre jeu ou suspendez-le"
           }
         },
         "id" : {
@@ -85882,7 +85732,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En attente d'activation"
+            "value" : "En attente d’activation"
           }
         },
         "id" : {
@@ -86690,6 +86540,12 @@
         }
       }
     },
+    "Where Claude Code's claude command is, if MacGacha doesn't find it by itself" : {
+      "comment" : "Text field help"
+    },
+    "Which mods the agent looks at" : {
+      "comment" : "Picker help"
+    },
     "While %@ was running, it made a new copy of a file MacGacha had set aside. The game folder keeps the new file. The older copy is in a recovery folder, so nothing was lost." : {
       "comment" : "The argument is the game's name",
       "localizations" : {
@@ -86708,7 +86564,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pendant l'exécution de %@, le jeu a créé une nouvelle copie d'un fichier que MacGacha avait mis de côté. Le dossier du jeu conserve le nouveau fichier. L'ancienne copie se trouve dans un dossier de récupération, rien n'a donc été perdu."
+            "value" : "Pendant l’exécution de %@, le jeu a créé une nouvelle copie d’un fichier que MacGacha avait mis de côté. Le dossier du jeu conserve le nouveau fichier. L’ancienne copie se trouve dans un dossier de récupération, rien n’a donc été perdu."
           }
         },
         "id" : {
@@ -87615,7 +87471,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export de l'historique des vœux"
+            "value" : "Export de l’historique des vœux"
           }
         },
         "id" : {
@@ -88686,7 +88542,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous avez importé D3DMetal vous-même, MacGacha demande donc d'abord."
+            "value" : "Vous avez importé D3DMetal vous-même, MacGacha demande donc d’abord."
           }
         },
         "id" : {
@@ -89264,7 +89120,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS demande s'il faut installer Rosetta. Cliquez sur Installer dans cette fenêtre et acceptez la licence d'Apple. MacGacha continue tout seul."
+            "value" : "macOS demande s’il faut installer Rosetta. Cliquez sur Installer dans cette fenêtre et acceptez la licence d’Apple. MacGacha continue tout seul."
           }
         },
         "id" : {
@@ -89428,7 +89284,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS affiche sa propre fenêtre pour installer Rosetta et peut demander le mot de passe de votre Mac. MacGacha n'y a jamais accès."
+            "value" : "macOS affiche sa propre fenêtre pour installer Rosetta et peut demander le mot de passe de votre Mac. MacGacha n’y a jamais accès."
           }
         },
         "id" : {
