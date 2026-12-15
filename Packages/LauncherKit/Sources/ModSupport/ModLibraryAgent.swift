@@ -206,7 +206,7 @@ extension ModSupportStore {
             jobs.append("Fix: for each problem listed, change the mod's INI text (op \"editINI\" with the whole new file text) only when the fix is certain: for example a file name the INI points to that exists under a slightly different name in the file list. To turn off a duplicate part, comment its lines out with \";\". When two mods change the same parts and both are on, you may turn one off (op \"setEnabled\" false) and say why. If a fix isn't certain, describe it in notes instead.")
         }
         if request.describe {
-            jobs.append("Describe: for each mod, one op \"describe\" with \"description\" (one short factual sentence the user sees beside the mod: what it changes, for which character and which of their outfits, for example \"Summer outfit for Vodyanitsa's default look\"; for a mod that isn't one character's, what it does), \"tags\" (up to 5 short words that help find and sort it, such as Outfit, Hair, Weapon, Effect, UI, NSFW, Toggles) and \"keys\": for each of the mod's keys, its \"id\" from \"keys\" as \"key\" and what pressing it does as \"does\" (for example \"Jacket on and off\" or \"Cycles 3 hair colours\"). Work out what a key does from its variables, its comment and where the INI text uses those variables; a key with a \"condition\" only works while the condition holds, so say when. Skip what you can't tell rather than guess. Don't repeat a description or tags the mod already has.")
+            jobs.append("Describe: for each mod, one op \"describe\" with \"description\" (one short factual sentence the user sees beside the mod: what it changes, for which character and which of their outfits, for example \"Summer outfit for Vodyanitsa's default look\"; for a mod that isn't one character's, what it does), \"tags\" (up to 5 short words that help find and sort it, such as Outfit, Hair, Weapon, Effect, UI, NSFW; MacGacha adds Toggles and Static itself) and \"keys\": for each of the mod's keys, its \"id\" from \"keys\" as \"key\" and what pressing it does as \"does\" (for example \"Jacket on and off\" or \"Cycles 3 hair colours\"), and for each of its settings, its \"id\" from \"settings\" as \"key\" and what it changes and what each value means as \"does\" (for example \"Hair: 0 default, 1 ponytail, 2 short\"); the user changes settings from MacGacha, which matters most for mods with an in-game menu and no keys. Work out what a key or setting does from its variables, its comment, the mod's readme and where the INI text uses those variables; a key with a \"condition\" only works while the condition holds, so say when. Skip what you can't tell rather than guess. Don't repeat a description or tags the mod already has.")
         }
         if jobs.isEmpty { jobs.append("Describe these mods in notes; propose no edits.") }
         jobs.append("Remember: when you notice a lasting preference in how the user organizes this library (their folders, their rules, the suggestions they turned down), suggest it in \"rules\": one short line each, at most \(ModAgentPlan.maximumRules), only ones the user doesn't have yet. Write `Put mods named \"<text>\" in <folder>.` when part of a mod's name decides its folder, since MacGacha's Sort button understands that form; the user and you read any other rule. The user decides which rules to keep.")
@@ -226,11 +226,11 @@ extension ModSupportStore {
         - "hashMatches" names the characters whose known hashes a mod's texture overrides use (learned from the user's sorted folders and from character fix files the user added): the strongest evidence of whose mod it is, stronger than its name.
         - An "outdated hash" is one a game update replaced, so that part of the mod stops showing. Don't edit those yourself: say in notes that More Actions > Update Outdated Hashes fixes them. If parts still don't show after that, say which character and part, so the user can look for the new hash in game (3DMigoto's hunting mode).
         - Several mods for one character can be on together when they change different things: an outfit for the default look and one for an alternate outfit use different hashes and don't clash. Only mods listed as replacing the same parts clash.
-        - "keys" lists the keys a mod's INI files listen for in game ([Key…] sections): "key" is the key in 3DMigoto's names, "type" cycle, toggle, hold or activate, "states" how many settings it switches between, "sets" the variables and values it sets. A mod with keys is a toggle mod; one without is static. "description" and "tags" are what the user or an earlier run wrote about the mod.
+        - "keys" lists the keys a mod's INI files listen for in game ([Key…] sections): "key" is the key in 3DMigoto's names, "type" cycle, toggle, hold or activate, "states" how many settings it switches between, "sets" the variables and values it sets. A mod with keys is a toggle mod; one without is static. "settings" lists what the mod keeps between launches (its global persist variables): "id", the value it "starts" at and the "values" its files set or test. Mods with an in-game menu instead of keys keep their options here, so a mod with settings is a toggle mod too. "readme" holds the mod author's own notes, which often say what each key does. "description" and "tags" are what the user or an earlier run wrote about the mod.
         - Never propose changes to textures, models or buffers (.dds, .buf, .ib), never add programs, and never edit a file that isn't one of the mod's INI files.
 
         Answer with only this JSON object, no other text:
-        {"summary": "one or two sentences for the user", "edits": [{"op": "createFolder"|"move"|"rename"|"editINI"|"setEnabled"|"describe", "mod": "<id>", "folder": "<mod folder, or Unsorted for the top level>", "name": "<new name>", "file": "<INI path inside the mod>", "contents": "<whole new INI text>", "enabled": true|false, "description": "<short description>", "tags": ["<tag>"], "keys": [{"key": "<key id>", "does": "<what it does>"}], "reason": "short reason the user sees"}], "notes": ["anything the user should know"], "rules": ["a lasting preference, as one rule line"]}
+        {"summary": "one or two sentences for the user", "edits": [{"op": "createFolder"|"move"|"rename"|"editINI"|"setEnabled"|"describe", "mod": "<id>", "folder": "<mod folder, or Unsorted for the top level>", "name": "<new name>", "file": "<INI path inside the mod>", "contents": "<whole new INI text>", "enabled": true|false, "description": "<short description>", "tags": ["<tag>"], "keys": [{"key": "<key id or setting id>", "does": "<what it does; for a setting, what each value means, such as 0 default, 1 swimsuit>"}], "reason": "short reason the user sees"}], "notes": ["anything the user should know"], "rules": ["a lasting preference, as one rule line"]}
         Only include the fields an op needs. Propose nothing you aren't confident about.
         """
         if !rules.isEmpty {
@@ -280,7 +280,14 @@ extension ModSupportStore {
                 found.append("changes the same parts as: " + Set(others).sorted().joined(separator: ", "))
             }
             if !found.isEmpty { entry["problems"] = Array(found.prefix(30)) }
-            let modKeys = Self.controls(for: mod, library: library).keys
+            let modControls = Self.controls(for: mod, library: library)
+            let modKeys = modControls.keys
+            if !modControls.persistent.isEmpty {
+                entry["settings"] = modControls.persistent.prefix(30).map { variable -> [String: Any] in
+                    ["id": ModControls.id(file: variable.file, variable: variable.name), "starts": variable.value,
+                     "values": modControls.options(for: variable)]
+                }
+            }
             if !modKeys.isEmpty {
                 entry["keys"] = modKeys.prefix(30).map { key -> [String: Any] in
                     var item: [String: Any] = ["id": key.id, "key": key.key, "type": key.type, "states": key.states,
@@ -297,9 +304,13 @@ extension ModSupportStore {
             if request.fix, !found.isEmpty {
                 entry["fileList"] = modFileList(mod, library: library)
                 entry["iniText"] = iniTexts(mod, library: library)
-            } else if request.describe, !modKeys.isEmpty {
+            } else if request.describe, !modKeys.isEmpty || !modControls.persistent.isEmpty {
                 // Where the key variables are used tells what they switch.
                 entry["iniText"] = iniTexts(mod, library: library)
+            }
+            if request.describe {
+                let readmes = readmeTexts(mod, library: library)
+                if !readmes.isEmpty { entry["readme"] = readmes }
             }
             guard let data = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]) else { continue }
             guard data.count <= budget else {
@@ -331,6 +342,33 @@ extension ModSupportStore {
                 let data = try? library.readFile(at: path, maxBytes: budget) else { continue }
             budget -= data.count
             texts[relative] = String(decoding: data, as: UTF8.self)
+        }
+        return texts
+    }
+
+    /// The mod's own notes (readme and toggle .txt/.md files), which often
+    /// list its keys and what they do: at most 3 files, 4 KB each.
+    static func readmeTexts(_ mod: ModSupportState.Mod, library: ContainedFileSystem) -> [String: String] {
+        guard let root = try? SafeRelativePath(mod.folderPath),
+            let scan = try? ModSupportFileSystem.scanTree(library, root: root, validateModContent: false, limit: .mod)
+        else { return [:] }
+        var texts: [String: String] = [:]
+        let notes = scan.files.keys.filter { name in
+            let lowered = name.lowercased()
+            return (lowered.hasSuffix(".txt") || lowered.hasSuffix(".md")) && !lowered.hasSuffix("d3dx_user.ini")
+        }
+        // Readmes and anything about keys or toggles first, then the rest.
+        let ranked = notes.sorted { first, second in
+            func rank(_ name: String) -> Int {
+                let lowered = name.lowercased()
+                return ["readme", "toggle", "key", "control", "how"].contains { lowered.contains($0) } ? 0 : 1
+            }
+            return (rank(first), first) < (rank(second), second)
+        }
+        for relative in ranked.prefix(3) {
+            guard let path = try? SafeRelativePath(mod.folderPath + "/" + relative),
+                let data = try? library.readFile(at: path, maxBytes: 64 * 1024), !data.contains(0) else { continue }
+            texts[relative] = String(String(decoding: data, as: UTF8.self).prefix(4096))
         }
         return texts
     }

@@ -309,7 +309,7 @@ extension ModSupportStore {
                             limit: .mod) else { continue }
                     for relative in scan.files.keys.sorted() where relative.lowercased().hasSuffix(".ini") {
                         guard let path = try? SafeRelativePath(mod.folderPath + "/" + relative),
-                            let data = try? library.readFile(at: path, maxBytes: maximumEditedINIBytes),
+                            let data = try? library.readFile(at: path, maxBytes: Self.maximumEditedINIBytes),
                             !data.contains(0), let text = String(data: data, encoding: .utf8),
                             let updated = known.updatingHashes(in: text)
                         else { continue }

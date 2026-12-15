@@ -9,6 +9,7 @@ import SwiftUI
 /// listen for in game, each of which can be bound to another key.
 struct ModInfoSections: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.controlActiveState) private var activeState
     let gameID: String
     let mod: ManagedMod
     let info: ModInfo
@@ -21,8 +22,12 @@ struct ModInfoSections: View {
     @State private var tags: [String]
     @State private var keyNotes: [String: String]
     @State private var controls: ModControls?
-    /// Saved values of the mod's persistent variables, by "file|$var".
-    @State private var saved: [String: String] = [:]
+    /// The mod's settings, as the running game or the saved settings have them.
+    @State private var settings: ModSettings?
+    /// Values set here while the game runs, by setting ID, with when: if the
+    /// game saves its own settings over one, the user is told.
+    @State private var liveChanges: [String: (value: String, date: Date)] = [:]
+    @State private var settingMessage: (text: String, isProblem: Bool)?
     @State private var newTag = ""
     @State private var addingTag = false
     @State private var saveTask: Task<Void, Never>?
@@ -57,16 +62,16 @@ struct ModInfoSections: View {
         Section {
             FlowLayout(spacing: 5) {
                 if let controls {
-                    if controls.keys.isEmpty {
+                    if controls.keys.isEmpty && controls.persistent.isEmpty {
                         ModTagLabel(text: String(localized: "Static"), automatic: true)
-                            .help("Has no keys: it looks the same whenever it's on")
+                            .help("Has no keys or settings: it looks the same whenever it's on")
                     } else {
                         ModTagLabel(text: String(localized: "Toggles"), automatic: true)
-                            .help(Text("Has \(controls.keys.count) keys you press in game to change it",
-                                comment: "Mod tag help; the argument is a count"))
+                            .help(Text("Can be changed in game: \(controls.keys.count) keys, \(Set(controls.persistent.map { ModControls.id(file: $0.file, variable: $0.name) }).count) settings",
+                                comment: "Mod tag help; the arguments are counts"))
                     }
                 }
-                ForEach(tags, id: \.self) { tag in
+                ForEach(tags.filter { !ModTagLabel.isAutomatic($0) }, id: \.self) { tag in
                     ModTagLabel(text: tag, automatic: false) {
                         tags.removeAll { $0 == tag }
                         scheduleSave()
@@ -96,11 +101,8 @@ struct ModInfoSections: View {
                 .buttonStyle(.link)
                 .font(.caption)
         }
-        Section {
-            keys
-        } header: {
-            Text("Keys")
-        }
+        // The loading lives on the first section, which is always on screen:
+        // a Form builds later sections lazily and may cancel their tasks.
         .onChange(of: info) { _, new in
             // The agent (or another window) wrote new info: show it, unless
             // something typed here is waiting to be saved.
@@ -110,8 +112,37 @@ struct ModInfoSections: View {
             keyNotes = new.keyNotes
         }
         .task(id: filesKey) {
-            controls = await model.modControls(mod.id, gameID: gameID)
-            saved = await model.modSavedSettings(mod.id, gameID: gameID)
+            let loaded = await model.modControls(mod.id, gameID: gameID)
+            guard !Task.isCancelled else { return }
+            controls = loaded
+            await reloadSettings()
+        }
+        // While the game runs, follow what it saves (about once a minute when
+        // something changes in game), so the values here stay true.
+        .task(id: "\(filesKey)|\(settings?.isLive == true)|\(model.isRunningLaunchState(gameID))") {
+            guard settings?.isLive == true || model.isRunningLaunchState(gameID) else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled else { return }
+                await reloadSettings()
+            }
+        }
+        Section {
+            settingsRows
+        } header: {
+            Text("Settings")
+        } footer: {
+            settingsFooter
+        }
+        Section {
+            keys
+        } header: {
+            Text("Keys")
+        }
+        // A sheet over the window (or another app) ends key recording, so a
+        // key meant for it is never taken as the new binding.
+        .onChange(of: activeState) { _, state in
+            if state != .key { recorder.stop() }
         }
         .onDisappear {
             recorder.stop()
@@ -178,16 +209,25 @@ struct ModInfoSections: View {
                 HStack {
                     Text(verbatim: Self.assignment(variable))
                         .font(.caption.monospaced()).foregroundStyle(.secondary)
-                    if let value = saved["\(key.file)|\(variable.name)".lowercased()] {
+                        .help("The setting this key changes, and the values it steps through")
+                    if let value = savedValue(file: key.file, variable: variable.name) {
                         Spacer()
                         Text("Saved value: \(value)", comment: "Mod key detail; the argument is a value")
                             .font(.caption).foregroundStyle(.secondary)
+                            .help("The value the game saved. It's used instead of the INI's starting value; change it under Settings.")
                     }
                 }
             }
             if let condition = key.condition {
                 Text("Works only while: \(condition)", comment: "Mod key detail; the argument is a 3DMigoto condition")
                     .font(.caption).foregroundStyle(.secondary)
+                    .help("3DMigoto checks this before the key does anything. Usually another setting must be on, or the character must be on screen.")
+            }
+            if !key.otherKeys.isEmpty {
+                Text("Also works with: \(key.otherKeys.map(ModKeyNames.display).joined(separator: ", "))",
+                    comment: "Mod key detail; the argument is a list of keys or controller buttons")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .help("More key lines in the INI, often a controller button. Rebinding changes only the keyboard key.")
             }
             if let back = key.back {
                 LabeledContent("Back Key") {
@@ -205,6 +245,7 @@ struct ModInfoSections: View {
         } label: {
             HStack {
                 Text(verbatim: title(key)).lineLimit(2)
+                    .help(title(key))
                 Spacer(minLength: 6)
                 if !key.key.isEmpty { keyCap(key, back: false, value: key.key, editable: editable) }
             }
@@ -238,7 +279,8 @@ struct ModInfoSections: View {
         }
         .buttonStyle(.plain)
         .disabled(!editable || model.isModSupportBusy(for: gameID))
-        .help("Click, then press the new key. Esc cancels.")
+        .help(editable ? String(localized: "Click, then press the new key. Esc cancels.")
+            : String(localized: "This file isn't plain text, so MacGacha won't change it."))
     }
 
     /// "$swapvar = 0, 1, 2", as the INI has it.
@@ -257,6 +299,11 @@ struct ModInfoSections: View {
         if let comment = key.comment { return comment }
         var name = key.section
         if name.lowercased().hasPrefix("key") { name = String(name.dropFirst(3)) }
+        return Self.words(name, fallback: key.section)
+    }
+
+    /// "KeySwap_Hair" → "Swap Hair", "$jacketOn" → "jacket On".
+    static func words(_ name: String, fallback: String) -> String {
         var words = ""
         for (index, character) in name.enumerated() {
             if character == "_" || character == "-" {
@@ -267,7 +314,7 @@ struct ModInfoSections: View {
             words.append(character)
         }
         let trimmed = words.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? key.section : trimmed
+        return trimmed.isEmpty ? fallback : trimmed
     }
 
     private func stateDescription(_ key: ModKeyBinding) -> String {
@@ -277,6 +324,160 @@ struct ModInfoSections: View {
         case "cycle":
             String(localized: "Cycles through \(key.states) settings", comment: "Mod key detail; the argument is a count")
         default: String(localized: "Sets one setting")
+        }
+    }
+
+    // MARK: - Settings
+
+    @ViewBuilder
+    private var settingsRows: some View {
+        if let settings {
+            if settings.settings.isEmpty {
+                Text("Nothing is kept between launches: the mod starts the same way every time.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                ForEach(settings.settings) { setting in
+                    settingRow(setting)
+                }
+            }
+            if let adoptable = settings.adoptable {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Settings for this mod were saved under an earlier copy of it (\(adoptable.modID)): \(adoptable.values) values.",
+                        comment: "Mod settings; the arguments are an old mod ID and a count")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("Use Those Settings") {
+                        Task {
+                            settingMessage = await model.adoptModSettings(mod.id, from: adoptable.modID, gameID: gameID)
+                                .map { ($0, true) }
+                            await reloadSettings()
+                        }
+                    }
+                }
+            }
+            if let settingMessage {
+                Label(settingMessage.text, systemImage: settingMessage.isProblem ? "exclamationmark.triangle.fill" : "keyboard")
+                    .font(.caption)
+                    .foregroundStyle(settingMessage.isProblem ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            ProgressView().controlSize(.small)
+        }
+    }
+
+    @ViewBuilder
+    private var settingsFooter: some View {
+        if settings?.isLive == true {
+            Text("The game is running: a change goes straight into it. Press F10 (fn+F10) in game to load it; it's saved when the game closes.")
+        } else if settings?.settings.isEmpty == false {
+            Text("What the game saved for this mod (outfits, toggles, menu choices). A change is used from the next launch.")
+        }
+    }
+
+    private func settingRow(_ setting: ModSetting) -> some View {
+        DisclosureGroup {
+            TextField("What it does", text: Binding(get: { keyNotes[setting.id] ?? "" }, set: {
+                keyNotes[setting.id] = $0
+                scheduleSave()
+            }), prompt: Text("What it changes, and what each value means"))
+            if setting.value != setting.variable.value {
+                HStack {
+                    Text("Starts at \(setting.variable.value) when nothing is saved", comment: "Mod setting; the argument is a value")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Use Starting Value") { change(setting, to: setting.variable.value) }
+                        .controlSize(.small)
+                }
+            }
+            if !setting.keys.isEmpty {
+                Text("Keys that change it: \(setting.keys.map { ModKeyNames.display($0.key) }.joined(separator: ", "))",
+                    comment: "Mod setting; the argument is a list of keys")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Text(verbatim: Self.location(setting))
+                .font(.caption2.monospaced()).foregroundStyle(.tertiary)
+                .textSelection(.enabled)
+        } label: {
+            HStack {
+                Text(verbatim: title(setting)).lineLimit(2)
+                    .help(title(setting))
+                Spacer(minLength: 6)
+                settingControl(setting)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func settingControl(_ setting: ModSetting) -> some View {
+        let options = setting.options.contains(where: { Double($0) == Double(setting.value) })
+            ? setting.options : setting.options + [setting.value]
+        let numbers = Set(options.compactMap(Double.init))
+        if numbers == [0, 1] {
+            Toggle("On", isOn: Binding(get: { Double(setting.value) == 1 }, set: { change(setting, to: $0 ? "1" : "0") }))
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .labelsHidden()
+                .help("On (1) or off (0)")
+        } else if options.count > 1, options.count <= 24 {
+            Picker("Value", selection: Binding(get: {
+                options.first { Double($0) == Double(setting.value) } ?? setting.value
+            }, set: { change(setting, to: $0) })) {
+                ForEach(options, id: \.self) { Text(verbatim: $0).tag($0) }
+            }
+            .labelsHidden()
+            .fixedSize()
+            .help("The values the mod uses. Write what each means under the setting's details.")
+        } else {
+            SettingValueField(value: setting.value) { change(setting, to: $0) }
+        }
+    }
+
+    /// "Mod.ini [Constants] $swapvar".
+    private static func location(_ setting: ModSetting) -> String {
+        setting.variable.file + " [Constants] " + setting.variable.name
+    }
+
+    private func title(_ setting: ModSetting) -> String {
+        if let note = keyNotes[setting.id]?.trimmingCharacters(in: .whitespaces), !note.isEmpty { return note }
+        return Self.words(String(setting.variable.name.dropFirst()), fallback: setting.variable.name)
+    }
+
+    /// The saved (or running game's) value of a variable, if it has one.
+    private func savedValue(file: String, variable: String) -> String? {
+        let id = ModControls.id(file: file, variable: variable)
+        return settings?.settings.first { $0.id == id && $0.isSaved }?.value
+    }
+
+    private func reloadSettings() async {
+        guard let loaded = await model.modSettings(mod.id, gameID: gameID), !Task.isCancelled else { return }
+        // The game saved its own value over one set here: say so once.
+        for (id, change) in liveChanges where loaded.isLive {
+            guard let now = loaded.settings.first(where: { $0.id == id }) else { continue }
+            if Double(now.value) == Double(change.value) {
+                if Date().timeIntervalSince(change.date) > 180 { liveChanges[id] = nil }
+            } else {
+                liveChanges[id] = nil
+                settingMessage = (String(localized: "The game saved its own settings over “\(title(now))” (it was also changed in game). Set it again, then press F10.",
+                    comment: "Mod setting warning; the argument is a setting"), true)
+            }
+        }
+        if !loaded.isLive { liveChanges = [:] }
+        settings = loaded
+    }
+
+    private func change(_ setting: ModSetting, to value: String) {
+        guard Double(value) != Double(setting.value) else { return }
+        Task {
+            switch await model.setModSetting(setting.id, to: value, modID: mod.id, gameID: gameID) {
+            case .live:
+                liveChanges[setting.id] = (value, Date())
+                settingMessage = (String(localized: "Changed in the running game. Press F10 (fn+F10) in game to load it."), false)
+            case .saved:
+                settingMessage = (String(localized: "Saved. The game uses it from the next launch."), false)
+            case .failed(let message):
+                settingMessage = (message, true)
+            }
+            await reloadSettings()
         }
     }
 
@@ -300,11 +501,54 @@ struct ModInfoSections: View {
     }
 }
 
+/// A number typed in, applied on Return or when the field loses focus.
+private struct SettingValueField: View {
+    let value: String
+    let commit: (String) -> Void
+    @State private var text: String
+    @FocusState private var focused: Bool
+
+    init(value: String, commit: @escaping (String) -> Void) {
+        self.value = value
+        self.commit = commit
+        _text = State(initialValue: value)
+    }
+
+    var body: some View {
+        TextField("Value", text: $text)
+            .labelsHidden()
+            .multilineTextAlignment(.trailing)
+            .frame(width: 70)
+            .focused($focused)
+            .onSubmit(apply)
+            .onChange(of: focused) { _, focused in if !focused { apply() } }
+            .onChange(of: value) { _, value in if !focused { text = value } }
+            .help("A number. Press Return to use it.")
+    }
+
+    private func apply() {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard Double(trimmed) != nil else {
+            text = value
+            NSSound.beep()
+            return
+        }
+        commit(trimmed)
+    }
+}
+
 /// A tag beside a mod: the user's or the agent's, or one MacGacha sets.
 struct ModTagLabel: View {
     let text: String
     let automatic: Bool
     var onRemove: (() -> Void)?
+
+    /// Tags MacGacha sets itself; the same tag from the user or the agent isn't shown twice.
+    static func isAutomatic(_ tag: String) -> Bool {
+        let folded = tag.trimmingCharacters(in: .whitespaces).lowercased()
+        return ["toggles", "toggle", "static", String(localized: "Toggles").lowercased(),
+            String(localized: "Static").lowercased()].contains(folded)
+    }
 
     var body: some View {
         HStack(spacing: 3) {

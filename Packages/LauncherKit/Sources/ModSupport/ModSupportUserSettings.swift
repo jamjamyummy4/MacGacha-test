@@ -260,7 +260,7 @@ extension ModSupportStore {
         try! SafeRelativePath(layout.userDirectoryPath.description + "/last-session-report.json")
     }
 
-    private static func sessionUserConfigPath(_ sessionName: String, layout: ModSupportLayout,
+    static func sessionUserConfigPath(_ sessionName: String, layout: ModSupportLayout,
         payloadDirectory: SafeRelativePath?) -> SafeRelativePath {
         let prefix = payloadDirectory.map { $0.description + "/" } ?? ""
         return try! SafeRelativePath("\(layout.sessionPath(sessionName).description)/\(prefix)\(userConfigName)")

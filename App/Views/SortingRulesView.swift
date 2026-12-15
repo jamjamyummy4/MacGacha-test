@@ -103,6 +103,7 @@ struct SortingRulesView: View {
                     .help(agentHelp(rule.wrappedValue))
             } else {
                 badge(String(localized: "Yours"), systemImage: "person")
+                    .help("A rule you wrote")
             }
             Button {
                 let id = rule.wrappedValue.id
@@ -124,10 +125,12 @@ struct SortingRulesView: View {
             Text("Sort: mods named “\(form.match)” go to \(form.folder)",
                 comment: "Sorting rule hint; the arguments are a name part and a folder")
                 .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         } else {
             Text("Only the agent reads this rule. The Sort button follows rules in the form \(Self.example)",
                 comment: "Sorting rule hint; the argument is an example rule, kept in English")
                 .font(.caption).foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -164,14 +167,17 @@ struct SortingRulesView: View {
                 rows.append(rule)
                 focused = rule.id
             } label: { Label("Add Rule", systemImage: "plus") }
+                .help("Write a rule in your own words for the agent")
             Button("Add Name Rule…") { showsHelper = true }
                 .help("Builds a rule the Sort button follows: mods whose names contain some text go to a folder")
                 .popover(isPresented: $showsHelper, arrowEdge: .top) { helper }
             if let message {
                 Text(message).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    .help(message)
             }
             Spacer()
             Button("Open in TextEdit") { open(withTextEdit: true) }
+                .help("Edit the rules file as text; changes show up here when you come back")
             Button("Show in Finder") { open(withTextEdit: false) }
             if !notes.isEmpty {
                 Button("Open Agent Notes") {
@@ -179,6 +185,7 @@ struct SortingRulesView: View {
                         if let url = await model.modAgentNotesURL(gameID: gameID) { NSWorkspace.shared.open(url) }
                     }
                 }
+                .help("What the agent noted on each run, and the suggestions you turned down, so it doesn't make them again")
             }
         }
         .buttonStyle(.borderless)

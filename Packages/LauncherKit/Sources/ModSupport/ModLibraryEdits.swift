@@ -398,11 +398,14 @@ extension ModSupportStore {
 
         case .addInfo(let id, let info):
             let mod = state.mods[try modIndex(id, in: state)]
-            // Notes only for keys the mod has.
-            let keys = Set(controls(for: mod, library: library).keys.map(\.id))
+            // Notes only for keys and settings the mod has.
+            let modControls = controls(for: mod, library: library)
+            let keys = Set(modControls.keys.map(\.id))
+                .union(modControls.persistent.map { ModControls.id(file: $0.file, variable: $0.name) })
             var merged = loadModInfo(layout: layout, fs: fs)[id] ?? ModInfo()
             if !info.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { merged.summary = info.summary }
-            merged.tags += info.tags
+            // MacGacha tags toggle and static mods itself.
+            merged.tags += info.tags.filter { !["toggles", "toggle", "static"].contains($0.lowercased()) }
             merged.keyNotes.merge(info.keyNotes.filter { keys.contains($0.key) }) { _, new in new }
             return try setInfo(merged, of: id, layout: layout, fs: fs).map { [$0] } ?? []
 

@@ -291,7 +291,7 @@ enum ModSupportViewState: Equatable {
         }
     }
 
-    private func isRunningLaunchState(_ gameID: String) -> Bool {
+    func isRunningLaunchState(_ gameID: String) -> Bool {
         switch launchStates[gameID] {
         case .running, .ready: true
         default: false
@@ -324,6 +324,31 @@ enum ModSupportViewState: Equatable {
 
     func dismissModLiveApplyPrompt(gameID: String) {
         modLiveApplyPrompts.remove(gameID)
+    }
+
+    /// Clears the Mod Manager's status line.
+    func dismissModSupportMessages(gameID: String) {
+        modSupportErrors[gameID] = nil
+        modSupportNotices[gameID] = nil
+    }
+
+    /// Says what a check the user asked for found, so it never ends silently.
+    func noteModCheck(_ result: Result<ModCheckReport, ModSupportCheckFailure>, gameID: String) {
+        switch result {
+        case .failure(let failure):
+            modSupportErrors[gameID] = failure.message
+        case .success(let report):
+            let problems = report.mods.filter {
+                !$0.missingFiles.isEmpty || !$0.hiddenMissingIndexBuffers.isEmpty || !$0.emptyBuffers.isEmpty
+            }.count + report.unreadable.count
+            let clashes = report.conflicts.count
+            modSupportErrors[gameID] = nil
+            modSupportNotices[gameID] = problems == 0 && clashes == 0
+                ? String(localized: "Checked \(report.checkedMods) mods that are on: no problems or clashes.",
+                    comment: "Notice after Check Mods; the argument is a count")
+                : String(localized: "Checked \(report.checkedMods) mods that are on: \(problems) with problems, \(clashes) clashes. Click an orange badge for details.",
+                    comment: "Notice after Check Mods; the arguments are counts")
+        }
     }
 
     /// A manual, explicit request: copy the current enabled mods into the

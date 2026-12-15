@@ -108,7 +108,7 @@ hash = 12345678\r
     let controls = try await store.modControls(modID: alice.id)
     // The DISABLED file is skipped, as 3DMigoto skips it.
     #expect(controls.keys.map(\.section) == ["KeyJacket", "KeySwapOutfit", "KeyHoldGlow"])
-    #expect(try await store.modKeyCounts() == [alice.id: 3])
+    #expect(try await store.modKeyCounts() == [alice.id: 5])
 
     let edit = try await store.keyRebindEdit(modID: alice.id, file: "mod.ini", section: "KeyJacket", to: "VK_UP")
     let result = try await store.applyLibraryEdits([edit])
@@ -171,7 +171,7 @@ hash = 12345678\r
     try await store.applyLibraryEdits([.rename(modID: old.id, name: "New Name")])
     // As if the rename happened in a version without mod-info.json.
     let info = root.appendingPathComponent("app")
-    for case let url as URL in FileManager.default.enumerator(at: info, includingPropertiesForKeys: nil)!
+    for case let url as URL in FileManager.default.enumerator(at: info, includingPropertiesForKeys: nil)!.allObjects
     where url.lastPathComponent == "mod-info.json" {
         try FileManager.default.removeItem(at: url)
     }

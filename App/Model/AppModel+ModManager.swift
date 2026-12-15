@@ -261,6 +261,64 @@ enum ModManagerPreferences {
         await store(for: gameID).modSavedSettings(modID: modID)
     }
 
+    /// One of a mod's INI files as text, or nil when it can't be read.
+    func modINIText(_ modID: String, file: String, gameID: String) async -> String? {
+        try? await store(for: gameID).modINIText(modID: modID, file: file)
+    }
+
+    /// The running game's mod session folder, while it runs with mods.
+    func liveModSessionDirectory(gameID: String) async -> URL? {
+        guard isRunningLaunchState(gameID) else { return nil }
+        let session = await launchServices.session(gameID)
+        guard session?.state == .running else { return nil }
+        return session?.injection?.sessionDirectory
+    }
+
+    /// A mod's settings: the running game's values while it runs with mods,
+    /// else the saved ones.
+    func modSettings(_ modID: String, gameID: String) async -> ModSettings? {
+        let session = await liveModSessionDirectory(gameID: gameID)
+        return try? await store(for: gameID).modSettings(modID: modID, sessionDirectory: session)
+    }
+
+    /// Copies settings saved under an earlier copy of a mod to it. Returns
+    /// a problem to show, or nil when it worked.
+    func adoptModSettings(_ modID: String, from oldID: String, gameID: String) async -> String? {
+        do {
+            _ = try await store(for: gameID).adoptModSettings(modID: modID, from: oldID)
+            return nil
+        } catch is ModSettingsSessionActive {
+            return String(localized: "Close the game first: it saves its own settings when it closes.")
+        } catch {
+            return launcherError(error).userMessage
+        }
+    }
+
+    enum ModSettingOutcome: Equatable {
+        /// Written into the running game: the player presses F10.
+        case live
+        /// Saved for the next launch.
+        case saved
+        case failed(String)
+    }
+
+    /// Changes one of a mod's settings: in the running game when it runs
+    /// with mods (it takes effect after F10), else in the saved settings.
+    func setModSetting(_ settingID: String, to value: String, modID: String, gameID: String) async -> ModSettingOutcome {
+        let session = await liveModSessionDirectory(gameID: gameID)
+        do {
+            switch try await store(for: gameID).setModSetting(modID: modID, settingID: settingID, to: value,
+                sessionDirectory: session) {
+            case .live: return .live
+            case .saved: return .saved
+            }
+        } catch is ModSettingsSessionActive {
+            return .failed(String(localized: "The game is starting or closing with mods. Try again in a moment."))
+        } catch {
+            return .failed(launcherError(error).userMessage)
+        }
+    }
+
     /// Writes the saved settings into the mods' INIs as their starting
     /// values (the given mods, or every mod that is on).
     func makeSavedModSettingsDefaults(_ ids: [String]?, gameID: String) {

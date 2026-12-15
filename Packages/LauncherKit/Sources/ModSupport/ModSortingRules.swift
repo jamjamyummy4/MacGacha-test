@@ -273,12 +273,23 @@ extension ModSupportStore {
                 let changeID = UUID().uuidString
                 let step = try Self.writeRulesFile(text, replacing: current, library: library, fs: fs, layout: layout,
                     changeID: changeID, backupName: "1.md")
-                var change = ModLibraryChange(id: changeID, date: Date(), kind: .rules, subject: "", steps: [step],
-                    undone: false)
+                var change = ModLibraryChange(id: changeID, date: Date(), kind: .rules,
+                    subject: Self.changedRule(from: base.rules, to: kept), steps: [step], undone: false)
                 try Self.record(&change, layout: layout, fs: fs)
                 return ModSortingRules.parse(text, ids: kept.map(\.id))
             }
         }
+    }
+
+    /// The text of the first rule added, removed, edited or switched, so
+    /// History can say which rule changed ("" when only the order did).
+    static func changedRule(from old: [ModSortingRule], to new: [ModSortingRule]) -> String {
+        let before = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let after = Set(new.map(\.id))
+        let changed = new.first { rule in before[rule.id].map { $0.text != rule.text || $0.enabled != rule.enabled } ?? true }
+            ?? old.first { !after.contains($0.id) }
+        guard let text = changed.flatMap({ ModSortingRules.clean($0.text) }) else { return "" }
+        return text.count > 80 ? String(text.prefix(79)) + "…" : text
     }
 
     /// Where the rules file is, created from the template when missing.

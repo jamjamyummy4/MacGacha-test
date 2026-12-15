@@ -29,6 +29,8 @@ public struct ModKeyBinding: Sendable, Equatable, Identifiable {
     public let variables: [Variable]
     /// Comment lines right above the section, which often say what it does.
     public let comment: String?
+    /// Further `key =` lines (often a controller button) after the one in `key`.
+    public var otherKeys: [String] = []
 
     /// How many states the key switches between.
     public var states: Int {
@@ -57,8 +59,84 @@ public struct ModControls: Sendable, Equatable {
     public internal(set) var namespaces: [String: String] = [:]
     /// INI files that are not UTF-8 text; their keys can be read but not changed.
     public internal(set) var unreadableFiles: [String] = []
+    /// Number literals each variable is set to or compared with anywhere in
+    /// its file (menus drawn by the mod included), by "file|$var" lowercased.
+    var literals: [String: Set<String>] = [:]
 
     public init() {}
+
+    /// "file|$var", lowercased: how info, settings and the inspector name a variable.
+    public static func id(file: String, variable: String) -> String {
+        "\(file)|\(variable)".lowercased()
+    }
+
+    /// The values a persistent variable can usefully take: its starting
+    /// value, the values keys cycle it through and every number the file
+    /// sets it to or compares it with, in numeric order.
+    public func options(for variable: ModPersistentVariable) -> [String] {
+        let id = Self.id(file: variable.file, variable: variable.name)
+        var values = literals[id] ?? []
+        if Double(variable.value) != nil { values.insert(variable.value) }
+        for key in keys where key.file == variable.file {
+            for keyed in key.variables where keyed.name.lowercased() == variable.name.lowercased() {
+                values.formUnion(keyed.values.filter { Double($0) != nil })
+            }
+        }
+        // "1" and "1.0" are one value; keep the shorter spelling.
+        var unique: [Double: String] = [:]
+        for value in values {
+            guard let number = Double(value) else { continue }
+            if let kept = unique[number], kept.count <= value.count { continue }
+            unique[number] = value
+        }
+        return unique.keys.sorted().compactMap { unique[$0] }
+    }
+
+    /// The keys in the variable's file that change it.
+    public func keys(changing variable: ModPersistentVariable) -> [ModKeyBinding] {
+        keys.filter { key in
+            key.file == variable.file && key.variables.contains { $0.name.lowercased() == variable.name.lowercased() }
+        }
+    }
+
+    /// `$name = 1`, `$name == 2`, `$name != 3`… → the numbers, by variable.
+    static func numberLiterals(in line: Substring) -> [(variable: String, value: String)] {
+        var found: [(String, String)] = []
+        var index = line.startIndex
+        while let dollar = line[index...].firstIndex(of: "$") {
+            var end = line.index(after: dollar)
+            while end < line.endIndex, line[end].isLetter || line[end].isNumber || line[end] == "_" {
+                end = line.index(after: end)
+            }
+            let name = line[dollar..<end]
+            index = end
+            // Variables of other namespaces ($\other\var) belong elsewhere.
+            guard name.count > 1, end == line.endIndex || line[end] != "\\" else { continue }
+            var cursor = end
+            while cursor < line.endIndex, line[cursor] == " " || line[cursor] == "\t" { cursor = line.index(after: cursor) }
+            var operatorEnd = cursor
+            while operatorEnd < line.endIndex, "=!<>".contains(line[operatorEnd]) {
+                operatorEnd = line.index(after: operatorEnd)
+            }
+            let op = line[cursor..<operatorEnd]
+            guard ["=", "==", "!=", "<", ">", "<=", ">="].contains(String(op)) else { continue }
+            cursor = operatorEnd
+            while cursor < line.endIndex, line[cursor] == " " || line[cursor] == "\t" { cursor = line.index(after: cursor) }
+            var numberEnd = cursor
+            if numberEnd < line.endIndex, line[numberEnd] == "-" { numberEnd = line.index(after: numberEnd) }
+            while numberEnd < line.endIndex, line[numberEnd].isNumber || line[numberEnd] == "." {
+                numberEnd = line.index(after: numberEnd)
+            }
+            let number = String(line[cursor..<numberEnd])
+            // A number followed by more of an expression ("$a = 1 + $b") is not a value.
+            var after = numberEnd
+            while after < line.endIndex, line[after] == " " || line[after] == "\t" { after = line.index(after: after) }
+            let ends = after == line.endIndex || line[after] == ";" || line[after] == ")" || line[after] == "&"
+                || line[after] == "|" || line[after] == ","
+            if Double(number) != nil, ends { found.append((String(name), number)) }
+        }
+        return found
+    }
 
     /// Keys that only work while another setting holds (`condition =`).
     public var conditionalKeys: Int { keys.filter { $0.condition != nil }.count }
@@ -69,13 +147,18 @@ public struct ModControls: Sendable, Equatable {
         var section: String?
         var comments: [String] = []
         var sectionComment: String?
-        var key = "", back: String?, type = "activate", condition: String?
+        var keyLines: [String] = [], backLines: [String] = [], type = "activate", condition: String?
         var variables: [ModKeyBinding.Variable] = []
 
         func finishSection() {
             guard let section, section.lowercased().hasPrefix("key") else { return }
+            // The keyboard line is the one shown and rebound; controller lines stay as they are.
+            let key = keyLines.first { !ModKeyNames.isController($0) } ?? keyLines.first ?? ""
+            let back = backLines.first { !ModKeyNames.isController($0) } ?? backLines.first
+            var others = keyLines
+            if let index = others.firstIndex(of: key) { others.remove(at: index) }
             controls.keys.append(ModKeyBinding(file: file, section: section, key: key, back: back, type: type,
-                condition: condition, variables: variables, comment: sectionComment))
+                condition: condition, variables: variables, comment: sectionComment, otherKeys: others))
         }
 
         for raw in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
@@ -91,11 +174,14 @@ public struct ModControls: Sendable, Equatable {
                 section = line[line.index(after: line.startIndex)..<end].trimmingCharacters(in: .whitespaces)
                 sectionComment = comments.isEmpty ? nil : comments.suffix(3).joined(separator: " ")
                 comments = []
-                key = ""; back = nil; type = "activate"; condition = nil; variables = []
+                keyLines = []; backLines = []; type = "activate"; condition = nil; variables = []
                 continue
             }
             guard !line.isEmpty else { continue }
             comments = []
+            for (variable, number) in numberLiterals(in: Substring(line)) {
+                controls.literals[id(file: file, variable: variable), default: []].insert(number)
+            }
             guard let equals = line.firstIndex(of: "=") else { continue }
             let name = line[..<equals].trimmingCharacters(in: .whitespaces)
             let value = line[line.index(after: equals)...].trimmingCharacters(in: .whitespaces)
@@ -112,8 +198,8 @@ public struct ModControls: Sendable, Equatable {
                 }
             } else if current.hasPrefix("key") {
                 switch lowered {
-                case "key": if key.isEmpty { key = value }
-                case "back": back = value
+                case "key": if !value.isEmpty { keyLines.append(value) }
+                case "back": if !value.isEmpty { backLines.append(value) }
                 case "type": type = value.lowercased()
                 case "condition": condition = value
                 default:
@@ -133,19 +219,31 @@ public struct ModControls: Sendable, Equatable {
         persistent += other.persistent
         namespaces.merge(other.namespaces) { first, _ in first }
         unreadableFiles += other.unreadableFiles
+        literals.merge(other.literals) { $0.union($1) }
     }
 
-    /// `text` with the `key =` (or `back =`) line of `section` set to
-    /// `value`; nil when the section has no such line. Line endings, spacing
-    /// before the "=" and every other line stay as they are.
+    /// `text` with the keyboard `key =` (or `back =`) line of `section` set
+    /// to `value`, keeping the old line's `no_…` guards that still fit;
+    /// nil when the section has no such line. Controller lines are left
+    /// alone: a section with only those gets a keyboard line after them.
+    /// Line endings, spacing before the "=" and every other line stay as they are.
     static func rebinding(_ text: String, section: String, back: Bool, to value: String) -> String? {
         let field = back ? "back" : "key"
         var lines = text.components(separatedBy: "\n")
         var inSection = false
+        var lastField: Int?
+        func insertAfterController() -> String? {
+            guard let lastField else { return nil }
+            let raw = lines[lastField]
+            let ending = raw.hasSuffix("\r") ? "\r" : ""
+            let indent = String(raw.prefix { $0 == " " || $0 == "\t" })
+            lines.insert(indent + field + " = " + value + ending, at: lastField + 1)
+            return lines.joined(separator: "\n")
+        }
         for index in lines.indices {
             let line = lines[index].trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("["), let end = line.firstIndex(of: "]") {
-                if inSection { return nil }
+                if inSection { return insertAfterController() }
                 let name = line[line.index(after: line.startIndex)..<end].trimmingCharacters(in: .whitespaces)
                 inSection = name.lowercased() == section.lowercased()
                 continue
@@ -154,10 +252,15 @@ public struct ModControls: Sendable, Equatable {
             let raw = lines[index]
             guard raw[..<equals].trimmingCharacters(in: .whitespaces).lowercased() == field else { continue }
             let ending = raw.hasSuffix("\r") ? "\r" : ""
-            lines[index] = String(raw[...equals]) + " " + value + ending
+            let old = raw[raw.index(after: equals)...].trimmingCharacters(in: .whitespacesAndNewlines)
+            if ModKeyNames.isController(old) {
+                lastField = index
+                continue
+            }
+            lines[index] = String(raw[...equals]) + " " + ModKeyNames.keepingGuards(of: old, in: value) + ending
             return lines.joined(separator: "\n")
         }
-        return nil
+        return inSection ? insertAfterController() : nil
     }
 
     /// `text` with the `global persist` value of `variable` in `[Constants]`
@@ -205,6 +308,27 @@ public enum ModKeyNames {
         return (words + [name]).joined(separator: " ")
     }
 
+    /// Whether a `key =` value is a controller button (XInput names start with XB_).
+    public static func isController(_ value: String) -> Bool {
+        value.split(whereSeparator: \.isWhitespace).contains { $0.uppercased().hasPrefix("XB_") }
+    }
+
+    /// `new` with the `no_…` guards of `old` that don't contradict it, so a
+    /// key that must be pressed alone ("no_modifiers 5") stays that way.
+    public static func keepingGuards(of old: String, in new: String) -> String {
+        let newWords = Set(new.split(whereSeparator: \.isWhitespace).map { $0.lowercased() })
+        let modifierNames = ["ctrl", "alt", "shift", "windows"]
+        let modifiers = newWords.filter { word in modifierNames.contains { word == $0 || word == "l" + $0 || word == "r" + $0 } }
+        let guards = old.split(whereSeparator: \.isWhitespace).map(String.init).filter { word in
+            let lowered = word.lowercased()
+            guard lowered.hasPrefix("no_"), !newWords.contains(lowered) else { return false }
+            let target = String(lowered.dropFirst(3))
+            if target == "modifiers" { return modifiers.isEmpty }
+            return !modifiers.contains { $0 == target || $0.hasSuffix(target) || target.hasSuffix($0) }
+        }
+        return (guards + [new]).joined(separator: " ")
+    }
+
     /// Whether `value` is safe to write as a `key =` value.
     public static func isValid(_ value: String) -> Bool {
         !value.isEmpty && value.count <= 80
@@ -222,6 +346,9 @@ public enum ModKeyNames {
             }
             let upper = word.uppercased()
             if let symbol = symbols[upper] { return symbol }
+            if upper.hasPrefix("XB_") {
+                return "Pad " + upper.dropFirst(3).split(separator: "_").map { $0.capitalized }.joined(separator: " ")
+            }
             if upper.hasPrefix("VK_NUMPAD") { return "Num " + upper.dropFirst(9) }
             if upper.hasPrefix("VK_") { return upper.dropFirst(3).capitalized }
             return word.count == 1 ? word.uppercased() : word
@@ -256,6 +383,7 @@ public enum ModKeyNames {
         "VK_OEM_COMMA": ",", "VK_OEM_MINUS": "-", "VK_OEM_PERIOD": ".", "VK_OEM_2": "/", "VK_OEM_3": "`",
         "VK_OEM_4": "[", "VK_OEM_5": "\\", "VK_OEM_6": "]", "VK_OEM_7": "'", "VK_ADD": "Num +",
         "VK_SUBTRACT": "Num -", "VK_MULTIPLY": "Num *", "VK_DIVIDE": "Num /", "VK_DECIMAL": "Num .",
+        "VK_LBUTTON": "Left Click", "VK_RBUTTON": "Right Click", "VK_MBUTTON": "Middle Click",
     ]
 }
 
@@ -304,7 +432,8 @@ extension ModSupportStore {
         }
     }
 
-    /// How many keys each mod has, by mod ID (mods without keys are left out).
+    /// How many keys and settings each mod has, by mod ID (mods with
+    /// neither are left out). Mods with an in-game menu have only settings.
     public func modKeyCounts() async throws -> [String: Int] {
         let layout = layout, fileOps = fileOps
         return try await gate.run {
@@ -315,8 +444,10 @@ extension ModSupportStore {
                 var counts: [String: Int] = [:]
                 for mod in state.mods {
                     guard !Task.isCancelled else { throw LauncherError.cancelled }
-                    let keys = Self.controls(for: mod, library: library).keys.count
-                    if keys > 0 { counts[mod.id] = keys }
+                    let controls = Self.controls(for: mod, library: library)
+                    let count = controls.keys.count
+                        + Set(controls.persistent.map { ModControls.id(file: $0.file, variable: $0.name) }).count
+                    if count > 0 { counts[mod.id] = count }
                 }
                 return counts
             }
@@ -337,7 +468,7 @@ extension ModSupportStore {
 
     /// One of a mod's INI files as text. Throws `ModININotText` when it
     /// isn't UTF-8, so a rewrite never damages it.
-    func modINIText(modID: String, file: String) async throws -> String {
+    public func modINIText(modID: String, file: String) async throws -> String {
         let layout = layout, fileOps = fileOps
         return try await gate.run {
             try await BlockingIO.run {

@@ -26,11 +26,14 @@ struct ModManagerView: View {
     @State private var infos: [String: ModInfo] = [:]
     /// How many in-game keys each mod has, by ID (none: left out).
     @State private var keyCounts: [String: Int] = [:]
+    /// Whether `keyCounts` has been read, so a mod missing from it is static.
+    @State private var countsLoaded = false
     /// Goes up after every library operation, so keys and info are read again.
     @State private var filesRevision = 0
     /// Goes up when the inspector saves a mod's info.
     @State private var infoRevision = 0
     @State private var presets: [ModPreset] = []
+    @State private var deletingPreset: ModPreset?
     @State private var isDropTargeted = false
     @AppStorage(ModManagerPreferences.autoApplyKey) private var autoApply = false
 
@@ -96,6 +99,7 @@ struct ModManagerView: View {
             guard AppModel.supportsModSupport(gameID: gameID), snapshot != nil else { return }
             infos = await model.modInfo(gameID: gameID)
             keyCounts = await model.modKeyCounts(gameID: gameID)
+            countsLoaded = true
             presets = await model.modPresets(gameID: gameID)
         }
         .task(id: infoRevision) {
@@ -132,7 +136,9 @@ struct ModManagerView: View {
             case .agent(let ids):
                 ModAgentSheet(gameID: gameID, selectedIDs: ids)
             case .describe(let ids):
-                ModAgentSheet(gameID: gameID, selectedIDs: ids, describing: true)
+                ModAgentSheet(gameID: gameID, selectedIDs: ids, job: .describe)
+            case .fix(let ids):
+                ModAgentSheet(gameID: gameID, selectedIDs: ids, job: .fix)
             case .newPreset:
                 NameSheet(title: String(localized: "Save Preset"),
                     message: String(localized: "Keeps which mods are on and their saved settings (outfits, toggles). A preset with the same name is replaced."),
@@ -140,6 +146,13 @@ struct ModManagerView: View {
                     model.saveModPreset(named: name, gameID: gameID)
                 }
             }
+        }
+        .confirmationDialog(Text("Delete the preset “\(deletingPreset?.name ?? "")”?", comment: "Confirmation; the argument is a preset name"),
+            isPresented: Binding(get: { deletingPreset != nil }, set: { if !$0 { deletingPreset = nil } }),
+            presenting: deletingPreset) { preset in
+            Button("Delete Preset", role: .destructive) { model.deleteModPreset(preset, gameID: gameID) }
+        } message: { _ in
+            Text("Your mods and their settings stay as they are. A deleted preset can't be brought back.")
         }
         .sheet(item: $removing) { mod in
             RemoveModSheet(mod: mod) { deletingFiles in
@@ -166,7 +179,7 @@ struct ModManagerView: View {
                 ForEach(folders, id: \.self) { folder in
                     sidebarRow(.folder(folder), title: folder, systemImage: "folder",
                         count: allMods.filter { $0.group == folder }.count,
-                        warning: clashWarning(in: folder))
+                        clashes: clashGroups(in: folder))
                         .contextMenu {
                             Button("Rename Folder…") { sheet = .renameFolder(folder) }
                             Button("Show in Finder") { model.revealModSupportFolder(named: folder, gameID: gameID) }
@@ -185,26 +198,29 @@ struct ModManagerView: View {
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                Button { sheet = .newFolder([]) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
-                    .buttonStyle(.borderless)
-                    .disabled(busy)
-                Spacer()
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                HStack {
+                    Button { sheet = .newFolder([]) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
+                        .buttonStyle(.borderless)
+                        .disabled(busy)
+                        .help("Make a folder, usually for one character's mods")
+                    Spacer()
+                }
+                .padding(10)
             }
-            .padding(10)
+            .background(.bar)
         }
     }
 
     private func sidebarRow(_ item: ModLibrarySection, title: String, systemImage: String, count: Int?,
-        warning: Text? = nil) -> some View {
+        clashes: [[ManagedMod]] = []) -> some View {
         HStack {
             Label(title, systemImage: systemImage)
             Spacer()
-            if let warning {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .help(warning)
+            if !clashes.isEmpty, case .folder(let folder) = item {
+                folderClashBadge(folder, groups: clashes)
             }
             if let count {
                 Text(count, format: .number)
@@ -242,6 +258,7 @@ struct ModManagerView: View {
             mods = mods.filter {
                 $0.name.localizedCaseInsensitiveContains(query) || ($0.group ?? "").localizedCaseInsensitiveContains(query)
                     || ($0.origin ?? "").localizedCaseInsensitiveContains(query)
+                    || automaticTag($0).localizedCaseInsensitiveContains(query)
                     || infos[$0.id].map { info in
                         info.summary.localizedCaseInsensitiveContains(query)
                             || info.tags.contains { $0.localizedCaseInsensitiveContains(query) }
@@ -253,18 +270,28 @@ struct ModManagerView: View {
     }
 
     private var selectedMods: [ManagedMod] { allMods.filter { selection.contains($0.id) } }
+
+    /// "Toggles" for mods with keys or settings, "Static" for the rest (once known).
+    private func automaticTag(_ mod: ManagedMod) -> String {
+        if keyCounts[mod.id] != nil { return String(localized: "Toggles") }
+        return countsLoaded ? String(localized: "Static") : ""
+    }
     private var importFolder: String? {
         if case .folder(let folder) = section ?? .all { return folder }
         return nil
     }
 
-    @ViewBuilder
+    /// The toolbar (and with it History) stays while Sorting Rules is open,
+    /// so a rule change can be undone right there.
     private var detail: some View {
-        if section == .rules {
-            SortingRulesView(gameID: gameID, folders: folders)
-        } else {
-            libraryDetail
+        Group {
+            if section == .rules {
+                SortingRulesView(gameID: gameID, folders: folders)
+            } else {
+                libraryDetail
+            }
         }
+        .toolbar { toolbar }
     }
 
     private var libraryDetail: some View {
@@ -277,13 +304,19 @@ struct ModManagerView: View {
             statusBar
         }
         .searchable(text: $searchText, placement: .toolbar, prompt: Text("Search Mods"))
-        .toolbar { toolbar }
+        // Mods the search or section hides aren't selected, so the inspector
+        // and the actions never work on something out of sight.
+        .onChange(of: visibleMods.map(\.id)) { _, ids in
+            let visible = Set(ids)
+            if !selection.isSubset(of: visible) { selection.formIntersection(visible) }
+        }
         .inspector(isPresented: $showsInspector) {
             ModInspector(gameID: gameID, mods: selectedMods, folders: folders, check: check, infos: infos,
                 revision: filesRevision,
                 onRename: { sheet = .renameMod($0) }, onRemove: { removing = $0 },
                 onNewFolder: { sheet = .newFolder($0) }, onInfoSaved: { infoRevision += 1 },
-                onDescribe: { sheet = .describe($0) })
+                onDescribe: { sheet = .describe($0) }, onFix: { sheet = .fix($0) },
+                clashes: Dictionary(uniqueKeysWithValues: selectedMods.map { ($0.id, clashPartners($0)) }))
                 .inspectorColumnWidth(min: 240, ideal: 280, max: 380)
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -331,33 +364,36 @@ struct ModManagerView: View {
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .disabled(busy || mod.disabledByName)
-                .help(mod.disabledByName ? String(localized: "Off because its folder name starts with DISABLED.") : "")
+                .help(mod.disabledByName ? String(localized: "Off because its folder name starts with DISABLED.")
+                    : String(localized: "Turns the mod on or off for the next launch. With several mods selected, all of them change."))
             }
             .width(34)
             TableColumn("Name", value: \.name, comparator: String.StandardComparator.localizedStandard) { mod in
                 HStack(spacing: 6) {
                     Text(mod.name)
-                        .help(infos[mod.id]?.summary ?? "")
-                    if keyCounts[mod.id] != nil {
-                        ModTagLabel(text: String(localized: "Toggles"), automatic: true)
-                    }
-                    ForEach((infos[mod.id]?.tags ?? []).prefix(3), id: \.self) { tag in
-                        ModTagLabel(text: tag, automatic: false)
-                    }
-                    if let problems = problemCount(mod), problems > 0 {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                            .help(Text("\(problems) problems found by Check", comment: "Mod row badge; the argument is a count"))
-                    }
-                    let partners = clashPartners(mod)
-                    if !partners.isEmpty {
-                        Image(systemName: "rectangle.on.rectangle.angled")
-                            .foregroundStyle(.orange)
-                            .help(Text("Clashes with \(partners.formatted(.list(type: .and))): both are on and change the same parts, so only one shows in the game.",
-                                comment: "Mod row badge; the argument is a list of mod names"))
-                    }
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(infos[mod.id]?.summary.isEmpty == false ? infos[mod.id]!.summary : mod.name)
+                    Spacer(minLength: 0)
+                    rowBadges(mod)
                 }
             }
+            .width(min: 160, ideal: 280)
+            TableColumn("Tags") { mod in
+                HStack(spacing: 4) {
+                    if let count = keyCounts[mod.id] {
+                        ModTagLabel(text: String(localized: "Toggles"), automatic: true)
+                            .help(Text("Can be changed in game: \(count) keys and settings. Select the mod to see them.",
+                                comment: "Mod tag help; the argument is a count"))
+                    }
+                    ForEach((infos[mod.id]?.tags ?? []).filter { !ModTagLabel.isAutomatic($0) }.prefix(3), id: \.self) { tag in
+                        ModTagLabel(text: tag, automatic: false)
+                            .help("A tag from you or the agent. Edit tags in the inspector; search finds them.")
+                    }
+                }
+                .lineLimit(1)
+            }
+            .width(min: 60, ideal: 150)
             TableColumn("Folder", value: \.folderSortKey) { mod in
                 Text(mod.group ?? String(localized: "Unsorted"))
                     .foregroundStyle(mod.group == nil ? .secondary : .primary)
@@ -421,23 +457,96 @@ struct ModManagerView: View {
     /// Groups of mods in the folder that are on and replace the same parts
     /// (the same hashes), from the last check. Mods for different outfits
     /// of one character use different hashes, so they never count.
-    private func clashWarning(in folder: String) -> Text? {
-        let inFolder = Set(allMods.filter { $0.group == folder }.map(\.name))
-        let groups = (check?.conflicts ?? []).map { $0.mods.filter(inFolder.contains) }.filter { $0.count > 1 }
-        guard !groups.isEmpty else { return nil }
-        let list = groups.map { $0.formatted(.list(type: .and)) }.joined(separator: "; ")
-        return Text("Mods that are on and change the same parts clash in the game: \(list). Turn all but one of each off.",
-            comment: "Folder badge help; the argument is groups of mod names")
+    private func clashGroups(in folder: String) -> [[ManagedMod]] {
+        let inFolder = allMods.filter { $0.group == folder && $0.enabled }
+        return (check?.conflicts ?? []).map { conflict in
+            inFolder.filter { conflict.mods.contains($0.name) }
+        }
+        .filter { $0.count > 1 }
     }
 
     /// Other mods that are on and replace some of the same parts, from the last check.
-    private func clashPartners(_ mod: ManagedMod) -> [String] {
+    private func clashPartners(_ mod: ManagedMod) -> [ManagedMod] {
         guard mod.enabled else { return [] }
-        var partners: [String] = []
+        var names: [String] = []
         for conflict in check?.conflicts ?? [] where conflict.mods.contains(mod.name) {
-            for name in conflict.mods where name != mod.name && !partners.contains(name) { partners.append(name) }
+            for name in conflict.mods where name != mod.name && !names.contains(name) { names.append(name) }
         }
-        return partners
+        return allMods.filter { $0.enabled && $0.id != mod.id && names.contains($0.name) }
+    }
+
+    private static func names(_ mods: [ManagedMod]) -> String {
+        mods.map(\.name).formatted(.list(type: .and))
+    }
+
+    private var clashExplanation: Text {
+        Text("Mods that are on and replace the same parts of a character (the same hashes) clash: the game shows only one of them, and which one can change from launch to launch. Keep one of each group on. Mods for different outfits use different parts, so they never clash.")
+    }
+
+    private func folderClashBadge(_ folder: String, groups: [[ManagedMod]]) -> some View {
+        InfoBadge(systemImage: "exclamationmark.triangle.fill",
+            summary: Text("\(groups.count) groups of mods here clash in game. Click for details.",
+                comment: "Folder badge help; the argument is a count")) {
+            Text("Clashing Mods in \(folder)", comment: "Popover title; the argument is a folder").font(.headline)
+            clashExplanation.font(.callout).fixedSize(horizontal: false, vertical: true)
+            ForEach(groups.indices, id: \.self) { index in
+                Label(Self.names(groups[index]), systemImage: "rectangle.on.rectangle.angled")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button("Select Them") {
+                section = .folder(folder)
+                selection = Set(groups.flatMap { $0.map(\.id) })
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rowBadges(_ mod: ManagedMod) -> some View {
+        if let report = check?.mods.first(where: { $0.id == mod.id }), ModProblemList.count(report) > 0 {
+            let problems = ModProblemList.count(report)
+            InfoBadge(systemImage: "exclamationmark.triangle.fill",
+                summary: Text("\(problems) problems found by Check. Click for details.",
+                    comment: "Mod row badge help; the argument is a count")) {
+                Text("Problems in \(mod.name)", comment: "Popover title; the argument is a mod").font(.headline)
+                ModProblemList(report: report)
+                HStack {
+                    Button("Ask the Agent to Fix…") { sheet = .fix([mod.id]) }
+                    Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
+                }
+            }
+        }
+        if let unreadable = check?.unreadable.first(where: { $0.id == mod.id }) {
+            InfoBadge(systemImage: "doc.questionmark",
+                summary: Text("Check couldn't read this mod. Click for details.")) {
+                Text("Couldn't Check \(mod.name)", comment: "Popover title; the argument is a mod").font(.headline)
+                Text(verbatim: unreadable.reason).font(.callout).textSelection(.enabled)
+                Text("Its problems and clashes aren't shown. The game may still load it.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
+            }
+        }
+        let partners = clashPartners(mod)
+        if !partners.isEmpty {
+            InfoBadge(systemImage: "rectangle.on.rectangle.angled",
+                summary: Text("Clashes with \(Self.names(partners)): only one shows in game. Click for details.",
+                    comment: "Mod row badge help; the argument is a list of mod names")) {
+                Text("Clashes for \(mod.name)", comment: "Popover title; the argument is a mod").font(.headline)
+                clashExplanation.font(.callout).fixedSize(horizontal: false, vertical: true)
+                Text("It clashes with: \(Self.names(partners))", comment: "Clash popover; the argument is a list of mod names")
+                    .font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("Keep This One") {
+                        model.setModSupportModsEnabled(partners.map(\.id), enabled: false, gameID: gameID)
+                    }
+                    .help("Turns the others off")
+                    Button("Turn This One Off") {
+                        model.setModSupportModsEnabled([mod.id], enabled: false, gameID: gameID)
+                    }
+                }
+                .disabled(busy)
+            }
+        }
     }
 
     private func chooseHashFiles() {
@@ -454,10 +563,6 @@ struct ModManagerView: View {
         }
     }
 
-    private func problemCount(_ mod: ManagedMod) -> Int? {
-        guard let report = check?.mods.first(where: { $0.id == mod.id }) else { return nil }
-        return report.missingFiles.count + report.hiddenMissingIndexBuffers.count + report.emptyBuffers.count
-    }
 
     // MARK: - Toolbar
 
@@ -481,11 +586,12 @@ struct ModManagerView: View {
                     Section("Switch To") {
                         ForEach(presets) { preset in
                             Button(preset.name) { model.applyModPreset(preset, gameID: gameID) }
+                                .help(Self.presetHelp(preset))
                         }
                     }
                     Menu("Delete Preset") {
                         ForEach(presets) { preset in
-                            Button(preset.name, role: .destructive) { model.deleteModPreset(preset, gameID: gameID) }
+                            Button(preset.name, role: .destructive) { deletingPreset = preset }
                         }
                     }
                 }
@@ -500,32 +606,50 @@ struct ModManagerView: View {
                     ModHistoryPopover(gameID: gameID)
                 }
             Menu {
-                Button("Check Mods") { Task { check = try? await model.checkModSupportMods(gameID: gameID).get() } }
-                Button("Update Outdated Hashes") {
+                Button("Check Mods") {
+                    Task {
+                        let result = await model.checkModSupportMods(gameID: gameID)
+                        if case .success(let report) = result { check = report }
+                        model.noteModCheck(result, gameID: gameID)
+                    }
+                }
+                .help("Looks for missing files and clashes in the mods that are on. Orange badges mark what it finds; click one for details.")
+                Button(selection.isEmpty ? String(localized: "Update Outdated Hashes")
+                    : String(localized: "Update Outdated Hashes in Selected Mods")) {
                     model.updateOutdatedModHashes(selection.isEmpty ? nil : Array(selection), gameID: gameID)
                 }
+                .help("After a game update, points mods at the characters' new hashes, from the character fix scripts you added. History can undo it.")
                 Button("Add Character Hashes…") { chooseHashFiles() }
+                    .help("Reads which hashes belong to which character from fix scripts or hash.json files, for Sort, the agent and Update Outdated Hashes")
                 Divider()
-                Button("Use Saved Mod Settings as Defaults") {
+                Button(selection.isEmpty ? String(localized: "Use Saved Mod Settings as Defaults")
+                    : String(localized: "Use Saved Settings as Defaults for Selected Mods")) {
                     model.makeSavedModSettingsDefaults(selection.isEmpty ? nil : Array(selection), gameID: gameID)
                 }
-                .help("Writes each mod's saved toggles and outfits into its INI as the starting values, so it starts that way even without saved settings")
-                Button("Restore Original Defaults") {
+                .help("Writes each mod's saved toggles and outfits into its INI as the starting values, so it starts that way even without saved settings. With nothing selected: every mod that is on.")
+                Button(selection.isEmpty ? String(localized: "Restore Original Defaults")
+                    : String(localized: "Restore Original Defaults for Selected Mods")) {
                     model.restoreOriginalModDefaults(selection.isEmpty ? nil : Array(selection), gameID: gameID)
                 }
+                .help("Puts back the starting values the mods came with, before Use Saved Mod Settings as Defaults changed them")
                 Divider()
                 Button("Refresh from Disk") { model.rescanModSupportLibrary(gameID: gameID) }
+                    .help("Reads the mods folder again, after you change it in Finder")
                 if let ignored = snapshot?.ignoredFolders, !ignored.isEmpty {
                     Button("Restore Ignored (\(ignored.count))") { model.restoreIgnoredModSupport(gameID: gameID) }
+                        .help(Text("Brings back mods you removed from the list without deleting their files: \(ignored.joined(separator: ", "))",
+                            comment: "Menu item help; the argument is a list of folders"))
                 }
                 Divider()
                 Button("Show Mods Folder") { model.revealModSupportFolder(gameID: gameID) }
                 Toggle("Apply Changes to Running Game Automatically", isOn: $autoApply)
+                    .help("While the game runs, copies each change into it right away; press F10 in game to reload")
             } label: {
                 Label("More Actions", systemImage: "ellipsis.circle")
             }
             .disabled(busy)
             Button { showsInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
+                .help("Show or hide the details of the selected mods")
         }
         if model.canApplyModsToRunningGame(gameID: gameID) {
             ToolbarItem(placement: .navigation) {
@@ -554,6 +678,10 @@ struct ModManagerView: View {
                     Text(activity.label)
                 } else if let error {
                     Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.secondary)
+                        .help(error)
+                        .textSelection(.enabled)
+                    Spacer(minLength: 8)
+                    dismissButton
                 } else if reload {
                     Label("Copied to the running game. Press F10 (fn+F10) in game to reload mods.",
                         systemImage: "keyboard")
@@ -561,6 +689,10 @@ struct ModManagerView: View {
                     Button("Dismiss") { model.dismissModLiveApplyPrompt(gameID: gameID) }.buttonStyle(.borderless)
                 } else if let notice {
                     Label(notice, systemImage: "info.circle").foregroundStyle(.secondary)
+                        .help(notice)
+                        .textSelection(.enabled)
+                    Spacer(minLength: 8)
+                    dismissButton
                 }
                 Spacer(minLength: 0)
             }
@@ -569,6 +701,26 @@ struct ModManagerView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
+    }
+
+    private var dismissButton: some View {
+        Button {
+            model.dismissModSupportMessages(gameID: gameID)
+        } label: {
+            Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+        }
+        .buttonStyle(.borderless)
+        .help("Dismiss")
+        .accessibilityLabel("Dismiss")
+    }
+
+    static func presetHelp(_ preset: ModPreset) -> String {
+        let date = preset.date.formatted(date: .abbreviated, time: .shortened)
+        return preset.hasSettings
+            ? String(localized: "Turns on its \(preset.enabledMods.count) mods and turns the rest off, and puts back the settings saved with it (\(date)). History can undo it.",
+                comment: "Preset help; the arguments are a count and a date")
+            : String(localized: "Turns on its \(preset.enabledMods.count) mods and turns the rest off (saved \(date)). History can undo it.",
+                comment: "Preset help; the arguments are a count and a date")
     }
 
     private func chooseImport() {
@@ -606,6 +758,8 @@ enum ModManagerSheet: Identifiable {
     case agent([String])
     /// The agent sheet with only its Describe job on.
     case describe([String])
+    /// The agent sheet with only its Fix job on.
+    case fix([String])
     case newPreset
 
     var id: String {
@@ -616,6 +770,7 @@ enum ModManagerSheet: Identifiable {
         case .sort(let ids): "sort:" + (ids ?? []).joined(separator: ",")
         case .agent(let ids): "agent:" + ids.joined(separator: ",")
         case .describe(let ids): "describe:" + ids.joined(separator: ",")
+        case .fix(let ids): "fix:" + ids.joined(separator: ",")
         case .newPreset: "preset"
         }
     }
@@ -649,6 +804,9 @@ private struct ModInspector: View {
     let onNewFolder: ([String]) -> Void
     let onInfoSaved: () -> Void
     let onDescribe: ([String]) -> Void
+    let onFix: ([String]) -> Void
+    /// The mods each selected mod clashes with, by ID.
+    let clashes: [String: [ManagedMod]]
 
     var body: some View {
         Group {
@@ -705,11 +863,29 @@ private struct ModInspector: View {
                     LabeledContent("Original Name") { Text(original).textSelection(.enabled) }
                 }
             }
-            if let report = check?.mods.first(where: { $0.id == mod.id }) {
-                let problems = report.missingFiles + report.hiddenMissingIndexBuffers + report.emptyBuffers
-                if !problems.isEmpty {
-                    Section("Problems") {
-                        ForEach(problems.prefix(12), id: \.self) { Text($0).font(.caption) }
+            if let report = check?.mods.first(where: { $0.id == mod.id }), ModProblemList.count(report) > 0 {
+                Section("Problems") {
+                    ModProblemList(report: report, limit: 12)
+                    Button("Ask the Agent to Fix…") { onFix([mod.id]) }
+                }
+            }
+            if let unreadable = check?.unreadable.first(where: { $0.id == mod.id }) {
+                Section("Problems") {
+                    Text("Check couldn't read this mod, so its problems and clashes aren't shown.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: unreadable.reason).font(.caption).textSelection(.enabled)
+                }
+            }
+            if let partners = clashes[mod.id], !partners.isEmpty {
+                Section("Clashes") {
+                    Text("These are on and replace the same parts, so the game shows only one of them. Keep one on.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    ForEach(partners) { partner in
+                        LabeledContent(partner.name) {
+                            Button("Turn Off") {
+                                model.setModSupportModsEnabled([partner.id], enabled: false, gameID: gameID)
+                            }
+                        }
                     }
                 }
             }
@@ -942,7 +1118,9 @@ private struct ModHistoryPopover: View {
         case .deleteFolder:
             String(localized: "Deleted folder \(change.subject)", comment: "History entry; the argument is a folder")
         case .rules:
-            String(localized: "Changed sorting rules")
+            change.subject.isEmpty ? String(localized: "Changed sorting rules")
+                : String(localized: "Changed sorting rule: \(change.subject)",
+                    comment: "History entry; the argument is the rule's text")
         case .edit where change.movedMods == 0 && change.editedFiles > 0:
             change.subject.isEmpty
                 ? String(localized: "Changed \(change.editedFiles) INI files", comment: "History entry; the argument is a count")

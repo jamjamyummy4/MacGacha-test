@@ -13,13 +13,18 @@ struct ModAgentSheet: View {
     /// The mods selected in the window when the sheet opened; may be empty.
     let selectedIDs: [String]
 
-    /// With `describing`, the sheet opens with only the Describe job on.
-    init(gameID: String, selectedIDs: [String], describing: Bool = false) {
+    /// The job the sheet opens with: sorting, or only describing or fixing.
+    enum Job {
+        case sort, describe, fix
+    }
+
+    init(gameID: String, selectedIDs: [String], job: Job = .sort) {
         self.gameID = gameID
         self.selectedIDs = selectedIDs
         _scope = State(initialValue: selectedIDs.isEmpty ? .unsorted : .selected)
-        _sort = State(initialValue: !describing)
-        _describe = State(initialValue: describing)
+        _sort = State(initialValue: job == .sort)
+        _describe = State(initialValue: job == .describe)
+        _fix = State(initialValue: job == .fix)
     }
 
     /// Which mods the agent works on.
@@ -34,7 +39,7 @@ struct ModAgentSheet: View {
     @AppStorage(ModManagerPreferences.claudePathKey) private var claudePath = ""
     @State private var sort: Bool
     @State private var rename = false
-    @State private var fix = false
+    @State private var fix: Bool
     @State private var describe: Bool
     @State private var instructions = ""
     @State private var keyDraft = ""
@@ -44,6 +49,7 @@ struct ModAgentSheet: View {
     @State private var chosen: Set<Int> = []
     /// Indexes of the plan's suggested rules the user keeps.
     @State private var chosenRules: Set<Int> = []
+    @State private var showsNotes = false
 
     enum Phase {
         case setup
@@ -71,7 +77,7 @@ struct ModAgentSheet: View {
             HStack {
                 Label("Mod Agent", systemImage: "sparkles").font(.headline)
                 Spacer()
-                Text("\(modIDs.count) mods", comment: "Agent sheet; the argument is how many mods it works on")
+                Text("Mods: \(modIDs.count)", comment: "Agent sheet; the argument is how many mods it works on")
                     .foregroundStyle(.secondary)
             }
             switch phase {
@@ -117,7 +123,9 @@ struct ModAgentSheet: View {
                     Toggle("Sort into character folders", isOn: $sort)
                     Toggle("Give clear names", isOn: $rename)
                     Toggle("Fix problems that Check finds", isOn: $fix)
+                        .help("Sends the INI text of mods with problems. Each fix it proposes is shown line by line before you apply it.")
                     Toggle("Describe mods and what their keys do", isOn: $describe)
+                        .help("Writes a description, tags and what each key and setting does, from the mods' INI files and readmes")
                     TextField("Anything else? (optional)", text: $instructions, axis: .vertical)
                         .lineLimit(2...4)
                 }
@@ -161,6 +169,7 @@ struct ModAgentSheet: View {
                 Label("Found", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
             } else {
                 Label("Not found", systemImage: "xmark.circle").foregroundStyle(.secondary)
+                    .help("MacGacha looks for Claude Code's claude command in the usual places. If it's installed somewhere else, enter its path below, or choose Claude API.")
             }
         }
         TextField("claude path (optional)", text: $claudePath, prompt: Text(ClaudeCodeAgent.usualPath))
@@ -251,6 +260,7 @@ struct ModAgentSheet: View {
                             if !proposal.reason.isEmpty {
                                 Text(proposal.reason).font(.caption).foregroundStyle(.secondary)
                             }
+                            ProposalDetail(gameID: gameID, edit: proposal.edit)
                         }
                     }
                     .toggleStyle(.checkbox)
@@ -282,11 +292,22 @@ struct ModAgentSheet: View {
                 String(localized: "Left out: \($0)", comment: "Agent review; the argument is a malformed suggestion")
             }
             if !notes.isEmpty {
-                DisclosureGroup("Notes (\(notes.count))") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(notes, id: \.self) { Text($0).font(.caption) }
+                // A button rather than a DisclosureGroup: its whole row toggles.
+                Button {
+                    withAnimation { showsNotes.toggle() }
+                } label: {
+                    Label(String(localized: "Notes (\(notes.count))", comment: "Agent review; the argument is a count"),
+                        systemImage: showsNotes ? "chevron.down" : "chevron.right")
+                }
+                .buttonStyle(.borderless)
+                if showsNotes {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(notes, id: \.self) { Text($0).font(.caption).textSelection(.enabled) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxHeight: 140)
                 }
             }
             HStack {
@@ -339,5 +360,106 @@ struct ModAgentSheet: View {
         case .addSortingRules(let rules):
             String(localized: "Sorting rules to remember: \(rules.count)", comment: "Agent proposal; the argument is a count")
         }
+    }
+}
+
+/// What a proposal would write, shown before it is applied: the info a
+/// Describe writes, or the lines a Fix changes in an INI.
+private struct ProposalDetail: View {
+    @Environment(AppModel.self) private var model
+    let gameID: String
+    let edit: ModLibraryEdit
+    @State private var shows = false
+    @State private var diff: [(sign: Character, line: String)]?
+
+    var body: some View {
+        switch edit {
+        case .addInfo(_, let info):
+            VStack(alignment: .leading, spacing: 2) {
+                if !info.summary.isEmpty { Text(verbatim: info.summary).font(.caption) }
+                if !info.tags.isEmpty {
+                    Text("Tags: \(info.tags.joined(separator: ", "))", comment: "Agent proposal detail; the argument is a list")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if !info.keyNotes.isEmpty {
+                    toggle(String(localized: "What its keys and settings do (\(info.keyNotes.count))",
+                        comment: "Agent proposal detail; the argument is a count"))
+                    if shows {
+                        ForEach(info.keyNotes.sorted { $0.key < $1.key }, id: \.key) { note in
+                            Text(verbatim: Self.note(note.key, note.value))
+                                .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+        case .editINI(let modID, let file, let contents):
+            VStack(alignment: .leading, spacing: 2) {
+                toggle(String(localized: "Show the changed lines"))
+                if shows {
+                    if let diff {
+                        if diff.isEmpty {
+                            Text("No lines change.").font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(Array(diff.prefix(60).enumerated()), id: \.offset) { _, line in
+                            Text(verbatim: String(line.sign) + " " + line.line)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(line.sign == "+" ? AnyShapeStyle(.green) : AnyShapeStyle(.red))
+                                .textSelection(.enabled)
+                        }
+                        if diff.count > 60 {
+                            Text("And \(diff.count - 60) more", comment: "End of a shortened list; the argument is a count")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        ProgressView().controlSize(.small)
+                            .task {
+                                let old = await model.modINIText(modID, file: file, gameID: gameID) ?? ""
+                                diff = Self.changedLines(from: old, to: contents)
+                            }
+                    }
+                }
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func toggle(_ title: String) -> some View {
+        Button {
+            shows.toggle()
+        } label: {
+            Label(title, systemImage: shows ? "chevron.down" : "chevron.right").font(.caption)
+        }
+        .buttonStyle(.borderless)
+    }
+
+    /// "mod.ini|keyswap: Cycles outfits".
+    private static func note(_ id: String, _ text: String) -> String {
+        (id.split(separator: "|").last.map(String.init) ?? id) + ": " + text
+    }
+
+    /// Lines only in the old text (-), then lines only in the new one (+):
+    /// enough to see what a fix does without a full diff.
+    static func changedLines(from old: String, to new: String) -> [(sign: Character, line: String)] {
+        func lines(_ text: String) -> [String] {
+            text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+        }
+        let oldLines = lines(old), newLines = lines(new)
+        var remaining = Dictionary(newLines.map { ($0, 1) }, uniquingKeysWith: +)
+        var result: [(sign: Character, line: String)] = []
+        for line in oldLines {
+            if let count = remaining[line], count > 0 { remaining[line] = count - 1 } else if !line.isEmpty {
+                result.append((sign: "-", line: line))
+            }
+        }
+        var kept = Dictionary(oldLines.map { ($0, 1) }, uniquingKeysWith: +)
+        for line in newLines {
+            if let count = kept[line], count > 0 { kept[line] = count - 1 } else if !line.isEmpty {
+                result.append((sign: "+", line: line))
+            }
+        }
+        return result
     }
 }
