@@ -33,6 +33,10 @@ struct ModManagerView: View {
     private var allMods: [ManagedMod] { snapshot?.mods ?? [] }
     private var folders: [String] { snapshot?.folders ?? [] }
     private var busy: Bool { model.isModSupportBusy(for: gameID) }
+    /// What the automatic check depends on.
+    private var checkKey: [String] {
+        allMods.filter(\.enabled).map { "\($0.id)\u{1F}\($0.name)\u{1F}\($0.folderPath)\u{1F}\($0.fileCount)" }
+    }
 
     var body: some View {
         Group {
@@ -65,6 +69,15 @@ struct ModManagerView: View {
             await model.refreshModSupport(gameID: gameID)
         }
         .task(id: model.launchState(for: gameID)) { await model.refreshModLiveApplyEligibility(gameID: gameID) }
+        // Checks again whenever mods are turned on or off, moved or changed,
+        // so clash badges follow the library. The check only reads files.
+        .task(id: checkKey) {
+            guard AppModel.supportsModSupport(gameID: gameID), snapshot != nil else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled,
+                case .success(let report) = await model.checkModSupportMods(gameID: gameID) else { return }
+            check = report
+        }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .newFolder(let ids):
@@ -90,7 +103,7 @@ struct ModManagerView: View {
             case .sort(let ids):
                 SortSuggestionsSheet(gameID: gameID, modIDs: ids)
             case .agent(let ids):
-                ModAgentSheet(gameID: gameID, modIDs: ids)
+                ModAgentSheet(gameID: gameID, selectedIDs: ids)
             }
         }
         .sheet(item: $removing) { mod in
@@ -116,7 +129,7 @@ struct ModManagerView: View {
                 ForEach(folders, id: \.self) { folder in
                     sidebarRow(.folder(folder), title: folder, systemImage: "folder",
                         count: allMods.filter { $0.group == folder }.count,
-                        warning: allMods.filter { $0.group == folder && $0.enabled }.count > 1)
+                        warning: clashWarning(in: folder))
                         .contextMenu {
                             Button("Rename Folder…") { sheet = .renameFolder(folder) }
                             Button("Show in Finder") { model.revealModSupportFolder(named: folder, gameID: gameID) }
@@ -147,14 +160,14 @@ struct ModManagerView: View {
     }
 
     private func sidebarRow(_ item: ModLibrarySection, title: String, systemImage: String, count: Int,
-        warning: Bool = false) -> some View {
+        warning: Text? = nil) -> some View {
         HStack {
             Label(title, systemImage: systemImage)
             Spacer()
-            if warning {
+            if let warning {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                    .help("More than one mod in this folder is on. Two outfits for one character usually clash.")
+                    .help(warning)
             }
             Text(count, format: .number)
                 .monospacedDigit()
@@ -273,6 +286,13 @@ struct ModManagerView: View {
                             .foregroundStyle(.orange)
                             .help(Text("\(problems) problems found by Check", comment: "Mod row badge; the argument is a count"))
                     }
+                    let partners = clashPartners(mod)
+                    if !partners.isEmpty {
+                        Image(systemName: "rectangle.on.rectangle.angled")
+                            .foregroundStyle(.orange)
+                            .help(Text("Clashes with \(partners.formatted(.list(type: .and))): both are on and change the same parts, so only one shows in the game.",
+                                comment: "Mod row badge; the argument is a list of mod names"))
+                    }
                 }
             }
             TableColumn("Folder", value: \.folderSortKey) { mod in
@@ -335,6 +355,42 @@ struct ModManagerView: View {
         }
     }
 
+    /// Groups of mods in the folder that are on and replace the same parts
+    /// (the same hashes), from the last check. Mods for different outfits
+    /// of one character use different hashes, so they never count.
+    private func clashWarning(in folder: String) -> Text? {
+        let inFolder = Set(allMods.filter { $0.group == folder }.map(\.name))
+        let groups = (check?.conflicts ?? []).map { $0.mods.filter(inFolder.contains) }.filter { $0.count > 1 }
+        guard !groups.isEmpty else { return nil }
+        let list = groups.map { $0.formatted(.list(type: .and)) }.joined(separator: "; ")
+        return Text("Mods that are on and change the same parts clash in the game: \(list). Turn all but one of each off.",
+            comment: "Folder badge help; the argument is groups of mod names")
+    }
+
+    /// Other mods that are on and replace some of the same parts, from the last check.
+    private func clashPartners(_ mod: ManagedMod) -> [String] {
+        guard mod.enabled else { return [] }
+        var partners: [String] = []
+        for conflict in check?.conflicts ?? [] where conflict.mods.contains(mod.name) {
+            for name in conflict.mods where name != mod.name && !partners.contains(name) { partners.append(name) }
+        }
+        return partners
+    }
+
+    private func chooseHashFiles() {
+        let panel = NSOpenPanel()
+        panel.title = String(localized: "Add Character Hashes")
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose character fix scripts (such as the GIFix scripts modders share after a game update) or hash.json files. MacGacha only reads which character each hash belongs to and which hashes an update replaced; it never runs them.")
+        panel.allowedContentTypes = [.pythonScript, .json, .plainText]
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        if panel.runModal() == .OK, !panel.urls.isEmpty {
+            model.importModHashes(from: panel.urls, gameID: gameID)
+        }
+    }
+
     private func problemCount(_ mod: ManagedMod) -> Int? {
         guard let report = check?.mods.first(where: { $0.id == mod.id }) else { return nil }
         return report.missingFiles.count + report.hiddenMissingIndexBuffers.count + report.emptyBuffers.count
@@ -353,11 +409,8 @@ struct ModManagerView: View {
             } label: { Label("Sort", systemImage: "wand.and.stars") }
                 .help("Suggest a character folder for each unsorted mod (or the selected ones)")
                 .disabled(busy || allMods.isEmpty)
-            Button {
-                let ids = selection.isEmpty ? allMods.filter { $0.group == nil }.map(\.id) : Array(selection)
-                sheet = .agent(ids)
-            } label: { Label("Agent", systemImage: "sparkles") }
-                .help("Ask Claude to sort, name or fix the selected mods (or all unsorted ones)")
+            Button { sheet = .agent(Array(selection)) } label: { Label("Agent", systemImage: "sparkles") }
+                .help("Ask Claude to sort, name or fix mods: the selected ones, the unsorted ones or all of them")
                 .disabled(busy || allMods.isEmpty)
             Button { showsHistory = true } label: { Label("History", systemImage: "clock.arrow.circlepath") }
                 .help("Recent changes, with Undo")
@@ -366,6 +419,11 @@ struct ModManagerView: View {
                 }
             Menu {
                 Button("Check Mods") { Task { check = try? await model.checkModSupportMods(gameID: gameID).get() } }
+                Button("Update Outdated Hashes") {
+                    model.updateOutdatedModHashes(selection.isEmpty ? nil : Array(selection), gameID: gameID)
+                }
+                Button("Add Character Hashes…") { chooseHashFiles() }
+                Divider()
                 Button("Refresh from Disk") { model.rescanModSupportLibrary(gameID: gameID) }
                 if let ignored = snapshot?.ignoredFolders, !ignored.isEmpty {
                     Button("Restore Ignored (\(ignored.count))") { model.restoreIgnoredModSupport(gameID: gameID) }
@@ -704,6 +762,7 @@ private struct SortSuggestionsSheet: View {
         case .iniFile: String(localized: "An INI file's name says so")
         case .iniSections: String(localized: "Its INI sections name the character")
         case .userRule: String(localized: "One of your sorting rules")
+        case .hashes: String(localized: "It uses the character's hashes")
         }
     }
 }

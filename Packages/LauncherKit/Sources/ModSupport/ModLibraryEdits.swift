@@ -273,6 +273,14 @@ extension ModSupportStore {
         case .createFolder(let raw):
             let name = try validFolderName(raw)
             if state.hasGroup(name) { return [] }
+            // A mod at the top whose own folder has this name ("Xiangling")
+            // moves into the new folder ("Xiangling/Xiangling") instead of
+            // blocking it.
+            if let index = state.mods.firstIndex(where: {
+                $0.group == nil && foldedName($0.folderPath) == foldedName(name)
+            }) {
+                return try createGroup(name, around: index, state: &state, library: library)
+            }
             try requireFreeTopLevelName(name, state: state, library: library)
             try createGroup(name, library: library)
             state.folders = (state.folders ?? []) + [name]
@@ -295,13 +303,8 @@ extension ModSupportStore {
             }
             let mod = state.mods[index]
             guard mod.group.map(foldedName) != folder.map(foldedName) else { return steps }
-            // An imported mod's folder is named by its ID; a sorted one is
-            // named like the mod, so the library reads well in Finder too.
-            var leaf = mod.folderName
-            if mod.folder == nil, validateDisplayName(mod.name) == mod.name, !isDisabledByName(mod.name) {
-                leaf = mod.name
-            }
-            let destination = try freeModPath(leaf, in: folder, state: state, library: library, except: mod.id)
+            let destination = try freeModPath(sortedLeaf(mod), in: folder, state: state, library: library,
+                except: mod.id)
             try renameOnDisk(library, from: SafeRelativePath(mod.folderPath), to: SafeRelativePath(destination))
             state.mods[index].folder = destination
             return steps + [.movedMod(id: id, from: mod.folderPath, to: destination, fromName: mod.name,
@@ -410,8 +413,10 @@ extension ModSupportStore {
         library: ContainedFileSystem, fs: ContainedFileSystem, layout: ModSupportLayout) throws -> Bool {
         switch step {
         case .createdFolder(let name):
-            guard state.hasGroup(name),
-                !state.mods.contains(where: { $0.group.map(foldedName) == foldedName(name) }) else { return false }
+            // Already gone: undoing the move that created it around a mod
+            // removes it too.
+            guard state.hasGroup(name) else { return true }
+            guard !state.mods.contains(where: { $0.group.map(foldedName) == foldedName(name) }) else { return false }
             let path = try SafeRelativePath(name)
             let others = try library.contentsOfDirectory(at: path).filter {
                 ![ModSupportConstants.modFolderMarker, ".DS_Store"].contains($0.components.last!)
@@ -446,6 +451,9 @@ extension ModSupportStore {
             guard let index = state.mods.firstIndex(where: { $0.id == id }),
                 state.mods[index].folderPath == to, state.mods[index].name == toName else { return false }
             if let group = modGroup(from), !state.hasGroup(group) { return false }
+            if let group = modGroup(to), modGroup(from) == nil, foldedName(group) == foldedName(from) {
+                return try unwrapGroup(group, mod: index, to: from, state: &state, library: library)
+            }
             if from != to {
                 if foldedName(from) != foldedName(to) {
                     guard try library.itemType(at: SafeRelativePath(from)) == nil else { return false }
@@ -544,6 +552,89 @@ extension ModSupportStore {
         let path = try SafeRelativePath(name)
         try library.createDirectory(at: path)
         try library.writeAtomically(Data(), to: SafeRelativePath(name + "/" + ModSupportConstants.modFolderMarker))
+    }
+
+    /// The folder name a mod gets when it is sorted. An imported mod's folder
+    /// is named by its ID; a sorted one is named like the mod, so the library
+    /// reads well in Finder too.
+    static func sortedLeaf(_ mod: ModSupportState.Mod) -> String {
+        if mod.folder == nil, validateDisplayName(mod.name) == mod.name, !isDisabledByName(mod.name) {
+            return mod.name
+        }
+        return mod.folderName
+    }
+
+    private static func temporaryTopLevelPath() throws -> SafeRelativePath {
+        try SafeRelativePath(".macgacha-rename-\(UUID().uuidString)")
+    }
+
+    /// Creates the mod folder `name` where the top-level mod at `index` has
+    /// its own folder of the same name, and moves that mod inside it.
+    private static func createGroup(_ name: String, around index: Int, state: inout ModSupportState,
+        library: ContainedFileSystem) throws -> [ModLibraryChange.Step] {
+        let mod = state.mods[index]
+        let source = try SafeRelativePath(mod.folderPath)
+        let temporary = try temporaryTopLevelPath()
+        var probe = state
+        probe.mods.remove(at: index)
+        try library.moveItem(at: source, to: temporary)
+        var created = false
+        do {
+            try requireFreeTopLevelName(name, state: probe, library: library)
+            try createGroup(name, library: library)
+            created = true
+            let destination = name + "/" + sortedLeaf(mod)
+            guard ModSupportState.isValidModPath(destination) else { throw LauncherError.io("Folder name is invalid") }
+            try library.moveItem(at: temporary, to: SafeRelativePath(destination))
+            state.folders = (state.folders ?? []) + [name]
+            state.mods[index].folder = destination
+            try? writeLibraryNotes(library)
+            return [.createdFolder(name), .movedMod(id: mod.id, from: mod.folderPath, to: destination,
+                fromName: mod.name, toName: mod.name)]
+        } catch {
+            if created { try? removeEmptyGroup(name, library: library) }
+            try? library.moveItem(at: temporary, to: source)
+            throw error
+        }
+    }
+
+    /// Removes a mod folder that holds nothing but its marker (and Finder's file).
+    private static func removeEmptyGroup(_ name: String, library: ContainedFileSystem) throws {
+        for leaf in [ModSupportConstants.modFolderMarker, ".DS_Store"] {
+            let file = try SafeRelativePath(name + "/" + leaf)
+            if try library.itemType(at: file) == .regularFile { try library.removeFile(at: file) }
+        }
+        try library.removeEmptyDirectory(at: SafeRelativePath(name))
+    }
+
+    /// Undoes `createGroup(_:around:)`: when the mod is the only thing left in
+    /// its folder, the folder goes and the mod's own folder takes its place.
+    /// False when anything else is in the folder now.
+    private static func unwrapGroup(_ group: String, mod index: Int, to from: String, state: inout ModSupportState,
+        library: ContainedFileSystem) throws -> Bool {
+        let mod = state.mods[index]
+        guard state.hasGroup(group),
+            !state.mods.contains(where: { $0.id != mod.id && $0.group.map(foldedName) == foldedName(group) }),
+            !(state.ignoredFolders ?? []).contains(where: { modGroup($0).map(foldedName) == foldedName(group) })
+        else { return false }
+        let own = try SafeRelativePath(mod.folderPath)
+        let others = try library.contentsOfDirectory(at: SafeRelativePath(group)).filter {
+            $0 != own && ![ModSupportConstants.modFolderMarker, ".DS_Store"].contains($0.components.last!)
+        }
+        guard others.isEmpty else { return false }
+        let temporary = try temporaryTopLevelPath()
+        try library.moveItem(at: own, to: temporary)
+        do {
+            try removeEmptyGroup(group, library: library)
+        } catch {
+            try? library.moveItem(at: temporary, to: own)
+            throw error
+        }
+        try library.moveItem(at: temporary, to: SafeRelativePath(from))
+        state.folders = state.folders?.filter { foldedName($0) != foldedName(group) }
+        if state.folders?.isEmpty == true { state.folders = nil }
+        state.mods[index].folder = from == mod.id ? nil : from
+        return true
     }
 
     static func replaceGroup(_ old: String, with new: String, in state: inout ModSupportState) {

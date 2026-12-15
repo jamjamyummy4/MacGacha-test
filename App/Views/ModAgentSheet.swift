@@ -10,7 +10,21 @@ struct ModAgentSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let gameID: String
-    let modIDs: [String]
+    /// The mods selected in the window when the sheet opened; may be empty.
+    let selectedIDs: [String]
+
+    init(gameID: String, selectedIDs: [String]) {
+        self.gameID = gameID
+        self.selectedIDs = selectedIDs
+        _scope = State(initialValue: selectedIDs.isEmpty ? .unsorted : .selected)
+    }
+
+    /// Which mods the agent works on.
+    enum Scope: Hashable {
+        case selected, unsorted, all
+    }
+
+    @State private var scope: Scope
 
     @AppStorage(ModManagerPreferences.agentProviderKey) private var provider: ModAgentProvider = .claudeCode
     @AppStorage(ModManagerPreferences.agentModelKey) private var apiModel: ModAgentModel = .opus
@@ -30,6 +44,16 @@ struct ModAgentSheet: View {
         case running(Task<Void, Never>)
         case failed(String)
         case review(ModAgentPlan)
+    }
+
+    private var library: [ManagedMod] { model.modSupportSnapshot(for: gameID)?.mods ?? [] }
+
+    private var modIDs: [String] {
+        switch scope {
+        case .selected: selectedIDs
+        case .unsorted: library.filter { $0.group == nil }.map(\.id)
+        case .all: library.map(\.id)
+        }
     }
 
     private var ready: Bool {
@@ -67,6 +91,22 @@ struct ModAgentSheet: View {
     private var setup: some View {
         VStack(alignment: .leading, spacing: 14) {
             Form {
+                Section("Mods") {
+                    Picker("Work On", selection: $scope) {
+                        if !selectedIDs.isEmpty {
+                            Text("Selected (\(selectedIDs.count))", comment: "Agent scope; the argument is a count")
+                                .tag(Scope.selected)
+                        }
+                        Text("Unsorted (\(library.filter { $0.group == nil }.count))",
+                            comment: "Agent scope; the argument is a count").tag(Scope.unsorted)
+                        Text("All Mods (\(library.count))", comment: "Agent scope; the argument is a count")
+                            .tag(Scope.all)
+                    }
+                    if scope != .unsorted {
+                        Text("Mods already in a folder are checked too, and moved when their folder looks wrong.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Section("Jobs") {
                     Toggle("Sort into character folders", isOn: $sort)
                     Toggle("Give clear names", isOn: $rename)

@@ -308,3 +308,89 @@ private func mod(named name: String, in store: ModSupportStore) async throws -> 
     #expect(briefing.instructions.contains("ZIP/RAR/7z"))
     #expect(briefing.combined.hasPrefix(briefing.instructions))
 }
+
+@Test func aFolderNamedLikeAModAtTheTopTakesThatModInside() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await installedStore(root)
+    let library = try await store.modsDirectoryURL()
+    try writeFile(Data("[TextureOverrideXianglingBody]\nhash = 0123abcd\n".utf8),
+        to: library.appendingPathComponent("Xiangling/mod.ini"))
+    _ = try await store.refreshModLibrary()
+    let xiangling = try await mod(named: "Xiangling", in: store)
+    #expect(xiangling.folderPath == "Xiangling")
+
+    // Moving "Xiangling" into a new "Xiangling" folder used to be refused
+    // because the mod's own folder already had the name.
+    let result = try await store.applyLibraryEdits([.move(modID: xiangling.id, toFolder: "Xiangling")], strict: false)
+    #expect(result.skipped.isEmpty)
+    let moved = try await mod(named: "Xiangling", in: store)
+    #expect(moved.id == xiangling.id)
+    #expect(moved.folderPath == "Xiangling/Xiangling")
+    #expect(try await store.snapshot().folders == ["Xiangling"])
+    #expect(FileManager.default.fileExists(atPath: library.appendingPathComponent("Xiangling/Xiangling/mod.ini").path))
+    #expect(try await store.refreshModLibrary().changed == false)
+
+    let change = try #require(result.change)
+    let undo = try await store.undoLibraryChange(id: change.id)
+    #expect(undo.keptSteps.isEmpty)
+    #expect(try await mod(named: "Xiangling", in: store).folderPath == "Xiangling")
+    #expect(try await store.snapshot().folders.isEmpty)
+    #expect(FileManager.default.fileExists(atPath: library.appendingPathComponent("Xiangling/mod.ini").path))
+}
+
+@Test func fixScriptsTeachCharacterHashesAndUpdates() {
+    let matcher = ModCharacterMatcher(characters: ModCharacterCatalog.characters(forCoreName: "GIMI"))
+    let script = """
+    old_vs_new_72 = {
+        "Characters": {
+            "Odette": {
+                "1ef5195e": "6e92bf69",
+            },
+            "VesnaWings": {"0d7633ec": "079f8754"},
+        }
+    }
+    alljson = [{"old_draw_vb": "16e5380a", "new_draw_vb": "01896bdc", "path": "./PlayerCharacterData/Bennett/hash.json", "position_vb": "385d2fad"}]
+    old_vs_new = {
+        # Fischl pos
+        "9838aedf": "bf6aef4d",
+    }
+    remaps = {"caddc4c6": RemapData("Amber Global", [7, 6])}
+    """
+    var found = ModHashKnowledge()
+    ModHashKnowledge.parse(script, fileName: "GIFix.py", folder: "Downloads", matcher: matcher, into: &found)
+    #expect(found.characters["6e92bf69"] == "Odette")
+    #expect(found.characters["1ef5195e"] == "Odette")
+    #expect(found.characters["079f8754"] == "Vesna")
+    #expect(found.characters["385d2fad"] == "Bennett")
+    #expect(found.characters["bf6aef4d"] == "Fischl")
+    #expect(found.characters["caddc4c6"] == "Amber")
+    #expect(found.updates["1ef5195e"] == "6e92bf69")
+    #expect(found.updates["16e5380a"] == "01896bdc")
+    #expect(found.updates["9838aedf"] == "bf6aef4d")
+
+    let ini = "[TextureOverrideOdetteBody]\r\nhash = 1EF5195E\r\nmatch_first_index = 0\r\n"
+    #expect(found.updatingHashes(in: ini)
+        == "[TextureOverrideOdetteBody]\r\nhash = 6e92bf69\r\nmatch_first_index = 0\r\n")
+    // A mod made for both game versions keeps its old hash.
+    #expect(found.updatingHashes(in: ini + "[TextureOverrideOdetteBodyNew]\nhash = 6e92bf69\n") == nil)
+}
+
+@Test func sortingUsesHashesLearnedFromSortedFolders() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await installedStore(root)
+    let hashes = "[TextureOverrideBody]\nhash = 9a8b7c6d\n[TextureOverrideHead]\nhash = 1a2b3c4d\n"
+    try await store.importMod(from: makeModFolder(root: root, name: "Sandrone Maid",
+        extra: ["mod.ini": Data(("; first\n" + hashes).utf8)]))
+    try await store.importMod(from: makeModFolder(root: root, name: "Pretty Dress",
+        extra: ["mod.ini": Data(("; second\n" + hashes).utf8)]))
+    let known = try await mod(named: "Sandrone Maid", in: store)
+    // A folder whose name isn't in the character list: only the hashes link them.
+    try await store.applyLibraryEdits([.move(modID: known.id, toFolder: "Puppet")])
+
+    let suggestions = try await store.suggestSorting()
+    #expect(suggestions.map(\.modName) == ["Pretty Dress"])
+    #expect(suggestions.first?.folder == "Puppet")
+    #expect(suggestions.first?.reason == .hashes)
+    // A mod's own hashes are no evidence for itself.
+    #expect(try await store.suggestSorting(modIDs: [known.id]).isEmpty)
+}

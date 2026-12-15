@@ -70,22 +70,23 @@ enum ModCharacterCatalog {
     }
 
     static let genshin = parse([
-        "Aino", "Albedo", "Alhaitham|alhaitam", "Aloy", "Amber", "Arataki Itto|itto", "Arlecchino|arle",
-        "Baizhu", "Barbara", "Beidou", "Bennett", "Candace", "Charlotte", "Chasca", "Chevreuse", "Chiori",
-        "Chongyun", "Citlali", "Clorinde", "Collei", "Columbina", "Cyno", "Dahlia", "Dehya", "Diluc", "Diona",
-        "Dori", "Durin", "Emilie", "Escoffier", "Eula", "Faruzan", "Fischl", "Flins", "Freminet",
-        "Furina|focalors", "Gaming", "Ganyu", "Gorou", "Hu Tao", "Iansan", "Ifa", "Ineffa", "Jahoda", "Jean",
-        "Kachina", "Kaedehara Kazuha|kazuha", "Kaeya", "Kamisato Ayaka|ayaka", "Kamisato Ayato|ayato", "Kaveh",
-        "Keqing", "Kinich", "Kirara", "Klee", "Kujou Sara|sara", "Kuki Shinobu|shinobu", "Lan Yan", "Lauma",
-        "Layla", "Lisa", "Lynette", "Lyney", "Mavuika", "Mika", "Mona", "Mualani", "Nahida", "Navia", "Nefer",
-        "Neuvillette", "Nilou", "Ningguang", "Noelle", "Ororon", "Qiqi",
-        "Raiden Shogun|raiden, raiden shougun, shougun", "Razor", "Rosaria", "Sangonomiya Kokomi|kokomi",
-        "Sayu", "Sethos", "Shenhe", "Shikanoin Heizou|heizou", "Sigewinne", "Skirk", "Sucrose",
-        "Tartaglia|childe", "Thoma", "Tighnari",
-        "Traveler|traveller, aether, lumine, player boy, player girl", "Varesa", "Varka", "Venti",
-        "Wanderer|scaramouche, scara, kunikuzushi", "Wriothesley", "Xiangling", "Xianyun|cloud retainer",
-        "Xiao", "Xilonen", "Xingqiu", "Xinyan", "Yae Miko|yae", "Yanfei", "Yaoyao", "Yelan", "Yoimiya",
-        "Yumemizuki Mizuki|mizuki", "Yun Jin", "Zhongli", "Zibai",
+        "Aino", "Albedo", "Alhaitham|alhaitam", "Aloy", "Alyosha", "Amber", "Anastasya|tsaritsa",
+        "Arataki Itto|itto", "Arlecchino|arle", "Baizhu", "Barbara", "Beidou", "Bennett|benny", "Candace",
+        "Charlotte", "Chasca", "Chevreuse", "Chiori", "Chongyun", "Citlali", "Clorinde", "Collei",
+        "Columbina", "Cyno", "Dahlia", "Danica", "Dehya", "Diluc", "Diona", "Dori", "Durin", "Emilie",
+        "Escoffier", "Eula", "Faruzan", "Fischl", "Flins", "Freminet", "Furina|focalors", "Gaming", "Ganyu",
+        "Gorou", "Hu Tao", "Iansan", "Ifa", "Illuga", "Ineffa", "Jahoda", "Jean", "Kachina",
+        "Kaedehara Kazuha|kazuha", "Kaeya", "Kamisato Ayaka|ayaka", "Kamisato Ayato|ayato", "Kaveh", "Keqing",
+        "Kinich", "Kirara", "Klee", "Kujou Sara|sara", "Kuki Shinobu|shinobu", "Lan Yan", "Lauma", "Layla",
+        "Linnea", "Lisa", "Lohen", "Lynette", "Lyney", "Manekin|manekina", "Mavuika", "Mika", "Mitya", "Mona",
+        "Mualani", "Nahida", "Navia", "Nefer", "Neuvillette", "Nicole", "Nilou", "Ningguang", "Noelle",
+        "Odette", "Ororon", "Prune", "Qiqi", "Raiden Shogun|raiden, raiden shougun, shougun", "Razor",
+        "Rosaria", "Sandrone", "Sangonomiya Kokomi|kokomi", "Sayu", "Sethos", "Shenhe",
+        "Shikanoin Heizou|heizou", "Sigewinne", "Skirk", "Sucrose", "Tartaglia|childe", "Thoma", "Tighnari",
+        "Traveler|traveller, aether, lumine, player boy, player girl", "Valeriy", "Varesa", "Varka", "Venti",
+        "Vesna", "Vodyanitsa", "Wanderer|scaramouche, scara, kunikuzushi", "Wriothesley", "Xiangling",
+        "Xianyun|cloud retainer", "Xiao", "Xilonen", "Xingqiu", "Xinyan", "Yae Miko|yae", "Yanfei", "Yaoyao|yao yao",
+        "Yelan", "Yoimiya", "Yumemizuki Mizuki|mizuki", "Yun Jin", "Zhongli", "Zibai",
     ])
 
     static let starRail = parse([
@@ -159,6 +160,8 @@ struct ModCharacterMatcher {
         var iniFiles: [String] = []
         var sections: [String] = []
         var namespaces: [String] = []
+        /// Lowercased `hash =` values of its texture overrides.
+        var hashes: [String] = []
     }
 
     /// The character with clearly the most evidence, and where it came from.
@@ -208,6 +211,9 @@ public struct ModSortSuggestion: Sendable, Equatable, Identifiable {
         case iniSections
         /// A rule in `_Sorting Rules.md` says so.
         case userRule
+        /// Its texture overrides use the character's hashes, known from
+        /// the user's folders or an added fix file.
+        case hashes
     }
 
     public var id: String { modID }

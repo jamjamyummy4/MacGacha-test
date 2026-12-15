@@ -2177,21 +2177,75 @@
       "comment" : "Notice after organizing mods; the arguments are a count and the first reasons",
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Änderungen wurden ausgelassen: %@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderung wurde ausgelassen: %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderungen wurden ausgelassen: %@"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change was left out: %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes were left out: %@"
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se omitieron %lld cambios: %@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se omitió %lld cambio: %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se omitieron %lld cambios: %@"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld changements ont été ignorés : %@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changement a été ignoré : %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changements ont été ignorés : %@"
+                }
+              }
+            }
           }
         },
         "id" : {
@@ -2213,9 +2267,21 @@
           }
         },
         "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld alterações foram omitidas: %@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld alteração foi omitida: %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld alterações foram omitidas: %@"
+                }
+              }
+            }
           }
         },
         "ru" : {
@@ -4891,6 +4957,170 @@
         }
       }
     },
+    "Add Character Hashes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figuren-Hashes hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir hashes de personajes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des hachages de personnages"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan Hash Karakter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクターのハッシュを追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캐릭터 해시 추가"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar hashes de personagens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить хеши персонажей"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มแฮชตัวละคร"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати хеші персонажів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm hash nhân vật"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加角色哈希"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入角色雜湊"
+          }
+        }
+      }
+    },
+    "Add Character Hashes…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figuren-Hashes hinzufügen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir hashes de personajes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des hachages de personnages…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan Hash Karakter…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクターのハッシュを追加…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캐릭터 해시 추가…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar hashes de personagens…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить хеши персонажей…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มแฮชตัวละคร…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати хеші персонажів…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm hash nhân vật…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加角色哈希…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入角色雜湊…"
+          }
+        }
+      }
+    },
     "Add your Claude API key first." : {
       "localizations" : {
         "de" : {
@@ -5792,6 +6022,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部模組"
+          }
+        }
+      }
+    },
+    "All Mods (%lld)" : {
+      "comment" : "Agent scope; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Mods (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los mods (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les mods (%lld)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua mod (%lld)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての Mod（%lld）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 모드(%lld)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os mods (%lld)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все моды (%lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดทั้งหมด (%lld)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усі моди (%lld)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tất cả mod (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部 Mod（%lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部 Mod（%lld）"
           }
         }
       }
@@ -7357,84 +7670,84 @@
         }
       }
     },
-    "Ask Claude to sort, name or fix the selected mods (or all unsorted ones)" : {
+    "Ask Claude to sort, name or fix mods: the selected ones, the unsorted ones or all of them" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude bitten, die ausgewählten Mods (oder alle unsortierten) zu sortieren, zu benennen oder zu reparieren"
+            "value" : "Claude bitten, Mods zu sortieren, zu benennen oder zu reparieren: die ausgewählten, die unsortierten oder alle"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pedir a Claude que ordene, nombre o corrija los mods seleccionados (o todos los no ordenados)"
+            "value" : "Pedir a Claude que ordene, nombre o arregle mods: los seleccionados, los sin ordenar o todos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demander à Claude de trier, nommer ou corriger les mods sélectionnés (ou tous ceux non triés)"
+            "value" : "Demander à Claude de trier, nommer ou réparer des mods : ceux sélectionnés, ceux non triés ou tous"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minta Claude mengurutkan, menamai, atau memperbaiki mod terpilih (atau semua yang belum diurutkan)"
+            "value" : "Minta Claude mengurutkan, menamai, atau memperbaiki mod: yang dipilih, yang belum diurutkan, atau semuanya"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したMOD（またはすべての未整理MOD）の整理・命名・修正をClaudeに依頼"
+            "value" : "Claude に Mod の整理・命名・修正を依頼します：選択中、未整理、またはすべて"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선택한 모드(또는 정리되지 않은 모든 모드)의 정리, 이름 지정, 수정을 Claude에게 요청"
+            "value" : "Claude에게 모드 정리, 이름 짓기, 고치기를 맡깁니다: 선택한 모드, 미분류 모드 또는 전체"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pedir ao Claude para organizar, nomear ou corrigir os mods selecionados (ou todos os não organizados)"
+            "value" : "Pedir ao Claude para organizar, nomear ou corrigir mods: os selecionados, os não organizados ou todos"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попросить Claude разложить, назвать или исправить выбранные моды (или все неразобранные)"
+            "value" : "Попросить Claude разобрать, назвать или исправить моды: выбранные, неразобранные или все"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ให้ Claude จัดเรียง ตั้งชื่อ หรือแก้ไขม็อดที่เลือก (หรือม็อดที่ยังไม่จัดเรียงทั้งหมด)"
+            "value" : "ให้ Claude จัด ตั้งชื่อ หรือแก้ม็อด: ที่เลือก ที่ยังไม่จัด หรือทั้งหมด"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попросити Claude розкласти, назвати або виправити вибрані моди (або всі нерозібрані)"
+            "value" : "Попросити Claude впорядкувати, назвати чи виправити моди: вибрані, невпорядковані або всі"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhờ Claude sắp xếp, đặt tên hoặc sửa các mod đã chọn (hoặc mọi mod chưa sắp xếp)"
+            "value" : "Nhờ Claude sắp xếp, đặt tên hoặc sửa mod: các mod đã chọn, chưa sắp xếp hoặc tất cả"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 Claude 整理、命名或修复所选模组（或所有未分类模组）"
+            "value" : "让 Claude 整理、命名或修复 Mod：所选的、未整理的或全部"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讓 Claude 整理、命名或修正所選模組（或所有未分類模組）"
+            "value" : "讓 Claude 整理、命名或修復 Mod：所選的、未整理的或全部"
           }
         }
       }
@@ -11638,6 +11951,88 @@
         }
       }
     },
+    "Choose character fix scripts (such as the GIFix scripts modders share after a game update) or hash.json files. MacGacha only reads which character each hash belongs to and which hashes an update replaced; it never runs them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Fix-Skripte für Figuren (etwa die GIFix-Skripte, die Modder nach einem Spielupdate teilen) oder hash.json-Dateien. MacGacha liest nur, zu welcher Figur jeder Hash gehört und welche Hashes ein Update ersetzt hat; ausgeführt werden sie nie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige scripts de corrección de personajes (como los scripts GIFix que comparten los modders tras una actualización del juego) o archivos hash.json. MacGacha solo lee a qué personaje pertenece cada hash y qué hashes reemplazó una actualización; nunca los ejecuta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez des scripts de correction de personnages (comme les scripts GIFix que les moddeurs partagent après une mise à jour du jeu) ou des fichiers hash.json. MacGacha lit seulement à quel personnage appartient chaque hachage et quels hachages une mise à jour a remplacés ; il ne les exécute jamais."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih skrip perbaikan karakter (seperti skrip GIFix yang dibagikan modder setelah pembaruan game) atau file hash.json. MacGacha hanya membaca milik karakter mana setiap hash dan hash mana yang diganti pembaruan; skrip tidak pernah dijalankan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクターの修正スクリプト（ゲーム更新後に Mod 制作者が配布する GIFix スクリプトなど）または hash.json ファイルを選んでください。MacGacha は各ハッシュがどのキャラクターのものか、更新でどのハッシュが置き換わったかを読むだけで、実行はしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캐릭터 수정 스크립트(게임 업데이트 후 모더들이 공유하는 GIFix 스크립트 등)나 hash.json 파일을 선택하세요. MacGacha는 각 해시가 어느 캐릭터의 것인지와 업데이트로 바뀐 해시만 읽으며, 스크립트를 실행하지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha scripts de correção de personagens (como os scripts GIFix que os modders compartilham após uma atualização do jogo) ou arquivos hash.json. O MacGacha só lê a qual personagem pertence cada hash e quais hashes uma atualização substituiu; ele nunca os executa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите скрипты исправлений персонажей (например, скрипты GIFix, которыми моддеры делятся после обновления игры) или файлы hash.json. MacGacha только читает, какому персонажу принадлежит каждый хеш и какие хеши заменило обновление; скрипты не запускаются."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกสคริปต์แก้ตัวละคร (เช่น สคริปต์ GIFix ที่ผู้ทำม็อดแชร์หลังอัปเดตเกม) หรือไฟล์ hash.json โดย MacGacha อ่านเพียงว่าแฮชแต่ละตัวเป็นของตัวละครใดและอัปเดตแทนที่แฮชใดบ้าง โดยไม่เรียกใช้สคริปต์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть скрипти виправлень персонажів (наприклад, скрипти GIFix, якими модери діляться після оновлення гри) або файли hash.json. MacGacha лише читає, якому персонажу належить кожен хеш і які хеші замінило оновлення; скрипти не запускаються."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn script sửa nhân vật (như các script GIFix mà modder chia sẻ sau bản cập nhật game) hoặc tệp hash.json. MacGacha chỉ đọc mỗi hash thuộc nhân vật nào và bản cập nhật đã thay hash nào; không bao giờ chạy chúng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择角色修复脚本（例如游戏更新后 Mod 作者分享的 GIFix 脚本）或 hash.json 文件。MacGacha 只读取每个哈希属于哪个角色以及更新替换了哪些哈希，绝不会运行它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇角色修復指令稿（例如遊戲更新後 Mod 作者分享的 GIFix 指令稿）或 hash.json 檔案。MacGacha 只讀取每個雜湊屬於哪個角色以及更新替換了哪些雜湊，絕不會執行它們。"
+          }
+        }
+      }
+    },
     "Choose Folder…" : {
       "localizations" : {
         "de" : {
@@ -12701,6 +13096,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇…"
+          }
+        }
+      }
+    },
+    "Clashes with %@: both are on and change the same parts, so only one shows in the game." : {
+      "comment" : "Mod row badge; the argument is a list of mod names",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kollidiert mit %@: Beide sind an und ändern dieselben Teile, daher ist im Spiel nur einer zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choca con %@: ambos están activados y cambian las mismas partes, así que solo uno se ve en el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En conflit avec %@ : les deux sont activés et modifient les mêmes éléments, un seul apparaît donc dans le jeu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bentrok dengan %@: keduanya aktif dan mengubah bagian yang sama, jadi hanya satu yang tampil di game."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ と競合しています：どちらも有効で同じ部分を変更するため、ゲームでは片方しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 모드와 충돌합니다: 둘 다 켜져 있고 같은 부분을 바꾸므로 게임에는 하나만 보입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em conflito com %@: ambos estão ativados e alteram as mesmas partes, então só um aparece no jogo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфликтует с %@: оба включены и меняют одни и те же части, поэтому в игре виден только один."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชนกับ %@: ทั้งคู่เปิดอยู่และเปลี่ยนส่วนเดียวกัน จึงแสดงในเกมได้เพียงอันเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфліктує з %@: обидва увімкнені й змінюють ті самі частини, тому в грі видно лише один."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xung đột với %@: cả hai đều bật và thay đổi cùng phần, nên chỉ một mod hiện trong game."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 冲突：两者都已开启且修改相同部分，游戏中只会显示一个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 %@ 衝突：兩者都已開啟且修改相同部分，遊戲中只會顯示一個。"
           }
         }
       }
@@ -29575,6 +30053,88 @@
         }
       }
     },
+    "It uses the character's hashes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er nutzt die Hashes der Figur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa los hashes del personaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il utilise les hachages du personnage"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod ini memakai hash karakter tersebut"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのキャラクターのハッシュを使っています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그 캐릭터의 해시를 사용합니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele usa os hashes da personagem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он использует хеши персонажа"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดนี้ใช้แฮชของตัวละครนั้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Він використовує хеші персонажа"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod dùng hash của nhân vật đó"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它使用该角色的哈希"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它使用該角色的雜湊"
+          }
+        }
+      }
+    },
     "Its folder is renamed too. The game, its saved settings and its on/off choice aren't affected." : {
       "localizations" : {
         "de" : {
@@ -30640,6 +31200,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫時保留"
+          }
+        }
+      }
+    },
+    "Known hashes added: %lld (for %lld characters); hash updates added: %lld." : {
+      "comment" : "Notice after adding character hash files; the arguments are counts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekannte Hashes hinzugefügt: %1$lld (für %2$lld Figuren); Hash-Updates hinzugefügt: %3$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hashes conocidos añadidos: %1$lld (de %2$lld personajes); actualizaciones de hash añadidas: %3$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hachages connus ajoutés : %1$lld (pour %2$lld personnages) ; mises à jour de hachage ajoutées : %3$lld."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hash dikenal ditambahkan: %1$lld (untuk %2$lld karakter); pembaruan hash ditambahkan: %3$lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加した既知のハッシュ：%1$lld（%2$lld キャラクター分）、ハッシュの更新：%3$lld。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 알려진 해시: %1$lld개(캐릭터 %2$lld명), 해시 업데이트: %3$lld개."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hashes conhecidos adicionados: %1$lld (de %2$lld personagens); atualizações de hash adicionadas: %3$lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлено известных хешей: %1$lld (персонажей: %2$lld); обновлений хешей: %3$lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มแฮชที่รู้จัก: %1$lld (สำหรับตัวละคร %2$lld ตัว) และการอัปเดตแฮช: %3$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додано відомих хешів: %1$lld (персонажів: %2$lld); оновлень хешів: %3$lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã thêm hash đã biết: %1$lld (cho %2$lld nhân vật); cập nhật hash: %3$lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加已知哈希：%1$lld 个（%2$lld 个角色）；哈希更新：%3$lld 个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入已知雜湊：%1$lld 個（%2$lld 個角色）；雜湊更新：%3$lld 個。"
           }
         }
       }
@@ -36238,6 +36881,88 @@
         }
       }
     },
+    "Mods already in a folder are checked too, and moved when their folder looks wrong." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods, die schon in einem Ordner sind, werden ebenfalls geprüft und verschoben, wenn ihr Ordner falsch scheint."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se revisan los mods que ya están en una carpeta, y se mueven si su carpeta parece incorrecta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mods déjà rangés dans un dossier sont aussi vérifiés, et déplacés si leur dossier semble incorrect."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod yang sudah ada di folder juga diperiksa, dan dipindahkan jika foldernya tampak salah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでにフォルダにある Mod も確認し、フォルダが違うようなら移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 폴더에 있는 모드도 확인하고, 폴더가 맞지 않아 보이면 옮깁니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods que já estão numa pasta também são verificados e movidos quando a pasta parece errada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моды, уже лежащие в папках, тоже проверяются и переносятся, если папка выглядит неверной."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดที่อยู่ในโฟลเดอร์แล้วจะถูกตรวจด้วย และย้ายเมื่อโฟลเดอร์ดูไม่ถูกต้อง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моди, що вже лежать у папках, теж перевіряються й переносяться, якщо папка виглядає неправильною."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mod đã nằm trong thư mục cũng được kiểm tra, và được chuyển nếu thư mục có vẻ sai."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在文件夹中的 Mod 也会被检查，文件夹看起来不对时会移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在資料夾中的 Mod 也會被檢查，資料夾看起來不對時會移動。"
+          }
+        }
+      }
+    },
     "Mods aren't available for %@" : {
       "localizations" : {
         "de" : {
@@ -36726,6 +37451,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DXMT 上的模組為實驗性功能。如果模組顯示異常或遊戲無法啟動，請在遊戲設定中將「圖形」設為 D3DMetal。"
+          }
+        }
+      }
+    },
+    "Mods that are on and change the same parts clash in the game: %@. Turn all but one of each off." : {
+      "comment" : "Folder badge help; the argument is groups of mod names",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktive Mods, die dieselben Teile ändern, kollidieren im Spiel: %@. Lass von jeder Gruppe nur einen an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mods activos que cambian las mismas partes chocan en el juego: %@. Deja solo uno de cada grupo activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mods activés qui modifient les mêmes éléments entrent en conflit dans le jeu : %@. N’en gardez qu’un de chaque groupe activé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod yang aktif dan mengubah bagian yang sama akan bentrok di game: %@. Matikan semua kecuali satu dari tiap grup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効で同じ部分を変更する Mod はゲーム内で競合します：%@。各グループで 1 つだけ有効にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜져 있고 같은 부분을 바꾸는 모드는 게임에서 충돌합니다: %@. 각 묶음에서 하나만 켜 두세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods ativados que alteram as mesmas partes entram em conflito no jogo: %@. Deixe só um de cada grupo ativado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включённые моды, меняющие одни и те же части, конфликтуют в игре: %@. Оставьте включённым по одному из каждой группы."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดที่เปิดอยู่และเปลี่ยนส่วนเดียวกันจะชนกันในเกม: %@ ให้เปิดไว้เพียงอันเดียวในแต่ละกลุ่ม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкнені моди, що змінюють ті самі частини, конфліктують у грі: %@. Залиште увімкненим по одному з кожної групи."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mod đang bật và thay đổi cùng phần sẽ xung đột trong game: %@. Chỉ giữ bật một mod trong mỗi nhóm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启且修改相同部分的 Mod 会在游戏中冲突：%@。每组只保留一个开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟且修改相同部分的 Mod 會在遊戲中衝突：%@。每組只保留一個開啟。"
           }
         }
       }
@@ -37302,88 +38110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的更多選項"
-          }
-        }
-      }
-    },
-    "More than one mod in this folder is on. Two outfits for one character usually clash." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In diesem Ordner ist mehr als ein Mod eingeschaltet. Zwei Outfits für einen Charakter vertragen sich meist nicht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hay más de un mod activado en esta carpeta. Dos atuendos para un mismo personaje suelen chocar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus d’un mod de ce dossier est activé. Deux tenues pour un même personnage entrent généralement en conflit."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lebih dari satu mod di folder ini aktif. Dua kostum untuk satu karakter biasanya bentrok."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このフォルダでは複数のMODがオンです。同じキャラクターの衣装が2つあると、たいてい競合します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 폴더에서 모드가 두 개 이상 켜져 있습니다. 한 캐릭터의 의상 두 개는 대개 충돌합니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais de um mod desta pasta está ativado. Duas roupas para o mesmo personagem costumam entrar em conflito."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В этой папке включено несколько модов. Два наряда для одного персонажа обычно конфликтуют."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "มีม็อดมากกว่าหนึ่งตัวที่เปิดอยู่ในโฟลเดอร์นี้ ชุดสองชุดของตัวละครเดียวกันมักขัดกัน"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У цій папці ввімкнено кілька модів. Два вбрання для одного персонажа зазвичай конфліктують."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Có nhiều hơn một mod trong thư mục này đang bật. Hai bộ trang phục cho cùng một nhân vật thường xung đột."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此文件夹中开启了不止一个模组。同一角色的两套服装通常会冲突。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此檔案夾中開啟了不只一個模組。同一角色的兩套服裝通常會衝突。"
           }
         }
       }
@@ -40019,6 +40745,89 @@
         }
       }
     },
+    "No hashes found in these files." : {
+      "comment" : "Notice after adding character hash files",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesen Dateien wurden keine Hashes gefunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron hashes en estos archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun hachage trouvé dans ces fichiers."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada hash di file ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのファイルにハッシュは見つかりませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일들에서 해시를 찾지 못했습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum hash encontrado nestes arquivos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этих файлах не найдено хешей."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบแฮชในไฟล์เหล่านี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цих файлах не знайдено хешів."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy hash trong các tệp này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些文件中没有找到哈希。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些檔案中沒有找到雜湊。"
+          }
+        }
+      }
+    },
     "No mods yet" : {
       "localizations" : {
         "de" : {
@@ -40097,6 +40906,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚無模組"
+          }
+        }
+      }
+    },
+    "No outdated hashes found. If mods stopped showing after a game update, add a newer fix script with Add Character Hashes." : {
+      "comment" : "Notice after Update Outdated Hashes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine veralteten Hashes gefunden. Wenn Mods nach einem Spielupdate nicht mehr erscheinen, füge mit „Figuren-Hashes hinzufügen“ ein neueres Fix-Skript hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron hashes obsoletos. Si los mods dejaron de verse tras una actualización del juego, añade un script de corrección más reciente con Añadir hashes de personajes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun hachage obsolète trouvé. Si des mods ne s’affichent plus après une mise à jour du jeu, ajoutez un script de correction plus récent avec Ajouter des hachages de personnages."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada hash usang. Jika mod tidak tampil lagi setelah pembaruan game, tambahkan skrip perbaikan yang lebih baru dengan Tambahkan Hash Karakter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古いハッシュは見つかりませんでした。ゲーム更新後に Mod が表示されなくなった場合は、「キャラクターのハッシュを追加」で新しい修正スクリプトを追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오래된 해시가 없습니다. 게임 업데이트 후 모드가 보이지 않으면 ‘캐릭터 해시 추가’로 더 새로운 수정 스크립트를 추가하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum hash desatualizado encontrado. Se os mods pararam de aparecer após uma atualização do jogo, adicione um script de correção mais recente em Adicionar hashes de personagens."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устаревших хешей не найдено. Если моды перестали отображаться после обновления игры, добавьте более новый скрипт исправлений через «Добавить хеши персонажей»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบแฮชที่ล้าสมัย หากม็อดไม่แสดงหลังอัปเดตเกม ให้เพิ่มสคริปต์แก้ที่ใหม่กว่าด้วย เพิ่มแฮชตัวละคร"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застарілих хешів не знайдено. Якщо моди перестали відображатися після оновлення гри, додайте новіший скрипт виправлень через «Додати хеші персонажів»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy hash cũ. Nếu mod không còn hiện sau bản cập nhật game, hãy thêm script sửa mới hơn bằng Thêm hash nhân vật."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到过时的哈希。如果游戏更新后 Mod 不再显示，请用“添加角色哈希”加入更新的修复脚本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有找到過時的雜湊。如果遊戲更新後 Mod 不再顯示，請用「加入角色雜湊」加入較新的修復指令稿。"
           }
         }
       }
@@ -43299,6 +44191,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他行（%lld）"
+          }
+        }
+      }
+    },
+    "Outdated hashes" : {
+      "comment" : "History entry for Update Outdated Hashes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veraltete Hashes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hashes obsoletos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hachages obsolètes"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hash usang"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古いハッシュ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오래된 해시"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hashes desatualizados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устаревшие хеши"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แฮชที่ล้าสมัย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застарілі хеші"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hash cũ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过时的哈希"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過時的雜湊"
           }
         }
       }
@@ -52681,6 +53656,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已選取"
+          }
+        }
+      }
+    },
+    "Selected (%lld)" : {
+      "comment" : "Agent scope; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewählte (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleccionados (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnés (%lld)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terpilih (%lld)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択中（%lld）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 항목(%lld)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecionados (%lld)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбранные (%lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่เลือก (%lld)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибрані (%lld)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chọn (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选（%lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選（%lld）"
           }
         }
       }
@@ -65678,6 +66736,89 @@
         }
       }
     },
+    "Unsorted (%lld)" : {
+      "comment" : "Agent scope; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsortiert (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin ordenar (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non triés (%lld)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum diurutkan (%lld)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未整理（%lld）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미분류(%lld)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não organizados (%lld)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не разобранные (%lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่จัด (%lld)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Невпорядковані (%lld)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa sắp xếp (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未整理（%lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未整理（%lld）"
+          }
+        }
+      }
+    },
     "Unused Wine prefix" : {
       "localizations" : {
         "de" : {
@@ -66501,6 +67642,88 @@
         }
       }
     },
+    "Update Outdated Hashes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veraltete Hashes aktualisieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar hashes obsoletos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour les hachages obsolètes"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui Hash Usang"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古いハッシュを更新"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오래된 해시 업데이트"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar hashes desatualizados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить устаревшие хеши"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตแฮชที่ล้าสมัย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновити застарілі хеші"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cập nhật hash cũ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新过时的哈希"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新過時的雜湊"
+          }
+        }
+      }
+    },
     "Update to %@" : {
       "localizations" : {
         "de" : {
@@ -66579,6 +67802,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新至 %@"
+          }
+        }
+      }
+    },
+    "Updated outdated hashes. INI files changed: %lld. History can undo it." : {
+      "comment" : "Notice after Update Outdated Hashes; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veraltete Hashes aktualisiert. Geänderte INI-Dateien: %lld. Der Verlauf kann es rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hashes obsoletos actualizados. Archivos INI cambiados: %lld. El historial puede deshacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hachages obsolètes mis à jour. Fichiers INI modifiés : %lld. L’historique peut l’annuler."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hash usang diperbarui. File INI yang diubah: %lld. Riwayat dapat membatalkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古いハッシュを更新しました。変更した INI ファイル：%lld。履歴から取り消せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오래된 해시를 업데이트했습니다. 바뀐 INI 파일: %lld개. 기록에서 되돌릴 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hashes desatualizados atualizados. Arquivos INI alterados: %lld. O histórico pode desfazer isso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устаревшие хеши обновлены. Изменено INI-файлов: %lld. Это можно отменить в истории."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตแฮชที่ล้าสมัยแล้ว ไฟล์ INI ที่เปลี่ยน: %lld ย้อนกลับได้จากประวัติ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застарілі хеші оновлено. Змінено INI-файлів: %lld. Це можна скасувати в історії."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã cập nhật hash cũ. Số tệp INI đã đổi: %lld. Có thể hoàn tác trong Lịch sử."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更新过时的哈希。更改的 INI 文件：%lld 个。可在历史记录中撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更新過時的雜湊。變更的 INI 檔案：%lld 個。可在記錄中還原。"
           }
         }
       }
@@ -70699,6 +72005,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "祈願紀錄匯出"
+          }
+        }
+      }
+    },
+    "Work On" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabajar con"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traiter"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kerjakan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대상"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabalhar com"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обработать"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำงานกับ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обробити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理范围"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "處理範圍"
           }
         }
       }

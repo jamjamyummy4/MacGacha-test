@@ -134,7 +134,7 @@ extension ModSupportStore {
                 let state = try Self.loadState(layout: layout, fs: fs)
                 let library = try Self.libraryFileSystem(state: state, layout: layout, fileOps: fileOps)
                 return Self.agentBriefing(request, state: state, library: library, profile: layout.profile,
-                    check: check)
+                    check: check, hashes: Self.hashLookup(state: state, library: library, layout: layout, fs: fs))
             }
         }
     }
@@ -143,7 +143,7 @@ extension ModSupportStore {
     static let maximumAgentBriefingBytes = 600_000
 
     static func agentBriefing(_ request: ModAgentRequest, state: ModSupportState, library: ContainedFileSystem,
-        profile: ModSupportProfile, check: ModCheckReport?) -> ModAgentBriefing {
+        profile: ModSupportProfile, check: ModCheckReport?, hashes: ModHashLookup? = nil) -> ModAgentBriefing {
         let wanted = Set(request.modIDs)
         let mods = state.mods.filter { wanted.contains($0.id) }
         let characters = ModCharacterCatalog.characters(forCoreName: profile.coreName).map(\.name)
@@ -157,7 +157,7 @@ extension ModSupportStore {
 
         var jobs: [String] = []
         if request.sort {
-            jobs.append("Sort: move each mod for one playable character into that character's folder (op \"move\"). Use an existing folder when one is that character, however it is spelled; otherwise use the character's English name from the list below (the folder is created for you). Mods that aren't one character's (UI, effects, weapons, NPCs, libraries) go in \"Shared\". If you aren't sure, leave the mod where it is and say why in notes.")
+            jobs.append("Sort: move each mod for one playable character into that character's folder (op \"move\"). Use an existing folder when one is that character, however it is spelled; otherwise use the character's English name from the list below (the folder is created for you). The list can miss characters added to the game after this version of MacGacha: when a mod's INI sections or origin clearly name one character that isn't in the list, sort it into a folder with that name like any other, and don't tell the user the name isn't a character of the game. Mods that aren't one character's (UI, effects, weapons, libraries) go in \"Shared\". A mod already in a folder stays there unless the folder is clearly wrong for it (a character's mod in \"Shared\" or in another character's folder). If you aren't sure, leave the mod where it is and say why in notes.")
         }
         if request.rename {
             jobs.append("Name: give mods clear names (op \"rename\"): \"<Character> <Outfit or change>\", keeping the author's name in brackets if the original name had it, for example \"Raiden Kimono (by Author)\". Keep names short and unique; don't rename a mod whose name is already clear.")
@@ -179,6 +179,9 @@ extension ModSupportStore {
         - Mods are named by their "id" in your edits. Moving or renaming never affects the game: each enabled mod is copied in by id, and its saved settings follow it.
         - Mods arrive as folders or ZIP/RAR/7z archives. Some archives hold the mod's files directly; others wrap them in one or more folders, often named after the character. MacGacha imports from the level with the mod's own INI, and "origin" keeps the archive and wrapper names: treat a character name there as strong evidence.
         - INI section names such as [TextureOverrideRaidenShogunBody] and "namespace" lines usually name the character.
+        - "hashMatches" names the characters whose known hashes a mod's texture overrides use (learned from the user's sorted folders and from character fix files the user added): the strongest evidence of whose mod it is, stronger than its name.
+        - An "outdated hash" is one a game update replaced, so that part of the mod stops showing. Don't edit those yourself: say in notes that More Actions > Update Outdated Hashes fixes them. If parts still don't show after that, say which character and part, so the user can look for the new hash in game (3DMigoto's hunting mode).
+        - Several mods for one character can be on together when they change different things: an outfit for the default look and one for an alternate outfit use different hashes and don't clash. Only mods listed as replacing the same parts clash.
         - Never propose changes to textures, models or buffers (.dds, .buf, .ib), never add programs, and never edit a file that isn't one of the mod's INI files.
 
         Answer with only this JSON object, no other text:
@@ -210,6 +213,15 @@ extension ModSupportStore {
             entry["sections"] = Array(evidence.sections.filter { seen.insert($0.lowercased()).inserted }.prefix(40))
             if !evidence.namespaces.isEmpty { entry["namespaces"] = Array(evidence.namespaces.prefix(5)) }
             var found: [String] = []
+            if let hashes {
+                let total = Set(evidence.hashes).count
+                let matched = hashes.matches(evidence.hashes, excluding: mod.id).prefix(3)
+                if !matched.isEmpty {
+                    entry["hashMatches"] = matched.map { "\($0.name): \($0.hits) of \(total) hashes" }
+                }
+                let outdated = Set(evidence.hashes).compactMap { hash in hashes.known.latest(hash).map { "\(hash) → \($0)" } }
+                found += outdated.sorted().prefix(10).map { "outdated hash: " + $0 }
+            }
             if let report = problems[mod.id] {
                 found += report.missingFiles.map { "missing file: " + $0 }
                 found += report.hiddenMissingIndexBuffers.map { "missing index buffer: " + $0 }

@@ -18,13 +18,13 @@ extension ModSupportStore {
                 let state = try Self.loadState(layout: layout, fs: fs)
                 let library = try Self.libraryFileSystem(state: state, layout: layout, fileOps: fileOps)
                 return Self.sortSuggestions(state: state, library: library, coreName: profile.coreName,
-                    modIDs: modIDs)
+                    modIDs: modIDs, hashes: Self.hashLookup(state: state, library: library, layout: layout, fs: fs))
             }
         }
     }
 
     static func sortSuggestions(state: ModSupportState, library: ContainedFileSystem, coreName: String,
-        modIDs: [String]?) -> [ModSortSuggestion] {
+        modIDs: [String]?, hashes: ModHashLookup? = nil) -> [ModSortSuggestion] {
         let matcher = ModCharacterMatcher(characters: ModCharacterCatalog.characters(forCoreName: coreName))
         let rules = userSortRules(ModLibraryNotes.userRules(library))
         let wanted = modIDs.map(Set.init)
@@ -34,9 +34,17 @@ extension ModSupportStore {
             if let wanted { guard wanted.contains(mod.id) else { continue } } else if mod.group != nil { continue }
             var target: String?
             var reason = ModSortSuggestion.Reason.userRule
+            let evidence = evidence(for: mod, library: library)
             if let rule = rules.first(where: { mod.name.localizedCaseInsensitiveContains($0.match) }) {
                 target = rule.folder
-            } else if let found = matcher.best(evidence(for: mod, library: library)) {
+            } else if let name = hashes?.best(evidence.hashes, excluding: mod.id) {
+                // Hashes say whose mod it is more reliably than any name.
+                reason = .hashes
+                let character = matcher.mentions(in: name).first
+                target = state.folders?.first { folder in
+                    foldedName(folder) == foldedName(name) || (character.map { [$0] } ?? [-1]) == matcher.mentions(in: folder)
+                } ?? name
+            } else if let found = matcher.best(evidence) {
                 reason = found.reason
                 // An existing folder that names the same character, however spelled.
                 target = state.folders?.first { matcher.mentions(in: $0) == [found.character] }
@@ -85,12 +93,22 @@ extension ModSupportStore {
             evidence.iniFiles.append(modFolderName(relative))
             guard let path = try? SafeRelativePath(mod.folderPath + "/" + relative),
                 let data = try? library.readFile(at: path, maxBytes: 2 << 20) else { continue }
+            var inTextureOverride = false
             for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline) {
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
+                let lowered = trimmed.lowercased()
                 if trimmed.hasPrefix("["), let end = trimmed.firstIndex(of: "]") {
-                    evidence.sections.append(String(trimmed[trimmed.index(after: trimmed.startIndex)..<end]))
-                } else if trimmed.lowercased().hasPrefix("namespace"), let equals = trimmed.firstIndex(of: "=") {
+                    let section = String(trimmed[trimmed.index(after: trimmed.startIndex)..<end])
+                    evidence.sections.append(section)
+                    inTextureOverride = section.lowercased().hasPrefix("textureoverride")
+                } else if lowered.hasPrefix("namespace"), let equals = trimmed.firstIndex(of: "=") {
                     evidence.namespaces.append(String(trimmed[trimmed.index(after: equals)...]))
+                } else if inTextureOverride, lowered.hasPrefix("hash"), let equals = lowered.firstIndex(of: "="),
+                    lowered[lowered.index(lowered.startIndex, offsetBy: 4)..<equals].allSatisfy(\.isWhitespace) {
+                    let value = lowered[lowered.index(after: equals)...].trimmingCharacters(in: .whitespaces)
+                    if value.count == 8, value.allSatisfy(\.isHexDigit), evidence.hashes.count < 500 {
+                        evidence.hashes.append(value)
+                    }
                 }
             }
         }

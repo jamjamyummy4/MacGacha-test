@@ -124,6 +124,45 @@ enum ModManagerPreferences {
         }
     }
 
+    /// Adds the hashes in character fix scripts or hash.json files. Sorting
+    /// and the agent use them to tell whose mod is whose, and Update
+    /// Outdated Hashes uses the updates they list.
+    func importModHashes(from urls: [URL], gameID: String) {
+        guard !urls.isEmpty else { return }
+        runModSupportWithNotice(.organizing, gameID: gameID) { store in
+            let result = try await store.importHashes(from: urls)
+            guard result.characterHashes > 0 || result.updates > 0 else {
+                return String(localized: "No hashes found in these files.",
+                    comment: "Notice after adding character hash files")
+            }
+            return String(localized: "Known hashes added: \(result.characterHashes) (for \(result.characters) characters); hash updates added: \(result.updates).",
+                comment: "Notice after adding character hash files; the arguments are counts")
+        }
+    }
+
+    /// Replaces hashes a game update replaced, in the given mods (or every
+    /// mod that is on), as one change that History can undo.
+    func updateOutdatedModHashes(_ ids: [String]?, gameID: String) {
+        runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
+            let edits = try await store.outdatedHashEdits(modIDs: ids)
+            guard !edits.isEmpty else {
+                return String(localized: "No outdated hashes found. If mods stopped showing after a game update, add a newer fix script with Add Character Hashes.",
+                    comment: "Notice after Update Outdated Hashes")
+            }
+            let result = try await store.applyLibraryEdits(edits, kind: .edit,
+                subject: String(localized: "Outdated hashes", comment: "History entry for Update Outdated Hashes"),
+                strict: false)
+            var notice = String(localized: "Updated outdated hashes. INI files changed: \(result.change?.editedFiles ?? 0). History can undo it.",
+                comment: "Notice after Update Outdated Hashes; the argument is a count")
+            if !result.skipped.isEmpty {
+                let shown = result.skipped.prefix(3).joined(separator: "; ")
+                notice += " " + String(localized: "\(result.skipped.count) changes were left out: \(shown)",
+                    comment: "Notice after organizing mods; the arguments are a count and the first reasons")
+            }
+            return notice
+        }
+    }
+
     func undoModLibraryChange(_ id: String, gameID: String) {
         runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
             let result = try await store.undoLibraryChange(id: id)
@@ -148,8 +187,9 @@ enum ModManagerPreferences {
     func runModAgent(_ request: ModAgentRequest, provider: ModAgentProvider, model: String,
         gameID: String) async throws -> ModAgentPlan {
         let store = store(for: gameID)
-        var check: ModCheckReport?
-        if request.fix { check = try? await store.checkMods() }
+        // Clashes help sorting too: two mods that replace the same parts are
+        // for the same outfit.
+        let check = try? await store.checkMods()
         let briefing = try await store.agentBriefing(request, check: check)
         let answer: String
         switch provider {
