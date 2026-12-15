@@ -156,7 +156,8 @@ hash = 12345678\r
         keyNotes: ["mod.ini|keyjacket": "Jacket on and off", "mod.ini|keynothere": "?"]))], kind: .agent)
     info = try #require(await store.modInfo()[summer.id])
     #expect(info.summary == "Summer outfit for Vodyanitsa's default look")
-    #expect(info.tags == ["Outfit", "Summer", "Toggles"])
+    // The agent's "Toggles" is dropped: MacGacha adds that tag itself.
+    #expect(info.tags == ["Outfit", "Summer"])
     #expect(info.keyNotes == ["mod.ini|keyjacket": "Jacket on and off"])
     #expect(info.originalName == "summer vodyanitsa toggle")
     _ = try await store.undoLibraryChange(id: try #require(result.change).id)

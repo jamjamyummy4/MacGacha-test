@@ -123,7 +123,7 @@ struct LaunchDetailsSheet: View {
             .font(.callout.monospaced())
             .textSelection(.enabled)
             if redirects.totalCount > redirects.entries.count {
-                Text("And \(redirects.totalCount - redirects.entries.count) more", comment: "Below a list of host names; the argument is how many are not shown")
+                Text("And \(redirects.totalCount - redirects.entries.count) more", comment: "End of a shortened list; the argument is how many are not shown")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

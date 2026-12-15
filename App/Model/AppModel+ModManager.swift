@@ -63,6 +63,18 @@ enum ModManagerPreferences {
         }
     }
 
+    /// Turns clashing mods off as one change History can undo, with a notice.
+    func turnOffClashingMods(_ mods: [ManagedMod], gameID: String) {
+        guard !mods.isEmpty else { return }
+        let names = ListFormatter.localizedString(byJoining: mods.map(\.name))
+        runModSupportWithNotice(.saving, gameID: gameID, changesMods: true) { store in
+            _ = try await store.applyLibraryEdits(mods.map { .setEnabled(modID: $0.id, enabled: false) },
+                kind: .clash, subject: names, strict: false)
+            return String(localized: "Turned off: \(names). History can undo it.",
+                comment: "Notice after resolving a mod clash; the argument is a list of mod names")
+        }
+    }
+
     func renameModSupportFolder(_ name: String, to newName: String, gameID: String) {
         runModSupport(.organizing, gameID: gameID, changesMods: true) { store in
             try await store.renameModFolder(name, to: newName)
@@ -97,7 +109,7 @@ enum ModManagerPreferences {
             }
             var notices: [String] = []
             if urls.count > 1 {
-                notices.append(String(localized: "Imported \(imported) of \(urls.count) mods.",
+                notices.append(String(localized: "Mods imported: \(imported) of \(urls.count).",
                     comment: "Notice after importing several mods; the arguments are counts"))
             }
             if !failed.isEmpty {
@@ -135,7 +147,7 @@ enum ModManagerPreferences {
                 return String(localized: "No hashes found in these files.",
                     comment: "Notice after adding character hash files")
             }
-            return String(localized: "Known hashes added: \(result.characterHashes) (for \(result.characters) characters); hash updates added: \(result.updates).",
+            return String(localized: "Known hashes added: \(result.characterHashes) (characters: \(result.characters)). Hash updates added: \(result.updates).",
                 comment: "Notice after adding character hash files; the arguments are counts")
         }
     }
@@ -371,7 +383,7 @@ enum ModManagerPreferences {
                 return String(localized: "Switched to “\(preset.name)”: \(switched) mods turned on or off. History can undo it, and Restore Saved Mod Settings brings back the earlier settings.",
                     comment: "Notice after applying a preset; the arguments are a name and a count")
             }
-            return String(localized: "Switched to “\(preset.name)”: \(switched) mods turned on or off. Mods in the preset that are no longer in the library: \(applied.missing).",
+            return String(localized: "Switched to “\(preset.name)”. Mods turned on or off: \(switched). Mods in the preset that are no longer in the library: \(applied.missing).",
                 comment: "Notice after applying a preset; the arguments are a name and two counts")
         }
     }

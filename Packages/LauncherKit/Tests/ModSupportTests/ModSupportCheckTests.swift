@@ -29,8 +29,17 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
         [TextureOverrideBody]
         hash = 0xA1B2C3D4
         match_first_index = 0
+        ib = ResourceBodyIB
         [TextureOverrideFace]
         hash = 11223344
+        post ps-t0 = ResourceFace
+        [TextureOverrideDetectOnly]
+        hash = 55667788
+        $active = 1
+        [TextureOverrideWithPriority]
+        hash = 99aabbcc
+        match_priority = 11
+        handling = skip
         [ResourceCreditInfo]
         type = Buffer
         ;data = "credits"
@@ -45,6 +54,8 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
         """.utf8))
     #expect(scan.overrideKeys == ["a1b2c3d4/0", "11223344"])
     #expect(scan.emptyBufferSections == ["ResourceCreditInfo"])
+    #expect(ModINIScan.replaces("post vb0") && ModINIScan.replaces("ps-t12") && ModINIScan.replaces("drawindexed"))
+    #expect(!ModINIScan.replaces("$active") && !ModINIScan.replaces("hash") && !ModINIScan.replaces("override_byte_stride"))
     #expect(scan.resources.map(\.displaySection) == ["ResourceWing"])
 }
 
@@ -69,18 +80,21 @@ private func addMod(_ store: ModSupportStore, root: URL, name: String, ini: Stri
     let root = try makeTestRoot(); defer { removeTestRoot(root) }
     let store = try await checkStore(root)
     _ = try await addMod(store, root: root, name: "Outfit A",
-        ini: "[TextureOverrideBody]\nhash = abcd1234\n[TextureOverrideHair]\nhash = 00000001\n")
+        ini: "[TextureOverrideBody]\nhash = abcd1234\nhandling = skip\n[TextureOverrideHair]\nhash = 00000001\nhandling = skip\n")
     _ = try await addMod(store, root: root, name: "Outfit B",
-        ini: "[TextureOverrideBody]\nhash = ABCD1234\n[ResourceGone]\nfilename = gone.dds\n")
+        ini: "[TextureOverrideBody]\nhash = ABCD1234\nvb0 = ResourceGone\n[ResourceGone]\nfilename = gone.dds\n")
     let off = try await addMod(store, root: root, name: "Outfit C",
-        ini: "[TextureOverrideBody]\nhash = abcd1234\n")
+        ini: "[TextureOverrideBody]\nhash = abcd1234\nhandling = skip\n")
     try await store.setModEnabled(id: off, enabled: false)
     // Different first index: not the same part.
     _ = try await addMod(store, root: root, name: "Outfit D",
-        ini: "[TextureOverrideBody]\nhash = abcd1234\nmatch_first_index = 300\n")
+        ini: "[TextureOverrideBody]\nhash = abcd1234\nmatch_first_index = 300\nhandling = skip\n")
+    // Only detects the character, or runs in a set order: not a clash.
+    _ = try await addMod(store, root: root, name: "Ability Timer",
+        ini: "[TextureOverrideBodyPos]\nhash = abcd1234\n$active = 1\n[TextureOverrideHair]\nhash = 00000001\nmatch_priority = 11\nhandling = skip\n")
 
     let report = try await store.checkMods()
-    #expect(report.checkedMods == 3)
+    #expect(report.checkedMods == 4)
     #expect(report.conflicts == [ModCheckReport.Conflict(mods: ["Outfit A", "Outfit B"], shared: 1)])
     #expect(report.mods.map(\.name) == ["Outfit B"])
     #expect(report.mods.first?.missingFiles == ["mod.ini: gone.dds"])

@@ -67,7 +67,7 @@ struct ModInfoSections: View {
                             .help("Has no keys or settings: it looks the same whenever it's on")
                     } else {
                         ModTagLabel(text: String(localized: "Toggles"), automatic: true)
-                            .help(Text("Can be changed in game: \(controls.keys.count) keys, \(Set(controls.persistent.map { ModControls.id(file: $0.file, variable: $0.name) }).count) settings",
+                            .help(Text("Can be changed in game. Keys: \(controls.keys.count), settings: \(Set(controls.persistent.map { ModControls.id(file: $0.file, variable: $0.name) }).count)",
                                 comment: "Mod tag help; the arguments are counts"))
                     }
                 }
@@ -244,8 +244,13 @@ struct ModInfoSections: View {
                 .textSelection(.enabled)
         } label: {
             HStack {
-                Text(verbatim: title(key)).lineLimit(2)
-                    .help(title(key))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: title(key)).lineLimit(2)
+                    if let note = note(key.id) {
+                        Text(verbatim: note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+                .help(note(key.id) ?? title(key))
                 Spacer(minLength: 6)
                 if !key.key.isEmpty { keyCap(key, back: false, value: key.key, editable: editable) }
             }
@@ -258,7 +263,8 @@ struct ModInfoSections: View {
         return Button {
             if recording {
                 recorder.stop()
-            } else {
+            } else if activeState == .key {
+                // Not behind a sheet or in a window that isn't in front.
                 recorder.start(id) { combination in
                     model.rebindModKey(key, back: back, to: combination, modID: mod.id, gameID: gameID)
                 }
@@ -293,28 +299,44 @@ struct ModInfoSections: View {
         key.file + " [" + key.section + "]"
     }
 
-    /// The user's or agent's note, the INI's comment, or the section's name.
+    /// The INI's comment, or the section's name. The user's or agent's note
+    /// shows under it (`note(_:)`).
     private func title(_ key: ModKeyBinding) -> String {
-        if let note = keyNotes[key.id]?.trimmingCharacters(in: .whitespaces), !note.isEmpty { return note }
         if let comment = key.comment { return comment }
         var name = key.section
         if name.lowercased().hasPrefix("key") { name = String(name.dropFirst(3)) }
         return Self.words(name, fallback: key.section)
     }
 
-    /// "KeySwap_Hair" → "Swap Hair", "$jacketOn" → "jacket On".
+    /// "Swap_Hair" → "Swap hair", "jacketOn" → "Jacket on", "showUIButton"
+    /// → "Show UI button": sentence case, acronyms kept.
     static func words(_ name: String, fallback: String) -> String {
-        var words = ""
-        for (index, character) in name.enumerated() {
-            if character == "_" || character == "-" {
-                words.append(" ")
+        var parts: [String] = [], current = ""
+        let characters = Array(name)
+        for (index, character) in characters.enumerated() {
+            if character == "_" || character == "-" || character == " " {
+                if !current.isEmpty { parts.append(current); current = "" }
                 continue
             }
-            if index > 0, character.isUppercase, let last = words.last, last.isLowercase { words.append(" ") }
-            words.append(character)
+            if let last = current.last, character.isUppercase,
+               last.isLowercase || last.isNumber
+                || last.isUppercase && index + 1 < characters.count && characters[index + 1].isLowercase {
+                parts.append(current); current = ""
+            }
+            current.append(character)
         }
-        let trimmed = words.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? fallback : trimmed
+        if !current.isEmpty { parts.append(current) }
+        guard let first = parts.first else { return fallback }
+        let rest = parts.dropFirst().map { word in
+            word.count > 1 && word.allSatisfy { $0.isUppercase || $0.isNumber } ? word : word.lowercased()
+        }
+        return ([first.prefix(1).uppercased() + first.dropFirst()] + rest).joined(separator: " ")
+    }
+
+    /// The user's or agent's note for a key or setting, if any.
+    private func note(_ id: String) -> String? {
+        guard let note = keyNotes[id]?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty else { return nil }
+        return note
     }
 
     private func stateDescription(_ key: ModKeyBinding) -> String {
@@ -342,7 +364,7 @@ struct ModInfoSections: View {
             }
             if let adoptable = settings.adoptable {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Settings for this mod were saved under an earlier copy of it (\(adoptable.modID)): \(adoptable.values) values.",
+                    Text("Settings for this mod were saved under an earlier copy of it (\(adoptable.modID)). Values: \(adoptable.values).",
                         comment: "Mod settings; the arguments are an old mod ID and a count")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("Use Those Settings") {
@@ -387,6 +409,7 @@ struct ModInfoSections: View {
                     Spacer()
                     Button("Use Starting Value") { change(setting, to: setting.variable.value) }
                         .controlSize(.small)
+                        .help("Sets it back to the value the mod's INI starts with")
                 }
             }
             if !setting.keys.isEmpty {
@@ -399,8 +422,13 @@ struct ModInfoSections: View {
                 .textSelection(.enabled)
         } label: {
             HStack {
-                Text(verbatim: title(setting)).lineLimit(2)
-                    .help(title(setting))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: title(setting)).lineLimit(2)
+                    if let note = note(setting.id) {
+                        Text(verbatim: note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+                .help(note(setting.id) ?? title(setting))
                 Spacer(minLength: 6)
                 settingControl(setting)
             }
@@ -438,8 +466,7 @@ struct ModInfoSections: View {
     }
 
     private func title(_ setting: ModSetting) -> String {
-        if let note = keyNotes[setting.id]?.trimmingCharacters(in: .whitespaces), !note.isEmpty { return note }
-        return Self.words(String(setting.variable.name.dropFirst()), fallback: setting.variable.name)
+        Self.words(String(setting.variable.name.dropFirst()), fallback: setting.variable.name)
     }
 
     /// The saved (or running game's) value of a variable, if it has one.

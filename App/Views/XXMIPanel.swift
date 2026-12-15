@@ -276,9 +276,9 @@ struct XXMIPanel: View {
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(modCounts.total) mods, \(modCounts.enabled) on",
+                    Text("Mods: \(modCounts.total), on: \(modCounts.enabled)",
                         comment: "XXMI mods summary; the arguments are counts")
-                    Text("\(modCounts.folders) folders, \(modCounts.unsorted) unsorted",
+                    Text("Folders: \(modCounts.folders), unsorted: \(modCounts.unsorted)",
                         comment: "XXMI mods summary; the arguments are counts")
                         .font(.caption)
                         .foregroundStyle(.secondary)

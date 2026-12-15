@@ -35,6 +35,8 @@ public struct ModLibraryChange: Codable, Sendable, Equatable, Identifiable {
         case rules
         /// A preset's mods were turned on and the others off.
         case preset
+        /// Clashing mods were turned off from a clash badge or the inspector.
+        case clash
     }
 
     public enum Step: Codable, Sendable, Equatable {

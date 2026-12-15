@@ -31,6 +31,9 @@ struct InfoBadge<Detail: View>: View {
                 VStack(alignment: .leading, spacing: 10) {
                     detail()
                 }
+                // The badge often sits in a one-line table row; its line limit
+                // would otherwise reach the popover and cut every line short.
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -81,7 +84,7 @@ struct ModProblemList: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if items.count > limit {
-                    Text("And \(items.count - limit) more", comment: "End of a shortened list; the argument is a count")
+                    Text("And \(items.count - limit) more", comment: "End of a shortened list; the argument is how many are not shown")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

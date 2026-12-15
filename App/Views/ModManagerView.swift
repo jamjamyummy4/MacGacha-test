@@ -383,7 +383,7 @@ struct ModManagerView: View {
                 HStack(spacing: 4) {
                     if let count = keyCounts[mod.id] {
                         ModTagLabel(text: String(localized: "Toggles"), automatic: true)
-                            .help(Text("Can be changed in game: \(count) keys and settings. Select the mod to see them.",
+                            .help(Text("Keys and settings to change in game: \(count). Select the mod to see them.",
                                 comment: "Mod tag help; the argument is a count"))
                     }
                     ForEach((infos[mod.id]?.tags ?? []).filter { !ModTagLabel.isAutomatic($0) }.prefix(3), id: \.self) { tag in
@@ -485,7 +485,7 @@ struct ModManagerView: View {
 
     private func folderClashBadge(_ folder: String, groups: [[ManagedMod]]) -> some View {
         InfoBadge(systemImage: "exclamationmark.triangle.fill",
-            summary: Text("\(groups.count) groups of mods here clash in game. Click for details.",
+            summary: Text("Groups of mods here that clash in game: \(groups.count). Click for details.",
                 comment: "Folder badge help; the argument is a count")) {
             Text("Clashing Mods in \(folder)", comment: "Popover title; the argument is a folder").font(.headline)
             clashExplanation.font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -506,7 +506,7 @@ struct ModManagerView: View {
         if let report = check?.mods.first(where: { $0.id == mod.id }), ModProblemList.count(report) > 0 {
             let problems = ModProblemList.count(report)
             InfoBadge(systemImage: "exclamationmark.triangle.fill",
-                summary: Text("\(problems) problems found by Check. Click for details.",
+                summary: Text("Problems found by Check: \(problems). Click for details.",
                     comment: "Mod row badge help; the argument is a count")) {
                 Text("Problems in \(mod.name)", comment: "Popover title; the argument is a mod").font(.headline)
                 ModProblemList(report: report)
@@ -537,12 +537,14 @@ struct ModManagerView: View {
                     .font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("Keep This One") {
-                        model.setModSupportModsEnabled(partners.map(\.id), enabled: false, gameID: gameID)
+                        model.turnOffClashingMods(partners, gameID: gameID)
                     }
-                    .help("Turns the others off")
+                    .help(Text("Keeps \(mod.name) on and turns off \(Self.names(partners)). History can undo it.",
+                        comment: "Button help; the arguments are a mod and a list of mods"))
                     Button("Turn This One Off") {
-                        model.setModSupportModsEnabled([mod.id], enabled: false, gameID: gameID)
+                        model.turnOffClashingMods([mod], gameID: gameID)
                     }
+                    .help(Text("Turns off \(mod.name). History can undo it.", comment: "Button help; the argument is a mod"))
                 }
                 .disabled(busy)
             }
@@ -647,6 +649,7 @@ struct ModManagerView: View {
             } label: {
                 Label("More Actions", systemImage: "ellipsis.circle")
             }
+            .help("Check mods, update hashes, change starting values and more")
             .disabled(busy)
             Button { showsInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
                 .help("Show or hide the details of the selected mods")
@@ -717,9 +720,9 @@ struct ModManagerView: View {
     static func presetHelp(_ preset: ModPreset) -> String {
         let date = preset.date.formatted(date: .abbreviated, time: .shortened)
         return preset.hasSettings
-            ? String(localized: "Turns on its \(preset.enabledMods.count) mods and turns the rest off, and puts back the settings saved with it (\(date)). History can undo it.",
+            ? String(localized: "Turns on the mods in it (\(preset.enabledMods.count)), turns the rest off and puts back the settings saved with it. Saved \(date). History can undo it.",
                 comment: "Preset help; the arguments are a count and a date")
-            : String(localized: "Turns on its \(preset.enabledMods.count) mods and turns the rest off (saved \(date)). History can undo it.",
+            : String(localized: "Turns on the mods in it (\(preset.enabledMods.count)) and turns the rest off. Saved \(date). History can undo it.",
                 comment: "Preset help; the arguments are a count and a date")
     }
 
@@ -830,6 +833,8 @@ private struct ModInspector: View {
                     model.setModSupportModsEnabled([mod.id], enabled: $0, gameID: gameID)
                 }))
                 .disabled(mod.disabledByName)
+                .help("Turns the mod on or off for the next launch")
+                .accessibilityLabel(Text("Turned On"))
                 if mod.disabledByName {
                     Text("Off because its folder name starts with DISABLED. Rename the folder in Finder, then Refresh, to use it.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -848,6 +853,7 @@ private struct ModInspector: View {
                         ForEach(folders, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
+                    .help("The folder this mod is in. Choosing another moves it there.")
                 }
                 LabeledContent("Files") { Text(mod.fileCount, format: .number).monospacedDigit() }
                 if let added = mod.addedAt {
@@ -883,16 +889,20 @@ private struct ModInspector: View {
                     ForEach(partners) { partner in
                         LabeledContent(partner.name) {
                             Button("Turn Off") {
-                                model.setModSupportModsEnabled([partner.id], enabled: false, gameID: gameID)
+                                model.turnOffClashingMods([partner], gameID: gameID)
                             }
+                            .help(Text("Turns off \(partner.name). History can undo it.", comment: "Button help; the argument is a mod"))
                         }
                     }
                 }
             }
             Section {
                 Button("Rename…") { onRename(mod) }
+                    .help("Gives the mod a new name, here and on disk")
                 Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
+                    .help("Opens the mod's folder in Finder")
                 Button("Remove…", role: .destructive) { onRemove(mod) }
+                    .help("Takes the mod out of the library, after asking whether to delete its files")
             }
         }
         .formStyle(.grouped)
@@ -1109,7 +1119,7 @@ private struct ModHistoryPopover: View {
         case .agent where change.describedMods > 0 && change.movedMods == 0 && change.editedFiles == 0:
             String(localized: "Agent: \(change.describedMods) mods described", comment: "History entry; the argument is a count")
         case .agent:
-            String(localized: "Agent: \(change.movedMods) mods moved or renamed, \(change.editedFiles) files fixed",
+            String(localized: "Agent: mods moved or renamed: \(change.movedMods), files fixed: \(change.editedFiles)",
                 comment: "History entry; the arguments are counts")
         case .preset:
             String(localized: "Applied preset \(change.subject)", comment: "History entry; the argument is a preset name")
@@ -1117,6 +1127,8 @@ private struct ModHistoryPopover: View {
             String(localized: "Renamed folder to \(change.subject)", comment: "History entry; the argument is a folder")
         case .deleteFolder:
             String(localized: "Deleted folder \(change.subject)", comment: "History entry; the argument is a folder")
+        case .clash:
+            String(localized: "Turned off clashing mods: \(change.subject)", comment: "History entry; the argument is a list of mods")
         case .rules:
             change.subject.isEmpty ? String(localized: "Changed sorting rules")
                 : String(localized: "Changed sorting rule: \(change.subject)",

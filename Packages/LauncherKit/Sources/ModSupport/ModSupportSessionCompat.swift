@@ -347,15 +347,39 @@ struct ModINIScan {
         var triggers = 0
         /// Lowercased `run =` targets.
         var runs: [String] = []
+        /// `match_priority` is set: 3DMigoto runs every override on the hash
+        /// in that order and doesn't call it a conflict.
+        var matchPriority = false
+        /// It replaces, hides or draws something rather than only setting
+        /// variables (as a mod that only detects a character does).
+        var replaces = false
+    }
+
+    /// Whether a line with this key changes what the game draws.
+    static func replaces(_ line: String) -> Bool {
+        var trimmed = Substring(line)
+        for prefix in ["pre ", "post "] where trimmed.hasPrefix(prefix) {
+            trimmed = trimmed.dropFirst(prefix.count).drop { $0 == " " }
+        }
+        let key = String(trimmed)
+        if ["ib", "this", "handling", "run", "od"].contains(key) || key.hasPrefix("draw") { return true }
+        func digits(after count: Int) -> Bool { key.count > count && key.dropFirst(count).allSatisfy(\.isNumber) }
+        if key.hasPrefix("vb") && digits(after: 2) || key.hasPrefix("o") && digits(after: 1) { return true }
+        // Shader slots: vs-t0, ps-t3, ps-cb1 and so on.
+        guard let first = key.first, "vhdgpc".contains(first) else { return false }
+        let rest = key.dropFirst()
+        return rest.hasPrefix("s-t") && rest.count > 3 || rest.hasPrefix("s-cb") && rest.count > 4
     }
 
     var namespaces: [String] = []
     var resources: [Resource] = []
     /// Lowercased values of every `ib = <name>` line other than `null`.
     var indexBufferTargets: [String] = []
-    /// What each [TextureOverride…] section matches: its hash, plus
-    /// `match_first_index` when set. Two mods with the same key replace the
-    /// same thing, and 3DMigoto uses only one of them.
+    /// What each [TextureOverride…] section that replaces something matches:
+    /// its hash, plus `match_first_index` when set. Two mods with the same key
+    /// replace the same thing. Sections with `match_priority` and sections that
+    /// only set variables are left out, as 3DMigoto's own duplicate-hash
+    /// warning leaves out the first.
     var overrideKeys: Set<String> = []
     /// [Resource…] buffer sections with neither `filename` nor `data` (as written).
     var emptyBufferSections: [String] = []
@@ -412,11 +436,14 @@ struct ModINIScan {
                 if !hash.isEmpty { sections[section]?.hash = hash }
             } else if let section, key == "match_first_index" {
                 sections[section]?.firstIndex = value
+            } else if let section, key == "match_priority" {
+                sections[section]?.matchPriority = true
             } else if let section, key == "checktextureoverride", !value.isEmpty {
                 sections[section]?.triggers += 1
             } else if let section, key == "run", !value.isEmpty {
                 sections[section]?.runs.append(value.lowercased())
             }
+            if let section, Self.replaces(key) { sections[section]?.replaces = true }
             if section == "include" {
                 let lowered = value.lowercased()
                 if key == "include_recursive" && lowered == "mods"
@@ -434,7 +461,7 @@ struct ModINIScan {
                 globalTriggers += info.triggers
                 for target in info.runs { globalTriggers += sections[target]?.triggers ?? 0 }
             }
-            if name.hasPrefix("textureoverride"), let hash = info.hash {
+            if name.hasPrefix("textureoverride"), let hash = info.hash, info.replaces, !info.matchPriority {
                 overrideKeys.insert(info.firstIndex.map { "\(hash)/\($0)" } ?? hash)
             }
             if name.hasPrefix("resource"), info.type?.hasSuffix("buffer") == true, !info.hasFile, !info.hasData {

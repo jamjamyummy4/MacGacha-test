@@ -121,7 +121,9 @@ struct ModAgentSheet: View {
                 }
                 Section("Jobs") {
                     Toggle("Sort into character folders", isOn: $sort)
+                        .help("Moves each mod into its character's folder; you review every move first")
                     Toggle("Give clear names", isOn: $rename)
+                        .help("Renames mods with unclear names, such as an archive's name, after the character and outfit")
                     Toggle("Fix problems that Check finds", isOn: $fix)
                         .help("Sends the INI text of mods with problems. Each fix it proposes is shown line by line before you apply it.")
                     Toggle("Describe mods and what their keys do", isOn: $describe)
@@ -408,7 +410,7 @@ private struct ProposalDetail: View {
                                 .textSelection(.enabled)
                         }
                         if diff.count > 60 {
-                            Text("And \(diff.count - 60) more", comment: "End of a shortened list; the argument is a count")
+                            Text("And \(diff.count - 60) more", comment: "End of a shortened list; the argument is how many are not shown")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
@@ -435,8 +437,11 @@ private struct ProposalDetail: View {
     }
 
     /// "mod.ini|keyswap: Cycles outfits".
+    /// "alice.ini|$swapvar" → "Swapvar: …", "alice.ini|keyswap" → "Swap: …".
     private static func note(_ id: String, _ text: String) -> String {
-        (id.split(separator: "|").last.map(String.init) ?? id) + ": " + text
+        var name = id.split(separator: "|").last.map(String.init) ?? id
+        if name.hasPrefix("$") { name.removeFirst() } else if name.hasPrefix("key"), name.count > 3 { name.removeFirst(3) }
+        return ModInfoSections.words(name, fallback: name) + ": " + text
     }
 
     /// Lines only in the old text (-), then lines only in the new one (+):

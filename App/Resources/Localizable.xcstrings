@@ -2405,255 +2405,6 @@
         }
       }
     },
-    "%lld folders, %lld unsorted" : {
-      "comment" : "XXMI mods summary; the arguments are counts",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Ordner, %lld unsortiert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld carpetas, %lld sin ordenar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dossiers, %lld non triés"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld folder, %lld belum diurutkan"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォルダ %lld 個、未整理 %lld 個"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "폴더 %lld개, 미분류 %lld개"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld pastas, %lld não organizados"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Папок: %lld, неразобранных: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld โฟลเดอร์, ยังไม่จัดเรียง %lld"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Папок: %lld, нерозібраних: %lld"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld thư mục, %lld chưa sắp xếp"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个文件夹，%lld 个未分类"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個檔案夾，%lld 個未分類"
-          }
-        }
-      }
-    },
-    "%lld groups of mods here clash in game. Click for details." : {
-      "comment" : "Folder badge help; the argument is a count",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Gruppen von Mods hier kollidieren im Spiel. Klicke für Details."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld grupos de mods de aquí chocan en el juego. Haz clic para ver detalles."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld groupes de mods ici sont en conflit en jeu. Cliquez pour les détails."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld kelompok mod di sini bentrok di game. Klik untuk detail."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここにある %lld 組の MOD がゲーム内で競合しています。クリックで詳細を表示します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여기 있는 모드 %lld개 그룹이 게임에서 충돌합니다. 클릭하면 자세히 볼 수 있습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld grupos de mods aqui entram em conflito no jogo. Clique para ver detalhes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Групп конфликтующих в игре модов здесь: %lld. Нажмите, чтобы узнать подробнее."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ม็อด %lld กลุ่มที่นี่ชนกันในเกม คลิกเพื่อดูรายละเอียด"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Груп модів, що конфліктують у грі: %lld. Натисніть, щоб дізнатися більше."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld nhóm mod ở đây xung đột trong game. Bấm để xem chi tiết."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这里有 %lld 组模组在游戏中冲突。点按查看详情。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這裡有 %lld 組模組在遊戲中衝突。按一下查看詳情。"
-          }
-        }
-      }
-    },
-    "%lld mods" : {
-      "comment" : "Agent sheet; the argument is how many mods it works on",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Mods"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mods"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mods"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mod"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個のMOD"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모드 %lld개"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mods"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Модов: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ม็อด"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Модів: %lld"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mod"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个模组"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個模組"
-          }
-        }
-      }
-    },
     "%lld mods selected" : {
       "comment" : "Inspector; the argument is a count",
       "localizations" : {
@@ -2661,6 +2412,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Mods ausgewählt"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mod selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mods selected"
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -2737,89 +2506,6 @@
         }
       }
     },
-    "%lld mods, %lld on" : {
-      "comment" : "XXMI mods summary; the arguments are counts",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Mods, %lld an"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mods, %lld activados"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mods, %lld activés"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mod, %lld aktif"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOD %lld 個（オン %lld 個）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모드 %lld개, %lld개 켜짐"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mods, %lld ativados"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Модов: %lld, включено: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ม็อด, เปิด %lld"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Модів: %lld, увімкнено: %lld"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mod, %lld đang bật"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个模组，%lld 个已开启"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個模組，%lld 個已開啟"
-          }
-        }
-      }
-    },
     "%lld parts hidden with ib = null are kept hidden on D3DMetal." : {
       "comment" : "Mod check detail; the argument is a count",
       "localizations" : {
@@ -2827,6 +2513,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld mit ib = null ausgeblendete Teile bleiben unter D3DMetal ausgeblendet."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld part hidden with ib = null is kept hidden on D3DMetal."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld parts hidden with ib = null are kept hidden on D3DMetal."
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -2899,89 +2603,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用 ib = null 隱藏的 %lld 個部位在 D3DMetal 上仍保持隱藏。"
-          }
-        }
-      }
-    },
-    "%lld problems found by Check. Click for details." : {
-      "comment" : "Badge help; the argument is a count",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prüfen hat %lld Probleme gefunden. Klicke für Details."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La comprobación encontró %lld problemas. Haz clic para ver detalles."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vérification a trouvé %lld problèmes. Cliquez pour les détails."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pemeriksaan menemukan %lld masalah. Klik untuk detail."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "チェックで %lld 件の問題が見つかりました。クリックで詳細を表示します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "검사에서 문제 %lld개를 찾았습니다. 클릭하면 자세히 볼 수 있습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A verificação encontrou %lld problemas. Clique para ver detalhes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Проверка нашла проблем: %lld. Нажмите, чтобы узнать подробнее."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การตรวจสอบพบปัญหา %lld รายการ คลิกเพื่อดูรายละเอียด"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перевірка знайшла проблем: %lld. Натисніть, щоб дізнатися більше."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kiểm tra tìm thấy %lld sự cố. Bấm để xem chi tiết."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查发现 %lld 个问题。点按查看详情。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢查發現 %lld 個問題。按一下查看詳情。"
           }
         }
       }
@@ -3076,6 +2697,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Texturprüfungen laufen bei jedem Shader, mit dem das Spiel zeichnet, und kosten FPS. Der XXMI Launcher markiert solche Mods; schalte diesen aus, wenn sich das Spiel langsam anfühlt."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld texture check runs for every shader the game draws, which costs FPS. The XXMI Launcher flags mods like this; turn this one off if the game feels slow."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld texture checks run for every shader the game draws, which costs FPS. The XXMI Launcher flags mods like this; turn this one off if the game feels slow."
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -6861,6 +6500,24 @@
             "value" : "Agent: Mods beschrieben: %lld"
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Agent: %lld mod described"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Agent: %lld mods described"
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6935,85 +6592,85 @@
         }
       }
     },
-    "Agent: %lld mods moved or renamed, %lld files fixed" : {
+    "Agent: mods moved or renamed: %lld, files fixed: %lld" : {
       "comment" : "History entry; the arguments are counts",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agent: %lld Mods verschoben oder umbenannt, %lld Dateien repariert"
+            "value" : "Agent: Mods verschoben oder umbenannt: %1$lld, Dateien repariert: %2$lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agente: %lld mods movidos o renombrados, %lld archivos corregidos"
+            "value" : "Agente: mods movidos o renombrados: %1$lld, archivos corregidos: %2$lld"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agent : %lld mods déplacés ou renommés, %lld fichiers corrigés"
+            "value" : "Agent : mods déplacés ou renommés : %1$lld, fichiers corrigés : %2$lld"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agen: %lld mod dipindahkan atau diganti nama, %lld file diperbaiki"
+            "value" : "Agen: mod dipindah atau diganti nama: %1$lld, file diperbaiki: %2$lld"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "エージェント：%lld 個のMODを移動・名前変更、%lld 個のファイルを修正"
+            "value" : "エージェント：移動・名前変更した MOD：%1$lld、修正したファイル：%2$lld"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "에이전트: 모드 %lld개 이동 또는 이름 변경, 파일 %lld개 수정"
+            "value" : "에이전트: 옮기거나 이름을 바꾼 모드: %1$lld, 고친 파일: %2$lld"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agente: %lld mods movidos ou renomeados, %lld arquivos corrigidos"
+            "value" : "Agente: mods movidos ou renomeados: %1$lld, arquivos corrigidos: %2$lld"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Агент: модов перемещено или переименовано — %lld, исправлено файлов — %lld"
+            "value" : "Агент: модов перемещено или переименовано: %1$lld, исправлено файлов: %2$lld"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เอเจนต์: ย้ายหรือเปลี่ยนชื่อ %lld ม็อด แก้ไข %lld ไฟล์"
+            "value" : "เอเจนต์: ม็อดที่ย้ายหรือเปลี่ยนชื่อ: %1$lld ไฟล์ที่แก้: %2$lld"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Агент: модів переміщено або перейменовано — %lld, виправлено файлів — %lld"
+            "value" : "Агент: модів переміщено або перейменовано: %1$lld, виправлено файлів: %2$lld"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tác tử: đã di chuyển hoặc đổi tên %lld mod, sửa %lld tệp"
+            "value" : "Tác tử: mod đã chuyển hoặc đổi tên: %1$lld, tệp đã sửa: %2$lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "智能体：移动或重命名了 %lld 个模组，修复了 %lld 个文件"
+            "value" : "智能体：移动或重命名的模组：%1$lld，修复的文件：%2$lld"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "智慧代理：移動或重新命名了 %lld 個模組，修正了 %lld 個檔案"
+            "value" : "智慧代理：移動或重新命名的模組：%1$lld，修復的檔案：%2$lld"
           }
         }
       }
@@ -7349,7 +7006,7 @@
       }
     },
     "And %lld more" : {
-      "comment" : "Below a list of host names; the argument is how many are not shown",
+      "comment" : "End of a shortened list; the argument is how many are not shown",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8178,6 +7835,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Änderungen anwenden"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apply %lld Change"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apply %lld Changes"
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -11219,168 +10894,85 @@
         }
       }
     },
-    "Can be changed in game: %lld keys and settings. Select the mod to see them." : {
-      "comment" : "Mod tag help; the argument is a count",
+    "Can be changed in game. Keys: %lld, settings: %lld" : {
+      "comment" : "Tag help; the arguments are counts",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Im Spiel änderbar: %lld Tasten und Einstellungen. Wähle den Mod aus, um sie zu sehen."
+            "value" : "Im Spiel änderbar. Tasten: %1$lld, Einstellungen: %2$lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se puede cambiar en el juego: %lld teclas y ajustes. Selecciona el mod para verlos."
+            "value" : "Se puede cambiar en el juego. Teclas: %1$lld, ajustes: %2$lld"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifiable en jeu : %lld touches et réglages. Sélectionnez le mod pour les voir."
+            "value" : "Modifiable en jeu. Touches : %1$lld, réglages : %2$lld"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bisa diubah di game: %lld tombol dan pengaturan. Pilih mod untuk melihatnya."
+            "value" : "Bisa diubah di game. Tombol: %1$lld, pengaturan: %2$lld"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ゲーム内で変更可能なキーと設定：%lld 個。MOD を選択すると表示されます。"
+            "value" : "ゲーム内で変更できます。キー：%1$lld、設定：%2$lld"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "게임에서 바꿀 수 있는 키와 설정 %lld개. 모드를 선택하면 볼 수 있습니다."
+            "value" : "게임에서 바꿀 수 있습니다. 키: %1$lld, 설정: %2$lld"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode ser alterado no jogo: %lld teclas e ajustes. Selecione o mod para vê-los."
+            "value" : "Pode ser alterado no jogo. Teclas: %1$lld, configurações: %2$lld"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Меняется в игре: клавиш и настроек — %lld. Выберите мод, чтобы их увидеть."
+            "value" : "Меняется в игре. Клавиш: %1$lld, настроек: %2$lld"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปลี่ยนได้ในเกม: ปุ่มและการตั้งค่า %lld รายการ เลือกม็อดเพื่อดู"
+            "value" : "เปลี่ยนได้ในเกม ปุ่ม: %1$lld การตั้งค่า: %2$lld"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Змінюється в грі: клавіш і налаштувань — %lld. Виберіть мод, щоб їх побачити."
+            "value" : "Змінюється в грі. Клавіш: %1$lld, налаштувань: %2$lld"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đổi được trong game: %lld phím và cài đặt. Chọn mod để xem."
+            "value" : "Đổi được trong game. Phím: %1$lld, cài đặt: %2$lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可在游戏中更改：%lld 个按键和设置。选择该模组即可查看。"
+            "value" : "可在游戏中更改。按键：%1$lld，设置：%2$lld"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可在遊戲中變更：%lld 個按鍵和設定。選取該模組即可查看。"
-          }
-        }
-      }
-    },
-    "Can be changed in game: %lld keys, %lld settings" : {
-      "comment" : "Mod tag help; the arguments are counts",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im Spiel änderbar: %1$lld Tasten, %2$lld Einstellungen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se puede cambiar en el juego: %1$lld teclas, %2$lld ajustes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifiable en jeu : %1$lld touches, %2$lld réglages"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bisa diubah di game: %1$lld tombol, %2$lld pengaturan"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゲーム内で変更可能：キー %1$lld 個、設定 %2$lld 個"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "게임에서 변경 가능: 키 %1$lld개, 설정 %2$lld개"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pode ser alterado no jogo: %1$lld teclas, %2$lld ajustes"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Меняется в игре: клавиш — %1$lld, настроек — %2$lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปลี่ยนได้ในเกม: %1$lld ปุ่ม %2$lld การตั้งค่า"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Змінюється в грі: клавіш — %1$lld, налаштувань — %2$lld"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi được trong game: %1$lld phím, %2$lld cài đặt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可在游戏中更改：%1$lld 个按键，%2$lld 个设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可在遊戲中變更：%1$lld 個按鍵，%2$lld 個設定"
+            "value" : "可在遊戲中變更。按鍵：%1$lld，設定：%2$lld"
           }
         }
       }
@@ -12135,6 +11727,24 @@
             "value" : "INI-Dateien geändert: %lld"
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Changed %lld INI file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Changed %lld INI files"
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12216,6 +11826,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "INI-Dateien geändert: %1$lld (%2$@)"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Changed %lld INI file: %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Changed %lld INI files: %@"
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -13116,6 +12744,89 @@
         }
       }
     },
+    "Check mods, update hashes, change starting values and more" : {
+      "comment" : "Menu help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods prüfen, Hashes aktualisieren, Startwerte ändern und mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobar mods, actualizar hashes, cambiar valores iniciales y más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier les mods, mettre à jour les hashes, modifier les valeurs de départ et plus"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa mod, perbarui hash, ubah nilai awal, dan lainnya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD のチェック、ハッシュの更新、初期値の変更など"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 검사, 해시 업데이트, 시작 값 변경 등"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificar mods, atualizar hashes, mudar valores iniciais e mais"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка модов, обновление хешей, изменение начальных значений и другое"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบม็อด อัปเดตแฮช เปลี่ยนค่าเริ่มต้น และอื่นๆ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірка модів, оновлення хешів, зміна початкових значень тощо"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra mod, cập nhật hash, đổi giá trị ban đầu và hơn nữa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查模组、更新哈希、更改初始值等"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查模組、更新雜湊、變更初始值等"
+          }
+        }
+      }
+    },
     "Check Mods…" : {
       "localizations" : {
         "de" : {
@@ -13535,6 +13246,24 @@
             "value" : "%lld aktivierte Mods geprüft. Nichts hiervon verhindert den Spielstart; es erklärt, was im Spiel falsch aussehen könnte."
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checked %lld enabled mod. Nothing here stops the game from starting; it explains what may look wrong in game."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checked %lld enabled mods. Nothing here stops the game from starting; it explains what may look wrong in game."
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13609,132 +13338,49 @@
         }
       }
     },
-    "Checked %lld mods that are on: %lld with problems, %lld clashes. Click an orange badge for details." : {
-      "comment" : "Notice after Check Mods; the arguments are counts",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld aktive Mods geprüft: %2$lld mit Problemen, %3$lld Konflikte. Klicke auf ein orangefarbenes Symbol für Details."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se comprobaron %1$lld mods activados: %2$lld con problemas, %3$lld choques. Haz clic en un indicador naranja para ver detalles."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld mods activés vérifiés : %2$lld avec des problèmes, %3$lld conflits. Cliquez sur une pastille orange pour les détails."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld mod aktif diperiksa: %2$lld bermasalah, %3$lld bentrok. Klik lencana oranye untuk detail."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有効な MOD %1$lld 個をチェック：問題あり %2$lld 個、競合 %3$lld 件。オレンジのバッジをクリックで詳細。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "켜진 모드 %1$lld개 검사: 문제 %2$lld개, 충돌 %3$lld건. 주황색 배지를 클릭하면 자세히 볼 수 있습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld mods ativados verificados: %2$lld com problemas, %3$lld conflitos. Clique num indicador laranja para ver detalhes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Проверено включённых модов: %1$lld. С проблемами: %2$lld, конфликтов: %3$lld. Нажмите оранжевый значок, чтобы узнать подробнее."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตรวจสอบม็อดที่เปิดอยู่ %1$lld รายการ: มีปัญหา %2$lld ชนกัน %3$lld คลิกป้ายสีส้มเพื่อดูรายละเอียด"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перевірено ввімкнених модів: %1$lld. З проблемами: %2$lld, конфліктів: %3$lld. Натисніть помаранчевий значок, щоб дізнатися більше."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã kiểm tra %1$lld mod đang bật: %2$lld có sự cố, %3$lld xung đột. Bấm huy hiệu màu cam để xem chi tiết."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已检查 %1$lld 个开启的模组：%2$lld 个有问题，%3$lld 处冲突。点按橙色标记查看详情。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已檢查 %1$lld 個開啟的模組：%2$lld 個有問題，%3$lld 處衝突。按一下橘色標記查看詳情。"
-          }
-        }
-      }
-    },
-    "Checked %lld mods that are on: no problems or clashes." : {
+    "Checked the mods that are on: %lld. No problems or clashes." : {
       "comment" : "Notice after Check Mods; the argument is a count",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld aktive Mods geprüft: keine Probleme oder Konflikte."
+            "value" : "Aktive Mods geprüft: %lld. Keine Probleme oder Konflikte."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se comprobaron %lld mods activados: sin problemas ni choques."
+            "value" : "Mods activados comprobados: %lld. Sin problemas ni choques."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld mods activés vérifiés : aucun problème ni conflit."
+            "value" : "Mods activés vérifiés : %lld. Aucun problème ni conflit."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld mod aktif diperiksa: tidak ada masalah atau bentrok."
+            "value" : "Mod aktif yang diperiksa: %lld. Tidak ada masalah atau bentrok."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有効な MOD %lld 個をチェック：問題も競合もありません。"
+            "value" : "有効な MOD を確認しました：%lld。問題や競合はありません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "켜진 모드 %lld개 검사: 문제나 충돌이 없습니다."
+            "value" : "켜진 모드 검사: %lld개. 문제나 충돌이 없습니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld mods ativados verificados: sem problemas nem conflitos."
+            "value" : "Mods ativados verificados: %lld. Sem problemas nem conflitos."
           }
         },
         "ru" : {
@@ -13746,7 +13392,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตรวจสอบม็อดที่เปิดอยู่ %lld รายการ: ไม่มีปัญหาหรือการชนกัน"
+            "value" : "ตรวจสอบม็อดที่เปิดอยู่: %lld ไม่มีปัญหาหรือการชนกัน"
           }
         },
         "uk" : {
@@ -13758,19 +13404,102 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã kiểm tra %lld mod đang bật: không có sự cố hay xung đột."
+            "value" : "Đã kiểm tra mod đang bật: %lld. Không có sự cố hay xung đột."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已检查 %lld 个开启的模组：没有问题或冲突。"
+            "value" : "已检查开启的模组：%lld。没有问题或冲突。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已檢查 %lld 個開啟的模組：沒有問題或衝突。"
+            "value" : "已檢查開啟的模組：%lld。沒有問題或衝突。"
+          }
+        }
+      }
+    },
+    "Checked the mods that are on: %lld. With problems: %lld. Clashes: %lld. Click an orange badge for details." : {
+      "comment" : "Notice after Check Mods; the arguments are counts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktive Mods geprüft: %1$lld. Mit Problemen: %2$lld. Konflikte: %3$lld. Klicke auf ein orangefarbenes Symbol für Details."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods activados comprobados: %1$lld. Con problemas: %2$lld. Choques: %3$lld. Haz clic en un indicador naranja para ver detalles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods activés vérifiés : %1$lld. Avec problèmes : %2$lld. Conflits : %3$lld. Cliquez sur une pastille orange pour les détails."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod aktif yang diperiksa: %1$lld. Bermasalah: %2$lld. Bentrok: %3$lld. Klik lencana oranye untuk detail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効な MOD を確認しました：%1$lld。問題あり：%2$lld。競合：%3$lld。オレンジのバッジをクリックすると詳細を表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜진 모드 검사: %1$lld개. 문제 있음: %2$lld개. 충돌: %3$lld개. 주황색 배지를 클릭하면 자세히 볼 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods ativados verificados: %1$lld. Com problemas: %2$lld. Conflitos: %3$lld. Clique em um indicador laranja para ver detalhes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверено включённых модов: %1$lld. С проблемами: %2$lld. Конфликтов: %3$lld. Нажмите оранжевый значок, чтобы узнать подробнее."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบม็อดที่เปิดอยู่: %1$lld มีปัญหา: %2$lld ชนกัน: %3$lld คลิกป้ายสีส้มเพื่อดูรายละเอียด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірено ввімкнених модів: %1$lld. З проблемами: %2$lld. Конфліктів: %3$lld. Натисніть помаранчевий значок, щоб дізнатися більше."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã kiểm tra mod đang bật: %1$lld. Có sự cố: %2$lld. Xung đột: %3$lld. Bấm huy hiệu màu cam để xem chi tiết."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已检查开启的模组：%1$lld。有问题：%2$lld。冲突：%3$lld。点按橙色标记查看详情。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已檢查開啟的模組：%1$lld。有問題：%2$lld。衝突：%3$lld。按一下橘色標記查看詳情。"
           }
         }
       }
@@ -15748,7 +15477,7 @@
       }
     },
     "Clashes for %@" : {
-      "comment" : "Clash popover title; the argument is a mod",
+      "comment" : "Popover title; the argument is a mod",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19212,6 +18941,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wechselt durch Einstellungen: %lld"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cycles through %lld setting"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cycles through %lld settings"
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -25788,6 +25535,89 @@
         }
       }
     },
+    "Folders: %lld, unsorted: %lld" : {
+      "comment" : "XXMI mods summary; the arguments are counts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner: %1$lld, unsortiert: %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas: %1$lld, sin ordenar: %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers : %1$lld, non triés : %2$lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder: %1$lld, belum diurutkan: %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダ：%1$lld、未整理：%2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더: %1$lld, 정리 안 됨: %2$lld"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pastas: %1$lld, não organizados: %2$lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папок: %1$lld, неразобранных: %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โฟลเดอร์: %1$lld ยังไม่จัด: %2$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тек: %1$lld, нерозібраних: %2$lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư mục: %1$lld, chưa sắp xếp: %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹：%1$lld，未整理：%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料夾：%1$lld，未整理：%2$lld"
+          }
+        }
+      }
+    },
     "For a cleaner picture, raise Render Resolution in the game's graphics settings: above 1.0 the game draws extra detail before MetalFX sharpens it." : {
       "localizations" : {
         "de" : {
@@ -27517,6 +27347,89 @@
         }
       }
     },
+    "Gives the mod a new name, here and on disk" : {
+      "comment" : "Button help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gibt dem Mod einen neuen Namen, hier und auf der Festplatte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da al mod un nombre nuevo, aquí y en el disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donne un nouveau nom au mod, ici et sur le disque"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memberi mod nama baru, di sini dan di disk"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD の名前を、ここでもディスク上でも変更します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 이름을 여기와 디스크에서 바꿉니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dá um novo nome ao mod, aqui e no disco"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Даёт моду новое имя, здесь и на диске"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนชื่อม็อด ทั้งที่นี่และบนดิสก์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дає моду нове ім’я, тут і на диску"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi tên mod, ở đây và trên ổ đĩa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为模组改名，此处和磁盘上都会更改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為模組改名，此處和磁碟上都會變更"
+          }
+        }
+      }
+    },
     "Go to folder" : {
       "localizations" : {
         "de" : {
@@ -29158,6 +29071,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圖形"
+          }
+        }
+      }
+    },
+    "Groups of mods here that clash in game: %lld. Click for details." : {
+      "comment" : "Folder badge help; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppen von Mods hier, die im Spiel kollidieren: %lld. Klicke für Details."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupos de mods de aquí que chocan en el juego: %lld. Haz clic para ver detalles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groupes de mods ici en conflit en jeu : %lld. Cliquez pour les détails."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelompok mod di sini yang bentrok di game: %lld. Klik untuk detail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲーム内で競合する MOD のグループ：%lld 組。クリックで詳細を表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임에서 충돌하는 이곳의 모드 그룹: %lld개. 클릭하면 자세히 볼 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupos de mods aqui que entram em conflito no jogo: %lld. Clique para ver detalhes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Групп модов, конфликтующих в игре: %lld. Нажмите, чтобы узнать подробнее."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลุ่มม็อดที่นี่ที่ชนกันในเกม: %lld กลุ่ม คลิกเพื่อดูรายละเอียด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Груп модів, що конфліктують у грі: %lld. Натисніть, щоб дізнатися більше."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhóm mod ở đây xung đột trong game: %lld. Bấm để xem chi tiết."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里在游戏中冲突的模组组数：%lld。点按查看详情。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡在遊戲中衝突的模組組數：%lld。按一下查看詳情。"
           }
         }
       }
@@ -31381,89 +31377,6 @@
         }
       }
     },
-    "Imported %lld of %lld mods." : {
-      "comment" : "Notice after importing several mods; the arguments are counts",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld von %lld Mods importiert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se importaron %lld de %lld mods."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mods importés sur %lld."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dari %lld mod diimpor."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$lld 個中 %1$lld 個のMODをインポートしました。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모드 %2$lld개 중 %1$lld개를 가져왔습니다."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld de %lld mods importados."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Импортировано модов: %lld из %lld."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "นำเข้าม็อดแล้ว %lld จาก %lld"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Імпортовано модів: %lld з %lld."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã nhập %lld trên %lld mod."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已导入 %2$lld 个模组中的 %1$lld 个。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已匯入 %2$lld 個模組中的 %1$lld 個。"
-          }
-        }
-      }
-    },
     "Imported %lld saved mod settings." : {
       "comment" : "Notice after importing a d3dx_user.ini; the argument is a count",
       "localizations" : {
@@ -31471,6 +31384,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld gespeicherte Mod-Einstellungen importiert."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Imported %lld saved mod setting."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Imported %lld saved mod settings."
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -31557,9 +31488,21 @@
           }
         },
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Imported %1$lld saved mod settings. Some belong to mods that aren't in your library (%2$@); they're kept for when you add them."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Imported %lld saved mod setting. It belongs to a mod that isn't in your library (%@); it's kept for when you add it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Imported %lld saved mod settings. Some belong to mods that aren't in your library (%@); they're kept for when you add them."
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -35834,6 +35777,89 @@
         }
       }
     },
+    "Keeps %@ on and turns off %@. History can undo it." : {
+      "comment" : "Button help; the arguments are a mod and a list of mods",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt %1$@ an und schaltet %2$@ aus. Der Verlauf kann es rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja %1$@ activado y desactiva %2$@. El historial puede deshacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garde %1$@ activé et désactive %2$@. L’historique peut l’annuler."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membiarkan %1$@ aktif dan mematikan %2$@. Riwayat bisa membatalkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ を有効のままにして %2$@ を無効にします。履歴から元に戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) 켠 채로 두고 %2$@을(를) 끕니다. 기록에서 되돌릴 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantém %1$@ ativado e desativa %2$@. O histórico pode desfazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставляет %1$@ включённым и выключает %2$@. Журнал может это отменить."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด %1$@ ไว้และปิด %2$@ ประวัติสามารถเลิกทำได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишає %1$@ увімкненим і вимикає %2$@. Історія може це скасувати."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ %1$@ bật và tắt %2$@. Lịch sử có thể hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持 %1$@ 开启并关闭 %2$@。可在历史记录中撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持 %1$@ 開啟並關閉 %2$@。可在歷史記錄中撤銷。"
+          }
+        }
+      }
+    },
     "Keeps 3DMigoto's shader matches and the shaders it compiles for the mod package and your mods, so later launches skip that work and the game stutters less as new areas load. Turning this off deletes the cache." : {
       "localizations" : {
         "de" : {
@@ -36246,6 +36272,89 @@
         }
       }
     },
+    "Keys and settings to change in game: %lld. Select the mod to see them." : {
+      "comment" : "Mod tag help; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Spiel änderbare Tasten und Einstellungen: %lld. Wähle den Mod aus, um sie zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclas y ajustes que se cambian en el juego: %lld. Selecciona el mod para verlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touches et réglages modifiables en jeu : %lld. Sélectionnez le mod pour les voir."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tombol dan pengaturan yang bisa diubah di game: %lld. Pilih mod untuk melihatnya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲーム内で変えられるキーと設定：%lld。MOD を選択すると表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임에서 바꿀 수 있는 키와 설정: %lld개. 모드를 선택하면 볼 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclas e configurações alteráveis no jogo: %lld. Selecione o mod para vê-las."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиш и настроек, меняемых в игре: %lld. Выберите мод, чтобы увидеть их."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปุ่มและการตั้งค่าที่เปลี่ยนในเกมได้: %lld เลือกม็อดเพื่อดู"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавіш і налаштувань, які змінюються в грі: %lld. Виберіть мод, щоб побачити їх."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím và cài đặt đổi được trong game: %lld. Chọn mod để xem."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在游戏中更改的按键和设置：%lld 个。选择模组即可查看。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在遊戲中變更的按鍵和設定：%lld 個。選取模組即可查看。"
+          }
+        }
+      }
+    },
     "Keys in %@ can't be changed here: the file isn't plain text." : {
       "comment" : "Mod key detail; the argument is a file",
       "localizations" : {
@@ -36495,85 +36604,85 @@
         }
       }
     },
-    "Known hashes added: %lld (for %lld characters); hash updates added: %lld." : {
+    "Known hashes added: %lld (characters: %lld). Hash updates added: %lld." : {
       "comment" : "Notice after adding character hash files; the arguments are counts",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bekannte Hashes hinzugefügt: %1$lld (für %2$lld Figuren); Hash-Updates hinzugefügt: %3$lld."
+            "value" : "Bekannte Hashes hinzugefügt: %1$lld (Figuren: %2$lld). Hash-Updates hinzugefügt: %3$lld."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hashes conocidos añadidos: %1$lld (de %2$lld personajes); actualizaciones de hash añadidas: %3$lld."
+            "value" : "Hashes conocidos añadidos: %1$lld (personajes: %2$lld). Actualizaciones de hash añadidas: %3$lld."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hachages connus ajoutés : %1$lld (pour %2$lld personnages) ; mises à jour de hachage ajoutées : %3$lld."
+            "value" : "Hashes connus ajoutés : %1$lld (personnages : %2$lld). Mises à jour de hash ajoutées : %3$lld."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hash dikenal ditambahkan: %1$lld (untuk %2$lld karakter); pembaruan hash ditambahkan: %3$lld."
+            "value" : "Hash dikenal ditambahkan: %1$lld (karakter: %2$lld). Pembaruan hash ditambahkan: %3$lld."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "追加した既知のハッシュ：%1$lld（%2$lld キャラクター分）、ハッシュの更新：%3$lld。"
+            "value" : "追加した既知のハッシュ：%1$lld（キャラクター：%2$lld）。ハッシュの更新：%3$lld。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "추가한 알려진 해시: %1$lld개(캐릭터 %2$lld명), 해시 업데이트: %3$lld개."
+            "value" : "추가한 알려진 해시: %1$lld(캐릭터: %2$lld). 추가한 해시 업데이트: %3$lld."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hashes conhecidos adicionados: %1$lld (de %2$lld personagens); atualizações de hash adicionadas: %3$lld."
+            "value" : "Hashes conhecidos adicionados: %1$lld (personagens: %2$lld). Atualizações de hash adicionadas: %3$lld."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавлено известных хешей: %1$lld (персонажей: %2$lld); обновлений хешей: %3$lld."
+            "value" : "Добавлено известных хешей: %1$lld (персонажей: %2$lld). Добавлено обновлений хешей: %3$lld."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เพิ่มแฮชที่รู้จัก: %1$lld (สำหรับตัวละคร %2$lld ตัว) และการอัปเดตแฮช: %3$lld"
+            "value" : "เพิ่มแฮชที่รู้จัก: %1$lld (ตัวละคร: %2$lld) เพิ่มการอัปเดตแฮช: %3$lld"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додано відомих хешів: %1$lld (персонажів: %2$lld); оновлень хешів: %3$lld."
+            "value" : "Додано відомих хешів: %1$lld (персонажів: %2$lld). Додано оновлень хешів: %3$lld."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã thêm hash đã biết: %1$lld (cho %2$lld nhân vật); cập nhật hash: %3$lld."
+            "value" : "Đã thêm hash đã biết: %1$lld (nhân vật: %2$lld). Đã thêm cập nhật hash: %3$lld."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已添加已知哈希：%1$lld 个（%2$lld 个角色）；哈希更新：%3$lld 个。"
+            "value" : "已添加已知哈希：%1$lld（角色：%2$lld）。已添加哈希更新：%3$lld。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已加入已知雜湊：%1$lld 個（%2$lld 個角色）；雜湊更新：%3$lld 個。"
+            "value" : "已加入已知雜湊：%1$lld（角色：%2$lld）。已加入雜湊更新：%3$lld。"
           }
         }
       }
@@ -43079,6 +43188,89 @@
         }
       }
     },
+    "Mods imported: %lld of %lld." : {
+      "comment" : "Notice after importing several mods; the arguments are counts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importierte Mods: %1$lld von %2$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods importados: %1$lld de %2$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods importés : %1$lld sur %2$lld."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod diimpor: %1$lld dari %2$lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インポートした MOD：%2$lld 個中 %1$lld 個。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져온 모드: %2$lld개 중 %1$lld개."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods importados: %1$lld de %2$lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировано модов: %1$lld из %2$lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดที่นำเข้า: %1$lld จาก %2$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортовано модів: %1$lld з %2$lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod đã nhập: %1$lld trên %2$lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入模组：%1$lld / %2$lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯入模組：%1$lld / %2$lld。"
+          }
+        }
+      }
+    },
     "Mods inject code into the game. HoYoverse may treat this as cheating and permanently ban the account. Enable only if you accept that risk." : {
       "localizations" : {
         "de" : {
@@ -43738,6 +43930,89 @@
         }
       }
     },
+    "Mods: %lld, on: %lld" : {
+      "comment" : "XXMI mods summary; the arguments are counts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods: %1$lld, an: %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods: %1$lld, activados: %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods : %1$lld, activés : %2$lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod: %1$lld, aktif: %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD：%1$lld、オン：%2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드: %1$lld, 켜짐: %2$lld"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods: %1$lld, ativados: %2$lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модов: %1$lld, включено: %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อด: %1$lld เปิด: %2$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модів: %1$lld, увімкнено: %2$lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod: %1$lld, đang bật: %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模组：%1$lld，开启：%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模組：%1$lld，開啟：%2$lld"
+          }
+        }
+      }
+    },
     "More" : {
       "comment" : "Game menu submenu with less frequent actions such as voice packs, moving the game and creating a shortcut.",
       "localizations" : {
@@ -44157,6 +44432,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Mods bewegen"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld Mod"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld Mods"
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -44900,6 +45193,24 @@
             "value" : "%lld Mods bewegt"
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld mod"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld mods"
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44983,6 +45294,24 @@
             "value" : "%lld Mods bewegt oder umbenannt: %@"
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved or renamed %lld mod: %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved or renamed %lld mods: %@"
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45053,6 +45382,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移動或重新命名了 %lld 個模組：%@"
+          }
+        }
+      }
+    },
+    "Moves each mod into its character's folder; you review every move first" : {
+      "comment" : "Agent toggle help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschiebt jeden Mod in den Ordner seiner Figur; du prüfst jede Verschiebung vorher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mueve cada mod a la carpeta de su personaje; revisas cada movimiento antes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplace chaque mod dans le dossier de son personnage ; vous vérifiez chaque déplacement avant"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memindahkan tiap mod ke folder karakternya; kamu meninjau tiap pemindahan dulu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各 MOD をキャラクターのフォルダへ移動します。移動はすべて事前に確認できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 모드를 캐릭터 폴더로 옮깁니다. 모든 이동을 먼저 검토합니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move cada mod para a pasta do seu personagem; você revisa cada movimento antes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемещает каждый мод в папку его персонажа; каждое перемещение вы сначала проверяете"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย้ายม็อดแต่ละตัวไปยังโฟลเดอร์ของตัวละคร คุณจะตรวจทานการย้ายทุกครั้งก่อน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переміщує кожен мод у теку його персонажа; кожне переміщення ви спершу перевіряєте"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển mỗi mod vào thư mục nhân vật của nó; bạn xem lại mọi lần chuyển trước"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将每个模组移到其角色的文件夹；每次移动都会先让你审核"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將每個模組移到其角色的資料夾；每次移動都會先讓你審核"
           }
         }
       }
@@ -47202,6 +47614,24 @@
             "value" : "Keine Probleme in %lld aktivierten Mods gefunden."
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No problems found in %lld enabled mod."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No problems found in %lld enabled mods."
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48012,7 +48442,8 @@
             "value" : "備註（%lld）"
           }
         }
-      }
+      },
+      "comment" : "Agent review; the argument is a count"
     },
     "Nothing here" : {
       "localizations" : {
@@ -50639,6 +51070,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在瀏覽器中打開"
+          }
+        }
+      }
+    },
+    "Opens the mod's folder in Finder" : {
+      "comment" : "Button help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den Ordner des Mods im Finder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la carpeta del mod en el Finder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le dossier du mod dans le Finder"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membuka folder mod di Finder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD のフォルダを Finder で開きます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder에서 모드 폴더를 엽니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre a pasta do mod no Finder"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает папку мода в Finder"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดโฟลเดอร์ของม็อดใน Finder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкриває теку мода у Finder"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở thư mục của mod trong Finder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中打开模组文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Finder 中打開模組資料夾"
           }
         }
       }
@@ -54183,6 +54697,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "問題"
+          }
+        }
+      }
+    },
+    "Problems found by Check: %lld. Click for details." : {
+      "comment" : "Mod row badge help; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Prüfen gefundene Probleme: %lld. Klicke für Details."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemas encontrados por la comprobación: %lld. Haz clic para ver detalles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problèmes trouvés par la vérification : %lld. Cliquez pour les détails."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masalah yang ditemukan Pemeriksaan: %lld. Klik untuk detail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チェックで見つかった問題：%lld 件。クリックで詳細を表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검사에서 찾은 문제: %lld개. 클릭하면 자세히 볼 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemas encontrados pela verificação: %lld. Clique para ver detalhes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проблем найдено проверкой: %lld. Нажмите, чтобы узнать подробнее."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปัญหาที่การตรวจสอบพบ: %lld รายการ คลิกเพื่อดูรายละเอียด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проблем знайдено перевіркою: %lld. Натисніть, щоб дізнатися більше."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sự cố Kiểm tra tìm thấy: %lld. Bấm để xem chi tiết."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查发现的问题：%lld 个。点按查看详情。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查發現的問題：%lld 個。按一下查看詳情。"
           }
         }
       }
@@ -58144,6 +58741,89 @@
         }
       }
     },
+    "Renames mods with unclear names, such as an archive's name, after the character and outfit" : {
+      "comment" : "Agent toggle help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benennt Mods mit unklaren Namen, etwa dem eines Archivs, nach Figur und Outfit um"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renombra mods con nombres poco claros, como el de un archivo comprimido, según el personaje y el atuendo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renomme les mods aux noms peu clairs, comme celui d’une archive, d’après le personnage et la tenue"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengganti nama mod yang tidak jelas, misalnya nama arsip, sesuai karakter dan pakaiannya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーカイブ名のように分かりにくい名前の MOD を、キャラクターと衣装の名前に変えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "압축 파일 이름처럼 알기 어려운 모드 이름을 캐릭터와 의상 이름으로 바꿉니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renomeia mods com nomes pouco claros, como o de um arquivo compactado, pelo personagem e roupa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переименовывает моды с непонятными именами, например именем архива, по персонажу и наряду"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนชื่อม็อดที่ชื่อไม่ชัดเจน เช่น ชื่อไฟล์บีบอัด ให้ตามตัวละครและชุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейменовує моди з незрозумілими іменами, як-от ім’я архіву, за персонажем і вбранням"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi tên các mod có tên khó hiểu, như tên tệp nén, theo nhân vật và trang phục"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将名称不清楚的模组（例如压缩包名称）按角色和服装重命名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將名稱不清楚的模組（例如壓縮檔名稱）按角色和服裝重新命名"
+          }
+        }
+      }
+    },
     "Rename…" : {
       "localizations" : {
         "de" : {
@@ -61684,6 +62364,24 @@
             "value" : "Preset „%1$@“ gesichert. Eingeschaltete Mods: %2$lld."
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Saved preset “%@” with %lld mod on."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Saved preset “%@” with %lld mods on."
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63078,6 +63776,89 @@
         }
       }
     },
+    "Sets it back to the value the mod's INI starts with" : {
+      "comment" : "Button help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setzt sie auf den Startwert aus der INI des Mods zurück"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo devuelve al valor con el que empieza el INI del mod"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le remet à la valeur de départ de l’INI du mod"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengembalikannya ke nilai awal di INI mod"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD の INI の初期値に戻します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 INI의 시작 값으로 되돌립니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volta ao valor inicial do INI do mod"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возвращает начальное значение из INI мода"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งกลับเป็นค่าเริ่มต้นใน INI ของม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повертає початкове значення з INI мода"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại giá trị ban đầu trong INI của mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复为模组 INI 中的初始值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原為模組 INI 中的初始值"
+          }
+        }
+      }
+    },
     "Sets one setting" : {
       "localizations" : {
         "de" : {
@@ -63242,85 +64023,85 @@
         }
       }
     },
-    "Settings for this mod were saved under an earlier copy of it (%@): %lld values." : {
+    "Settings for this mod were saved under an earlier copy of it (%@). Values: %lld." : {
       "comment" : "Mod settings; the arguments are an old mod ID and a count",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einstellungen für diesen Mod wurden unter einer früheren Kopie gespeichert (%1$@): %2$lld Werte."
+            "value" : "Einstellungen für diesen Mod wurden unter einer früheren Kopie gespeichert (%1$@). Werte: %2$lld."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los ajustes de este mod se guardaron con una copia anterior (%1$@): %2$lld valores."
+            "value" : "Los ajustes de este mod se guardaron con una copia anterior (%1$@). Valores: %2$lld."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les réglages de ce mod ont été enregistrés sous une copie antérieure (%1$@) : %2$lld valeurs."
+            "value" : "Les réglages de ce mod ont été enregistrés sous une copie antérieure (%1$@). Valeurs : %2$lld."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pengaturan mod ini disimpan di salinan sebelumnya (%1$@): %2$lld nilai."
+            "value" : "Pengaturan mod ini disimpan di salinan sebelumnya (%1$@). Nilai: %2$lld."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この MOD の設定は以前のコピー（%1$@）で保存されています：%2$lld 個の値。"
+            "value" : "この MOD の設定は以前のコピー（%1$@）で保存されています。値：%2$lld。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 모드의 설정이 이전 사본(%1$@)으로 저장되어 있습니다: 값 %2$lld개."
+            "value" : "이 모드의 설정이 이전 사본(%1$@)으로 저장되어 있습니다. 값: %2$lld개."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As configurações deste mod foram salvas em uma cópia anterior (%1$@): %2$lld valores."
+            "value" : "As configurações deste mod foram salvas em uma cópia anterior (%1$@). Valores: %2$lld."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки этого мода сохранены под его прежней копией (%1$@): значений — %2$lld."
+            "value" : "Настройки этого мода сохранены под его прежней копией (%1$@). Значений: %2$lld."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การตั้งค่าของม็อดนี้ถูกบันทึกไว้กับสำเนาก่อนหน้า (%1$@): %2$lld ค่า"
+            "value" : "การตั้งค่าของม็อดนี้ถูกบันทึกไว้กับสำเนาก่อนหน้า (%1$@) จำนวนค่า: %2$lld"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Налаштування цього мода збережено під його попередньою копією (%1$@): значень — %2$lld."
+            "value" : "Налаштування цього мода збережено під його попередньою копією (%1$@). Значень: %2$lld."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cài đặt của mod này được lưu dưới bản sao trước đó (%1$@): %2$lld giá trị."
+            "value" : "Cài đặt của mod này được lưu dưới bản sao trước đó (%1$@). Số giá trị: %2$lld."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此模组的设置保存在它的早期副本下（%1$@）：%2$lld 个值。"
+            "value" : "此模组的设置保存在它的早期副本下（%1$@）。值：%2$lld 个。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此模組的設定儲存在它的早期副本下（%1$@）：%2$lld 個值。"
+            "value" : "此模組的設定儲存在它的早期副本下（%1$@）。值：%2$lld 個。"
           }
         }
       }
@@ -64485,6 +65266,24 @@
             "value" : "%lld-mal angezeigt"
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Shown %lld time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Shown %lld times"
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64802,6 +65601,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示該伺服器的遊戲。切換後，另一伺服器正在進行的下載或遊戲會繼續。中國大陸伺服器處於測試階段：尚未測試登入。"
+          }
+        }
+      }
+    },
+    "Shows the rules file in the mods folder" : {
+      "comment" : "Button help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Regeldatei im Mod-Ordner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra el archivo de reglas en la carpeta de mods"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche le fichier de règles dans le dossier des mods"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan file aturan di folder mod"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD フォルダ内のルールファイルを表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 폴더에서 규칙 파일을 보여 줍니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra o arquivo de regras na pasta de mods"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает файл правил в папке модов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงไฟล์กฎในโฟลเดอร์ม็อด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показує файл правил у теці модів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện tệp quy tắc trong thư mục mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在模组文件夹中显示规则文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在模組資料夾中顯示規則檔案"
           }
         }
       }
@@ -65965,6 +66847,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Mods sortiert"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sorted %lld mod"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sorted %lld mods"
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -68511,6 +69411,89 @@
         }
       }
     },
+    "Switched to “%@”. Mods turned on or off: %lld. Mods in the preset that are no longer in the library: %lld." : {
+      "comment" : "Notice after applying a preset; the arguments are a name and two counts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „%1$@“ gewechselt. Ein- oder ausgeschaltete Mods: %2$lld. Mods des Presets, die nicht mehr in der Bibliothek sind: %3$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiado a «%1$@». Mods activados o desactivados: %2$lld. Mods del preajuste que ya no están en la biblioteca: %3$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passé à « %1$@ ». Mods activés ou désactivés : %2$lld. Mods du préréglage qui ne sont plus dans la bibliothèque : %3$lld."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beralih ke “%1$@”. Mod yang dinyalakan atau dimatikan: %2$lld. Mod preset yang tidak lagi ada di pustaka: %3$lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」に切り替えました。オン／オフを変えた MOD：%2$lld。ライブラリにもうないプリセットの MOD：%3$lld。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”(으)로 전환했습니다. 켜거나 끈 모드: %2$lld. 라이브러리에 더 이상 없는 프리셋 모드: %3$lld."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudou para “%1$@”. Mods ativados ou desativados: %2$lld. Mods da predefinição que não estão mais na biblioteca: %3$lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переключено на «%1$@». Включено или выключено модов: %2$lld. Модов из набора, которых больше нет в библиотеке: %3$lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปที่ “%1$@” ม็อดที่เปิดหรือปิด: %2$lld ม็อดในพรีเซ็ตที่ไม่อยู่ในคลังแล้ว: %3$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнено на «%1$@». Увімкнено або вимкнено модів: %2$lld. Модів із набору, яких більше немає в бібліотеці: %3$lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chuyển sang “%1$@”. Mod đã bật hoặc tắt: %2$lld. Mod trong cấu hình sẵn không còn trong thư viện: %3$lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切换到“%1$@”。开启或关闭的模组：%2$lld。预设中已不在资源库的模组：%3$lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切換到「%1$@」。開啟或關閉的模組：%2$lld。預設中已不在資料庫的模組：%3$lld。"
+          }
+        }
+      }
+    },
     "Switched to “%@”: %lld mods turned on or off. History can undo it, and Restore Saved Mod Settings brings back the earlier settings." : {
       "comment" : "Notice after applying a preset; the arguments are a name and a count",
       "localizations" : {
@@ -68518,6 +69501,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zu „%1$@“ gewechselt. Ein- oder ausgeschaltete Mods: %2$lld. Der Verlauf kann es rückgängig machen, und „Gespeicherte Mod-Einstellungen wiederherstellen“ holt die vorherigen Einstellungen zurück."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Switched to “%@”: %lld mod turned on or off. History can undo it, and Restore Saved Mod Settings brings back the earlier settings."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Switched to “%@”: %lld mods turned on or off. History can undo it, and Restore Saved Mod Settings brings back the earlier settings."
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -68590,89 +69591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已切換到「%1$@」：%2$lld 個模組被開啟或關閉。可在記錄中還原，「還原已儲存的模組設定」可找回之前的設定。"
-          }
-        }
-      }
-    },
-    "Switched to “%@”: %lld mods turned on or off. Mods in the preset that are no longer in the library: %lld." : {
-      "comment" : "Notice after applying a preset; the arguments are a name and two counts",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu „%1$@“ gewechselt. Ein- oder ausgeschaltete Mods: %2$lld. Mods des Presets, die nicht mehr in der Bibliothek sind: %3$lld."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiado a «%1$@». Mods activados o desactivados: %2$lld. Mods del preajuste que ya no están en la biblioteca: %3$lld."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passé à « %1$@ ». Mods activés ou désactivés : %2$lld. Mods du préréglage qui ne sont plus dans la bibliothèque : %3$lld."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beralih ke “%1$@”. Mod yang dinyalakan atau dimatikan: %2$lld. Mod dalam preset yang sudah tidak ada di pustaka: %3$lld."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%1$@」に切り替えました（オン／オフを変えた MOD：%2$lld 個）。ライブラリにもうないプリセットの MOD：%3$lld 個。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$@”(으)로 전환했습니다. 켜거나 끈 모드: %2$lld개. 라이브러리에 더 이상 없는 프리셋 모드: %3$lld개."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trocado para “%1$@”. Mods ligados ou desligados: %2$lld. Mods da predefinição que não estão mais na biblioteca: %3$lld."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Переключено на «%1$@». Включено или выключено модов: %2$lld. Модов из набора, которых больше нет в библиотеке: %3$lld."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สลับไปที่ “%1$@” แล้ว ม็อดที่เปิดหรือปิด: %2$lld ม็อดในพรีเซ็ตที่ไม่อยู่ในคลังแล้ว: %3$lld"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перемкнуто на «%1$@». Увімкнено чи вимкнено модів: %2$lld. Модів із набору, яких більше немає в бібліотеці: %3$lld."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã chuyển sang “%1$@”: %2$lld mod được bật hoặc tắt. Số mod trong cấu hình không còn trong thư viện: %3$lld."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已切换到“%1$@”：%2$lld 个模组被开启或关闭。预设中已不在库里的模组：%3$lld 个。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已切換到「%1$@」：%2$lld 個模組被開啟或關閉。預設組合中已不在庫裡的模組：%3$lld 個。"
           }
         }
       }
@@ -69085,6 +70003,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標籤：%@"
+          }
+        }
+      }
+    },
+    "Takes the mod out of the library, after asking whether to delete its files" : {
+      "comment" : "Button help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimmt den Mod aus der Bibliothek, nachdem gefragt wurde, ob seine Dateien gelöscht werden sollen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saca el mod de la biblioteca, tras preguntar si se borran sus archivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retire le mod de la bibliothèque, après avoir demandé s’il faut supprimer ses fichiers"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengeluarkan mod dari pustaka, setelah bertanya apakah file-nya dihapus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを削除するか確認したうえで、MOD をライブラリから外します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일을 삭제할지 물은 뒤 모드를 라이브러리에서 뺍니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tira o mod da biblioteca, depois de perguntar se os arquivos devem ser apagados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убирает мод из библиотеки, спросив, удалять ли его файлы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำม็อดออกจากคลัง หลังจากถามว่าจะลบไฟล์หรือไม่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прибирає мод із бібліотеки, запитавши, чи видаляти його файли"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gỡ mod khỏi thư viện, sau khi hỏi có xóa tệp của nó không"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "询问是否删除文件后，将模组移出资源库"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詢問是否刪除檔案後，將模組移出資料庫"
           }
         }
       }
@@ -69591,6 +70592,24 @@
             "value" : "Die %lld ausgewählten Mods werden hineinbewegt."
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The %lld selected mod moves into it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The %lld selected mods move into it."
+                }
+              }
+            }
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70072,6 +71091,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示器可以休眠。闔上上蓋後，此 Mac 仍會進入睡眠狀態。"
+          }
+        }
+      }
+    },
+    "The folder this mod is in. Choosing another moves it there." : {
+      "comment" : "Picker help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner dieses Mods. Wählst du einen anderen, wird er dorthin verschoben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta de este mod. Elegir otra lo mueve allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier de ce mod. En choisir un autre l’y déplace."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder mod ini. Memilih folder lain akan memindahkannya ke sana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この MOD があるフォルダ。別のフォルダを選ぶとそこへ移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 모드가 있는 폴더입니다. 다른 폴더를 고르면 그곳으로 옮깁니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pasta deste mod. Escolher outra o move para lá."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка этого мода. Если выбрать другую, мод переместится туда."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โฟลเดอร์ของม็อดนี้ การเลือกโฟลเดอร์อื่นจะย้ายไปที่นั่น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тека цього мода. Якщо вибрати іншу, мод переміститься туди."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư mục chứa mod này. Chọn thư mục khác sẽ chuyển nó sang đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模组所在的文件夹。选择其他文件夹会将它移过去。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模組所在的資料夾。選擇其他資料夾會將它移過去。"
           }
         }
       }
@@ -77574,6 +78676,172 @@
         }
       }
     },
+    "Turned off clashing mods: %@" : {
+      "comment" : "History entry; the argument is a list of mods",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kollidierende Mods ausgeschaltet: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods en conflicto desactivados: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods en conflit désactivés : %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod yang bentrok dimatikan: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合する MOD を無効化：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충돌하는 모드 끔: %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mods em conflito desativados: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключены конфликтующие моды: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดม็อดที่ชนกัน: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкнено конфліктні моди: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tắt mod xung đột: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭冲突的模组：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉衝突的模組：%@"
+          }
+        }
+      }
+    },
+    "Turned off: %@. History can undo it." : {
+      "comment" : "Notice after resolving a mod clash; the argument is a list of mod names",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeschaltet: %@. Der Verlauf kann es rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivados: %@. El historial puede deshacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivés : %@. L’historique peut l’annuler."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimatikan: %@. Riwayat bisa membatalkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無効にしました：%@。履歴から元に戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "껐습니다: %@. 기록에서 되돌릴 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativados: %@. O histórico pode desfazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключено: %@. Журнал может это отменить."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดแล้ว: %@ ประวัติสามารถเลิกทำได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкнено: %@. Історія може це скасувати."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tắt: %@. Lịch sử có thể hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭：%@。可在历史记录中撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉：%@。可在歷史記錄中撤銷。"
+          }
+        }
+      }
+    },
     "Turned On" : {
       "localizations" : {
         "de" : {
@@ -77738,6 +79006,89 @@
         }
       }
     },
+    "Turns off %@. History can undo it." : {
+      "comment" : "Button help; the argument is a mod",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet %@ aus. Der Verlauf kann es rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva %@. El historial puede deshacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactive %@. L’historique peut l’annuler."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mematikan %@. Riwayat bisa membatalkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を無効にします。履歴から元に戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 끕니다. 기록에서 되돌릴 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativa %@. O histórico pode desfazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключает %@. Журнал может это отменить."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิด %@ ประวัติสามารถเลิกทำได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимикає %@. Історія може це скасувати."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt %@. Lịch sử có thể hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 %@。可在历史记录中撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉 %@。可在歷史記錄中撤銷。"
+          }
+        }
+      }
+    },
     "Turns on and off" : {
       "localizations" : {
         "de" : {
@@ -77820,168 +79171,251 @@
         }
       }
     },
-    "Turns on its %lld mods and turns the rest off (saved %@). History can undo it." : {
-      "comment" : "Preset menu help; the arguments are a count and a date",
+    "Turns on the mods in it (%lld) and turns the rest off. Saved %@. History can undo it." : {
+      "comment" : "Preset help; the arguments are a count and a date",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schaltet seine %1$lld Mods an und den Rest aus (gespeichert %2$@). Der Verlauf kann es rückgängig machen."
+            "value" : "Schaltet die Mods darin an (%1$lld) und den Rest aus. Gespeichert %2$@. Der Verlauf kann es rückgängig machen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa sus %1$lld mods y desactiva el resto (guardado %2$@). El historial puede deshacerlo."
+            "value" : "Activa sus mods (%1$lld) y desactiva el resto. Guardado %2$@. El historial puede deshacerlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active ses %1$lld mods et désactive les autres (enregistré %2$@). L’historique peut l’annuler."
+            "value" : "Active ses mods (%1$lld) et désactive les autres. Enregistré %2$@. L’historique peut l’annuler."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mengaktifkan %1$lld mod-nya dan mematikan sisanya (disimpan %2$@). Riwayat bisa membatalkannya."
+            "value" : "Mengaktifkan mod di dalamnya (%1$lld) dan mematikan sisanya. Disimpan %2$@. Riwayat bisa membatalkannya."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 個の MOD を有効にし、残りを無効にします（%2$@ に保存）。履歴から元に戻せます。"
+            "value" : "含まれる MOD（%1$lld）を有効にし、残りを無効にします。保存：%2$@。履歴から元に戻せます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모드 %1$lld개를 켜고 나머지는 끕니다(%2$@에 저장). 기록에서 되돌릴 수 있습니다."
+            "value" : "포함된 모드(%1$lld개)를 켜고 나머지는 끕니다. 저장: %2$@. 기록에서 되돌릴 수 있습니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativa seus %1$lld mods e desativa o resto (salvo %2$@). O histórico pode desfazer."
+            "value" : "Ativa os mods dele (%1$lld) e desativa o resto. Salvo %2$@. O histórico pode desfazer."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включает его моды (%1$lld) и выключает остальные (сохранено %2$@). Журнал может это отменить."
+            "value" : "Включает его моды (%1$lld) и выключает остальные. Сохранено %2$@. Журнал может это отменить."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิดม็อด %1$lld รายการและปิดที่เหลือ (บันทึก %2$@) ประวัติสามารถเลิกทำได้"
+            "value" : "เปิดม็อดในนั้น (%1$lld) และปิดที่เหลือ บันทึก %2$@ ประวัติสามารถเลิกทำได้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вмикає його моди (%1$lld) і вимикає решту (збережено %2$@). Історія може це скасувати."
+            "value" : "Вмикає його моди (%1$lld) і вимикає решту. Збережено %2$@. Історія може це скасувати."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bật %1$lld mod của nó và tắt phần còn lại (đã lưu %2$@). Lịch sử có thể hoàn tác."
+            "value" : "Bật các mod trong đó (%1$lld) và tắt phần còn lại. Đã lưu %2$@. Lịch sử có thể hoàn tác."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开启其中的 %1$lld 个模组并关闭其余模组（保存于 %2$@）。可在历史记录中撤销。"
+            "value" : "开启其中的模组（%1$lld）并关闭其余模组。保存于 %2$@。可在历史记录中撤销。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟其中的 %1$lld 個模組並關閉其餘模組（儲存於 %2$@）。可在歷史記錄中撤銷。"
+            "value" : "開啟其中的模組（%1$lld）並關閉其餘模組。儲存於 %2$@。可在歷史記錄中撤銷。"
           }
         }
       }
     },
-    "Turns on its %lld mods and turns the rest off, and puts back the settings saved with it (%@). History can undo it." : {
-      "comment" : "Preset menu help; the arguments are a count and a date",
+    "Turns on the mods in it (%lld), turns the rest off and puts back the settings saved with it. Saved %@. History can undo it." : {
+      "comment" : "Preset help; the arguments are a count and a date",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schaltet seine %1$lld Mods an und den Rest aus und stellt die mitgespeicherten Einstellungen wieder her (%2$@). Der Verlauf kann es rückgängig machen."
+            "value" : "Schaltet die Mods darin an (%1$lld), den Rest aus und stellt die mitgespeicherten Einstellungen wieder her. Gespeichert %2$@. Der Verlauf kann es rückgängig machen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa sus %1$lld mods, desactiva el resto y restaura los ajustes guardados con él (%2$@). El historial puede deshacerlo."
+            "value" : "Activa sus mods (%1$lld), desactiva el resto y restaura los ajustes guardados con él. Guardado %2$@. El historial puede deshacerlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active ses %1$lld mods, désactive les autres et rétablit les réglages enregistrés avec lui (%2$@). L’historique peut l’annuler."
+            "value" : "Active ses mods (%1$lld), désactive les autres et rétablit les réglages enregistrés avec lui. Enregistré %2$@. L’historique peut l’annuler."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mengaktifkan %1$lld mod-nya, mematikan sisanya, dan mengembalikan pengaturan yang disimpan bersamanya (%2$@). Riwayat bisa membatalkannya."
+            "value" : "Mengaktifkan mod di dalamnya (%1$lld), mematikan sisanya, dan mengembalikan pengaturan yang disimpan bersamanya. Disimpan %2$@. Riwayat bisa membatalkannya."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 個の MOD を有効にして残りを無効にし、一緒に保存した設定を戻します（%2$@）。履歴から元に戻せます。"
+            "value" : "含まれる MOD（%1$lld）を有効にして残りを無効にし、一緒に保存した設定を戻します。保存：%2$@。履歴から元に戻せます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모드 %1$lld개를 켜고 나머지는 끄며, 함께 저장한 설정을 되돌립니다(%2$@). 기록에서 되돌릴 수 있습니다."
+            "value" : "포함된 모드(%1$lld개)를 켜고 나머지는 끄며, 함께 저장한 설정을 되돌립니다. 저장: %2$@. 기록에서 되돌릴 수 있습니다."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativa seus %1$lld mods, desativa o resto e restaura as configurações salvas com ele (%2$@). O histórico pode desfazer."
+            "value" : "Ativa os mods dele (%1$lld), desativa o resto e restaura as configurações salvas com ele. Salvo %2$@. O histórico pode desfazer."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включает его моды (%1$lld), выключает остальные и возвращает сохранённые с ним настройки (%2$@). Журнал может это отменить."
+            "value" : "Включает его моды (%1$lld), выключает остальные и возвращает сохранённые с ним настройки. Сохранено %2$@. Журнал может это отменить."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิดม็อด %1$lld รายการ ปิดที่เหลือ และคืนการตั้งค่าที่บันทึกไว้ด้วยกัน (%2$@) ประวัติสามารถเลิกทำได้"
+            "value" : "เปิดม็อดในนั้น (%1$lld) ปิดที่เหลือ และคืนการตั้งค่าที่บันทึกไว้ด้วยกัน บันทึก %2$@ ประวัติสามารถเลิกทำได้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вмикає його моди (%1$lld), вимикає решту й повертає збережені з ним налаштування (%2$@). Історія може це скасувати."
+            "value" : "Вмикає його моди (%1$lld), вимикає решту й повертає збережені з ним налаштування. Збережено %2$@. Історія може це скасувати."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bật %1$lld mod của nó, tắt phần còn lại và khôi phục cài đặt đã lưu cùng (%2$@). Lịch sử có thể hoàn tác."
+            "value" : "Bật các mod trong đó (%1$lld), tắt phần còn lại và khôi phục cài đặt đã lưu cùng. Đã lưu %2$@. Lịch sử có thể hoàn tác."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开启其中的 %1$lld 个模组、关闭其余模组，并恢复与它一起保存的设置（%2$@）。可在历史记录中撤销。"
+            "value" : "开启其中的模组（%1$lld）、关闭其余模组，并恢复与它一起保存的设置。保存于 %2$@。可在历史记录中撤销。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟其中的 %1$lld 個模組、關閉其餘模組，並還原與它一起儲存的設定（%2$@）。可在歷史記錄中撤銷。"
+            "value" : "開啟其中的模組（%1$lld）、關閉其餘模組，並還原與它一起儲存的設定。儲存於 %2$@。可在歷史記錄中撤銷。"
+          }
+        }
+      }
+    },
+    "Turns the mod on or off for the next launch" : {
+      "comment" : "Switch help",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet den Mod für den nächsten Start an oder aus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa o desactiva el mod para el próximo inicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active ou désactive le mod pour le prochain lancement"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengaktifkan atau mematikan mod untuk peluncuran berikutnya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次回の起動に向けて MOD を有効・無効にします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 실행에 쓸 모드를 켜거나 끕니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativa ou desativa o mod para a próxima abertura"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включает или выключает мод для следующего запуска"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดหรือปิดม็อดสำหรับการเปิดครั้งถัดไป"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вмикає або вимикає мод для наступного запуску"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật hoặc tắt mod cho lần mở tiếp theo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为下次启动开启或关闭此模组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為下次啟動開啟或關閉此模組"
           }
         }
       }
@@ -78065,89 +79499,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "為下次啟動開啟或關閉此模組。選取多個模組時，會全部變更。"
-          }
-        }
-      }
-    },
-    "Turns the others off" : {
-      "comment" : "Button help",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schaltet die anderen aus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactiva los demás"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désactive les autres"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mematikan yang lain"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "他をオフにします"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "나머지를 끕니다"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desativa os outros"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выключает остальные"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ปิดอันอื่น"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вимикає інші"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tắt các mod khác"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭其他模组"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉其他模組"
           }
         }
       }
@@ -78487,6 +79838,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Widerrufen, außer %lld seitdem erneut geänderten Dingen: %@."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Undone, except %lld change made again since: %@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Undone, except %lld changes made again since: %@."
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -84577,7 +85946,7 @@
       }
     },
     "What its keys and settings do (%lld)" : {
-      "comment" : "Disclosure in the agent review; the argument is a count",
+      "comment" : "Agent proposal detail; the argument is a count",
       "localizations" : {
         "de" : {
           "stringUnit" : {

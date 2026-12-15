@@ -136,7 +136,7 @@ struct SortingRulesView: View {
 
     /// The rule form the sorter reads. Rules are English on purpose: the
     /// sorter matches these words.
-    private static let example = ModSortingRule.putMods(named: "…", in: "…")
+    private static let example = ModSortingRule.putMods(named: "Bikini", in: "Beach")
 
     private func badge(_ title: String, systemImage: String) -> some View {
         Label(title, systemImage: systemImage)
@@ -179,6 +179,7 @@ struct SortingRulesView: View {
             Button("Open in TextEdit") { open(withTextEdit: true) }
                 .help("Edit the rules file as text; changes show up here when you come back")
             Button("Show in Finder") { open(withTextEdit: false) }
+                .help("Shows the rules file in the mods folder")
             if !notes.isEmpty {
                 Button("Open Agent Notes") {
                     Task {

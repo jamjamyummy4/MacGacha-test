@@ -344,9 +344,9 @@ enum ModSupportViewState: Equatable {
             let clashes = report.conflicts.count
             modSupportErrors[gameID] = nil
             modSupportNotices[gameID] = problems == 0 && clashes == 0
-                ? String(localized: "Checked \(report.checkedMods) mods that are on: no problems or clashes.",
+                ? String(localized: "Checked the mods that are on: \(report.checkedMods). No problems or clashes.",
                     comment: "Notice after Check Mods; the argument is a count")
-                : String(localized: "Checked \(report.checkedMods) mods that are on: \(problems) with problems, \(clashes) clashes. Click an orange badge for details.",
+                : String(localized: "Checked the mods that are on: \(report.checkedMods). With problems: \(problems). Clashes: \(clashes). Click an orange badge for details.",
                     comment: "Notice after Check Mods; the arguments are counts")
         }
     }
