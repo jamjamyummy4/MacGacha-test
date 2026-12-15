@@ -144,6 +144,8 @@ struct ModAgentSheet: View {
                         ForEach(ModAgentProvider.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityLabel(Text("Provider"))
+                    .help("Claude Code uses your Claude plan through its claude command. Claude API uses an API key and is billed per use.")
                     switch provider {
                     case .claudeCode: claudeCodeSettings
                     case .api: apiSettings

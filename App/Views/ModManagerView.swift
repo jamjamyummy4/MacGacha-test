@@ -182,6 +182,7 @@ struct ModManagerView: View {
                         clashes: clashGroups(in: folder))
                         .contextMenu {
                             Button("Rename Folder…") { sheet = .renameFolder(folder) }
+                                .help("Gives the folder a new name, here and on disk")
                             Button("Show in Finder") { model.revealModSupportFolder(named: folder, gameID: gameID) }
                                 .help("Opens the folder in Finder")
                             Divider()
@@ -189,6 +190,7 @@ struct ModManagerView: View {
                                 if section == .folder(folder) { section = .unsorted }
                                 model.deleteModSupportFolder(folder, gameID: gameID)
                             }
+                            .help("Moves its mods to Unsorted and deletes the empty folder. History can undo it.")
                         }
                 }
                 if folders.isEmpty {
@@ -427,19 +429,25 @@ struct ModManagerView: View {
         let mods = allMods.filter { ids.contains($0.id) }
         if !mods.isEmpty {
             Button("Turn On") { model.setModSupportModsEnabled(ids, enabled: true, gameID: gameID) }
+                .help("Turns these mods on for the next launch")
             Button("Turn Off") { model.setModSupportModsEnabled(ids, enabled: false, gameID: gameID) }
+                .help("Turns these mods off for the next launch")
             Divider()
             moveMenu(ids)
             if mods.count == 1, let mod = mods.first {
                 Button("Rename…") { sheet = .renameMod(mod) }
+                    .help("Gives the mod a new name, here and on disk")
             }
             Button("Find Character Folder…") { sheet = .sort(ids) }
+                .help("Suggests the character folder for these mods; you review every move first")
             Button("Ask the Agent…") { sheet = .agent(ids) }
+                .help("Opens the agent with these mods to sort, rename, fix or describe them")
             Divider()
             if mods.count == 1, let mod = mods.first {
                 Button("Show in Finder") { model.revealModSupportMod(mod.id, gameID: gameID) }
                     .help("Opens the mod's folder in Finder")
                 Button("Remove…", role: .destructive) { removing = mod }
+                    .help("Takes the mod out of the library, after asking whether to delete its files")
             }
         }
     }
@@ -454,6 +462,7 @@ struct ModManagerView: View {
             Divider()
             Button("New Folder…") { sheet = .newFolder(ids) }
         }
+        .help("Moves these mods into a folder")
     }
 
     /// Groups of mods in the folder that are on and replace the same parts

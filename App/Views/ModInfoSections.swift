@@ -90,6 +90,8 @@ struct ModInfoSections: View {
             }
             TextField("Description", text: $summary, prompt: Text("What this mod changes"), axis: .vertical)
                 .lineLimit(2...6)
+                .accessibilityLabel(Text("Description"))
+                .help("A short description of the mod, shown in the inspector and searched by the Search field")
                 .onChange(of: summary) { _, _ in scheduleSave() }
             if let saveError {
                 Text(saveError).font(.caption).foregroundStyle(.orange)
@@ -204,6 +206,8 @@ struct ModInfoSections: View {
                 keyNotes[key.id] = $0
                 scheduleSave()
             }), prompt: Text("What pressing it does"))
+            .accessibilityLabel(Text("What it does"))
+            .help("Your note on what this key does; it shows under the key's name")
             Text(stateDescription(key)).font(.caption).foregroundStyle(.secondary)
             ForEach(key.variables, id: \.name) { variable in
                 HStack {
@@ -250,7 +254,10 @@ struct ModInfoSections: View {
                         Text(verbatim: note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
-                .help(note(key.id) ?? title(key))
+                // The note is already shown under the name; a tooltip only
+                // helps when it is cut short, and repeating the name would
+                // make VoiceOver read it twice.
+                .help(Text(verbatim: note(key.id) ?? ""))
                 Spacer(minLength: 6)
                 if !key.key.isEmpty { keyCap(key, back: false, value: key.key, editable: editable) }
             }
@@ -407,6 +414,8 @@ struct ModInfoSections: View {
                 keyNotes[setting.id] = $0
                 scheduleSave()
             }), prompt: Text("What it changes, and what each value means"))
+            .accessibilityLabel(Text("What it does"))
+            .help("Your note on what this setting does; it shows under the setting's name")
             if setting.value != setting.variable.value {
                 HStack {
                     Text("Starts at \(setting.variable.value) when nothing is saved", comment: "Mod setting; the argument is a value")
@@ -433,9 +442,12 @@ struct ModInfoSections: View {
                         Text(verbatim: note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
-                .help(note(setting.id) ?? title(setting))
+                .help(Text(verbatim: note(setting.id) ?? ""))
+                // The control carries the setting's name for VoiceOver.
+                .accessibilityHidden(true)
                 Spacer(minLength: 6)
                 settingControl(setting)
+                    .accessibilityHint(Text(verbatim: note(setting.id) ?? ""))
             }
         }
     }

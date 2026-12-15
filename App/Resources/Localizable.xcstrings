@@ -4437,6 +4437,9 @@
         }
       }
     },
+    "A short description of the mod, shown in the inspector and searched by the Search field" : {
+      "comment" : "Text field help"
+    },
     "A tag from you or the agent. Edit tags in the inspector; search finds them." : {
       "comment" : "Mod tag help",
       "localizations" : {
@@ -16054,6 +16057,9 @@
         }
       }
     },
+    "Claude Code uses your Claude plan through its claude command. Claude API uses an API key and is billed per use." : {
+      "comment" : "Picker help"
+    },
     "Claude declined this request. Try fewer mods or different instructions." : {
       "localizations" : {
         "de" : {
@@ -27349,6 +27355,9 @@
           }
         }
       }
+    },
+    "Gives the folder a new name, here and on disk" : {
+      "comment" : "Menu item help"
     },
     "Gives the mod a new name, here and on disk" : {
       "comment" : "Button help",
@@ -45472,6 +45481,12 @@
         }
       }
     },
+    "Moves its mods to Unsorted and deletes the empty folder. History can undo it." : {
+      "comment" : "Menu item help"
+    },
+    "Moves these mods into a folder" : {
+      "comment" : "Menu help"
+    },
     "Move…" : {
       "localizations" : {
         "de" : {
@@ -51000,6 +51015,9 @@
           }
         }
       }
+    },
+    "Opens the agent with these mods to sort, rename, fix or describe them" : {
+      "comment" : "Menu item help"
     },
     "Opens the agent with this mod; it proposes fixes and you review each change before it is applied" : {
       "comment" : "Button help",
@@ -68933,6 +68951,9 @@
         }
       }
     },
+    "Suggests the character folder for these mods; you review every move first" : {
+      "comment" : "Menu item help"
+    },
     "Summary" : {
       "localizations" : {
         "de" : {
@@ -79682,6 +79703,12 @@
         }
       }
     },
+    "Turns these mods off for the next launch" : {
+      "comment" : "Menu item help"
+    },
+    "Turns these mods on for the next launch" : {
+      "comment" : "Menu item help"
+    },
     "Two mods replace the same part and only one is used. Turn one off, or ignore this if they're meant to go together." : {
       "localizations" : {
         "de" : {
@@ -88772,6 +88799,12 @@
           }
         }
       }
+    },
+    "Your note on what this key does; it shows under the key's name" : {
+      "comment" : "Text field help"
+    },
+    "Your note on what this setting does; it shows under the setting's name" : {
+      "comment" : "Text field help"
     },
     "Yours" : {
       "localizations" : {

@@ -44,7 +44,8 @@ enum ModManagerPreferences {
     func moveModSupportMods(_ ids: [String], toFolder folder: String?, gameID: String) {
         guard !ids.isEmpty else { return }
         let edits = ids.map { ModLibraryEdit.move(modID: $0, toFolder: folder) }
-        applyModLibraryEdits(edits, kind: .edit, subject: folder ?? "", gameID: gameID)
+        // Unsorted gets a name too, so every move has the same History title.
+        applyModLibraryEdits(edits, kind: .edit, subject: folder ?? String(localized: "Unsorted"), gameID: gameID)
     }
 
     func renameModSupportMod(_ id: String, to name: String, gameID: String) {
