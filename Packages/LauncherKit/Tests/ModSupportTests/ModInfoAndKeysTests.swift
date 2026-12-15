@@ -199,3 +199,97 @@ hash = 12345678\r
         tags: ["Outfit"], keyNotes: ["mod.ini|keyjacket": "Jacket on and off"]))])
     #expect(plan.rejected.count == 1)
 }
+
+private let plainINI = """
+[Constants]
+global persist $outfit = 0
+
+[KeyOutfit]
+key = 5
+type = cycle
+$outfit = 0,1,2,3
+"""
+
+private func importSettings(_ text: String, root: URL, into store: ModSupportStore) async throws {
+    let url = root.appendingPathComponent("import-\(UUID().uuidString)/d3dx_user.ini")
+    try writeFile(Data(text.utf8), to: url)
+    _ = try await store.importUserSettings(from: url)
+}
+
+@Test func savedValuesAreFoundUnderTheModsFolderOrItsNamespace() {
+    let plain = ModPersistentVariable(file: "Sub/Mod.ini", name: "$Outfit", value: "0")
+    #expect(ModSupportStore.savedValueKey(of: plain, mod: "AbC", namespace: nil) == "$\\mods\\abc\\sub\\mod.ini\\outfit")
+    #expect(ModSupportStore.savedValueKey(of: plain, mod: "abc", namespace: "Alice\\Summer\\")
+        == "$\\alice\\summer\\outfit")
+    #expect(ModSupportStore.savedValues(Data("[Constants]\r\n$\\mods\\a\\m.ini\\x = 2\r\n".utf8))
+        == ["$\\mods\\a\\m.ini\\x": "2"])
+}
+
+@Test func savedSettingsBecomeStartingValuesAndTheOriginalsComeBack() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await installedStore(root)
+    try await store.importMod(from: makeModFolder(root: root, name: "Alice Summer",
+        extra: ["mod.ini": Data(toggleINI.utf8)]))
+    try await store.importMod(from: makeModFolder(root: root, name: "Plain", extra: ["mod.ini": Data(plainINI.utf8)]))
+    let alice = try await mod(named: "Alice Summer", in: store)
+    let plain = try await mod(named: "Plain", in: store)
+    try await importSettings("[Constants]\n$\\alice\\summer\\swapvar = 2\n$\\alice\\summer\\jacket = 1\n"
+        + "$\\mods\\\(plain.id)\\mod.ini\\outfit = 3\n", root: root, into: store)
+    #expect(await store.modSavedSettings(modID: alice.id) == ["mod.ini|$swapvar": "2", "mod.ini|$jacket": "1"])
+
+    let ids = [alice.id, plain.id]
+    let change = try await store.savedSettingsDefaultsChange(modIDs: ids)
+    // $jacket is already 1 in the INI.
+    #expect(change.values == 2)
+    #expect(change.edits.count == 2)
+    let result = try await store.applyLibraryEdits(change.edits, kind: .edit, subject: "Saved settings")
+    #expect(try #require(result.change).editedFiles == 2)
+    #expect(try await store.modControls(modID: alice.id).persistent.map(\.value) == ["2", "1"])
+    #expect(try await store.modControls(modID: plain.id).persistent.map(\.value) == ["3"])
+    #expect(await store.modInfo()[plain.id]?.originalDefaults == ["mod.ini|$outfit": "0"])
+    // Nothing left to change.
+    #expect(try await store.savedSettingsDefaultsChange(modIDs: ids).edits.isEmpty)
+
+    let restore = try await store.originalDefaultsChange(modIDs: [plain.id])
+    #expect(restore.values == 1)
+    try await store.applyLibraryEdits(restore.edits)
+    #expect(try await store.modControls(modID: plain.id).persistent.map(\.value) == ["0"])
+    #expect(try await store.modControls(modID: alice.id).persistent.map(\.value) == ["2", "1"])
+}
+
+@Test func presetsSwitchWhichModsAreOnAndTheirSettings() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await installedStore(root)
+    try await store.importMod(from: makeModFolder(root: root, name: "Plain", extra: ["mod.ini": Data(plainINI.utf8)]))
+    try await store.importMod(from: makeModFolder(root: root, name: "Other"))
+    let plain = try await mod(named: "Plain", in: store)
+    let other = try await mod(named: "Other", in: store)
+    try await store.applyLibraryEdits([.setEnabled(modID: plain.id, enabled: true),
+        .setEnabled(modID: other.id, enabled: true)])
+    try await importSettings("$\\mods\\\(plain.id)\\mod.ini\\outfit = 2\n", root: root, into: store)
+    let both = try await store.savePreset(named: "Both")
+    #expect(both.enabledMods.sorted() == [plain.id, other.id].sorted())
+    #expect(both.hasSettings)
+
+    try await store.applyLibraryEdits([.setEnabled(modID: other.id, enabled: false)])
+    try await importSettings("$\\mods\\\(plain.id)\\mod.ini\\outfit = 3\n", root: root, into: store)
+    try await store.savePreset(named: "Plain only")
+    // The same name replaces a preset.
+    let replaced = try await store.savePreset(named: "plain ONLY")
+    #expect(await store.modPresets().map(\.name) == ["Both", "plain ONLY"])
+
+    let applied = try await store.applyPreset(id: both.id)
+    #expect(applied.missing == 0)
+    let change = try #require(applied.result.change)
+    #expect(change.kind == .preset && change.switchedMods == 1)
+    #expect(try await store.snapshot().mods.allSatisfy(\.enabled))
+    #expect(await store.modSavedSettings(modID: plain.id) == ["mod.ini|$outfit": "2"])
+
+    _ = try await store.applyPreset(id: replaced.id)
+    #expect(try await mod(named: "Other", in: store).enabled == false)
+    #expect(await store.modSavedSettings(modID: plain.id) == ["mod.ini|$outfit": "3"])
+
+    try await store.deletePreset(id: both.id)
+    #expect(await store.modPresets().map(\.id) == [replaced.id])
+    await #expect(throws: LauncherError.self) { _ = try await store.applyPreset(id: both.id) }
+}

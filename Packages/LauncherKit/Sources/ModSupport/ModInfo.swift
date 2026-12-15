@@ -108,7 +108,8 @@ extension ModSupportStore {
         var after = info.cleaned()
         // MacGacha's own records stay, whoever writes the rest.
         if after.originalName == nil { after.originalName = before?.originalName }
-        if after.originalDefaults.isEmpty { after.originalDefaults = before?.originalDefaults ?? [:] }
+        // The first value seen is the original; a stale copy never replaces it.
+        after.originalDefaults = (before?.originalDefaults ?? [:]).merging(after.originalDefaults) { first, _ in first }
         let new: ModInfo? = after.isEmpty ? nil : after
         guard new != before else { return nil }
         all[id] = new

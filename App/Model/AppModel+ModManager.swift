@@ -255,6 +255,76 @@ enum ModManagerPreferences {
         }
     }
 
+    // MARK: - Saved settings, defaults and presets
+
+    func modSavedSettings(_ modID: String, gameID: String) async -> [String: String] {
+        await store(for: gameID).modSavedSettings(modID: modID)
+    }
+
+    /// Writes the saved settings into the mods' INIs as their starting
+    /// values (the given mods, or every mod that is on).
+    func makeSavedModSettingsDefaults(_ ids: [String]?, gameID: String) {
+        runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
+            let change = try await store.savedSettingsDefaultsChange(modIDs: ids)
+            guard !change.edits.isEmpty else {
+                return String(localized: "The mods already start with their saved settings, or have none yet. Settings are saved when the game closes.",
+                    comment: "Notice after Use Saved Mod Settings as Defaults")
+            }
+            try await store.applyLibraryEdits(change.edits, kind: .edit,
+                subject: String(localized: "Saved settings as defaults", comment: "History entry subject"), strict: false)
+            return String(localized: "Starting values changed: \(change.values). Restore Original Defaults or History can undo it.",
+                comment: "Notice after Use Saved Mod Settings as Defaults; the argument is a count")
+        }
+    }
+
+    func restoreOriginalModDefaults(_ ids: [String]?, gameID: String) {
+        runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
+            let change = try await store.originalDefaultsChange(modIDs: ids)
+            guard !change.edits.isEmpty else {
+                return String(localized: "The mods already start with the values they came with.",
+                    comment: "Notice after Restore Original Defaults")
+            }
+            try await store.applyLibraryEdits(change.edits, kind: .edit,
+                subject: String(localized: "Original defaults", comment: "History entry subject"), strict: false)
+            return String(localized: "Starting values restored: \(change.values).",
+                comment: "Notice after Restore Original Defaults; the argument is a count")
+        }
+    }
+
+    func modPresets(gameID: String) async -> [ModPreset] {
+        await store(for: gameID).modPresets()
+    }
+
+    func saveModPreset(named name: String, gameID: String) {
+        runModSupportWithNotice(.saving, gameID: gameID) { store in
+            let preset = try await store.savePreset(named: name)
+            return String(localized: "Saved preset “\(preset.name)” with \(preset.enabledMods.count) mods on.",
+                comment: "Notice after saving a preset; the arguments are a name and a count")
+        }
+    }
+
+    /// Turns on the preset's mods, turns the rest off, and brings back its
+    /// saved settings.
+    func applyModPreset(_ preset: ModPreset, gameID: String) {
+        runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
+            let applied = try await store.applyPreset(id: preset.id)
+            let switched = applied.result.change?.switchedMods ?? 0
+            guard applied.missing > 0 else {
+                return String(localized: "Switched to “\(preset.name)”: \(switched) mods turned on or off. History can undo it, and Restore Saved Mod Settings brings back the earlier settings.",
+                    comment: "Notice after applying a preset; the arguments are a name and a count")
+            }
+            return String(localized: "Switched to “\(preset.name)”: \(switched) mods turned on or off. Mods in the preset that are no longer in the library: \(applied.missing).",
+                comment: "Notice after applying a preset; the arguments are a name and two counts")
+        }
+    }
+
+    func deleteModPreset(_ preset: ModPreset, gameID: String) {
+        runModSupportWithNotice(.saving, gameID: gameID) { store in
+            try await store.deletePreset(id: preset.id)
+            return String(localized: "Deleted preset “\(preset.name)”.", comment: "Notice; the argument is a preset name")
+        }
+    }
+
     func undoModLibraryChange(_ id: String, gameID: String) {
         runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
             let result = try await store.undoLibraryChange(id: id)

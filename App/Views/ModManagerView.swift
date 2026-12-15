@@ -30,6 +30,7 @@ struct ModManagerView: View {
     @State private var filesRevision = 0
     /// Goes up when the inspector saves a mod's info.
     @State private var infoRevision = 0
+    @State private var presets: [ModPreset] = []
     @State private var isDropTargeted = false
     @AppStorage(ModManagerPreferences.autoApplyKey) private var autoApply = false
 
@@ -95,6 +96,7 @@ struct ModManagerView: View {
             guard AppModel.supportsModSupport(gameID: gameID), snapshot != nil else { return }
             infos = await model.modInfo(gameID: gameID)
             keyCounts = await model.modKeyCounts(gameID: gameID)
+            presets = await model.modPresets(gameID: gameID)
         }
         .task(id: infoRevision) {
             guard infoRevision > 0 else { return }
@@ -131,6 +133,12 @@ struct ModManagerView: View {
                 ModAgentSheet(gameID: gameID, selectedIDs: ids)
             case .describe(let ids):
                 ModAgentSheet(gameID: gameID, selectedIDs: ids, describing: true)
+            case .newPreset:
+                NameSheet(title: String(localized: "Save Preset"),
+                    message: String(localized: "Keeps which mods are on and their saved settings (outfits, toggles). A preset with the same name is replaced."),
+                    initial: "", action: String(localized: "Save")) { name in
+                    model.saveModPreset(named: name, gameID: gameID)
+                }
             }
         }
         .sheet(item: $removing) { mod in
@@ -465,8 +473,27 @@ struct ModManagerView: View {
                 .help("Suggest a character folder for each unsorted mod (or the selected ones)")
                 .disabled(busy || allMods.isEmpty)
             Button { sheet = .agent(Array(selection)) } label: { Label("Agent", systemImage: "sparkles") }
-                .help("Ask Claude to sort, name or fix mods: the selected ones, the unsorted ones or all of them")
+                .help("Ask Claude to sort, name, fix or describe mods: the selected ones, the unsorted ones or all of them")
                 .disabled(busy || allMods.isEmpty)
+            Menu {
+                Button("Save Current Setup as Preset…") { sheet = .newPreset }
+                if !presets.isEmpty {
+                    Section("Switch To") {
+                        ForEach(presets) { preset in
+                            Button(preset.name) { model.applyModPreset(preset, gameID: gameID) }
+                        }
+                    }
+                    Menu("Delete Preset") {
+                        ForEach(presets) { preset in
+                            Button(preset.name, role: .destructive) { model.deleteModPreset(preset, gameID: gameID) }
+                        }
+                    }
+                }
+            } label: {
+                Label("Presets", systemImage: "square.stack.3d.up")
+            }
+            .help("Save which mods are on and their settings, and switch between setups")
+            .disabled(busy || allMods.isEmpty)
             Button { showsHistory = true } label: { Label("History", systemImage: "clock.arrow.circlepath") }
                 .help("Recent changes, with Undo")
                 .popover(isPresented: $showsHistory, arrowEdge: .bottom) {
@@ -478,6 +505,14 @@ struct ModManagerView: View {
                     model.updateOutdatedModHashes(selection.isEmpty ? nil : Array(selection), gameID: gameID)
                 }
                 Button("Add Character Hashes…") { chooseHashFiles() }
+                Divider()
+                Button("Use Saved Mod Settings as Defaults") {
+                    model.makeSavedModSettingsDefaults(selection.isEmpty ? nil : Array(selection), gameID: gameID)
+                }
+                .help("Writes each mod's saved toggles and outfits into its INI as the starting values, so it starts that way even without saved settings")
+                Button("Restore Original Defaults") {
+                    model.restoreOriginalModDefaults(selection.isEmpty ? nil : Array(selection), gameID: gameID)
+                }
                 Divider()
                 Button("Refresh from Disk") { model.rescanModSupportLibrary(gameID: gameID) }
                 if let ignored = snapshot?.ignoredFolders, !ignored.isEmpty {
@@ -571,6 +606,7 @@ enum ModManagerSheet: Identifiable {
     case agent([String])
     /// The agent sheet with only its Describe job on.
     case describe([String])
+    case newPreset
 
     var id: String {
         switch self {
@@ -580,6 +616,7 @@ enum ModManagerSheet: Identifiable {
         case .sort(let ids): "sort:" + (ids ?? []).joined(separator: ",")
         case .agent(let ids): "agent:" + ids.joined(separator: ",")
         case .describe(let ids): "describe:" + ids.joined(separator: ",")
+        case .newPreset: "preset"
         }
     }
 }
@@ -893,15 +930,24 @@ private struct ModHistoryPopover: View {
         switch change.kind {
         case .sort:
             String(localized: "Sorted \(change.movedMods) mods", comment: "History entry; the argument is a count")
+        case .agent where change.describedMods > 0 && change.movedMods == 0 && change.editedFiles == 0:
+            String(localized: "Agent: \(change.describedMods) mods described", comment: "History entry; the argument is a count")
         case .agent:
             String(localized: "Agent: \(change.movedMods) mods moved or renamed, \(change.editedFiles) files fixed",
                 comment: "History entry; the arguments are counts")
+        case .preset:
+            String(localized: "Applied preset \(change.subject)", comment: "History entry; the argument is a preset name")
         case .renameFolder:
             String(localized: "Renamed folder to \(change.subject)", comment: "History entry; the argument is a folder")
         case .deleteFolder:
             String(localized: "Deleted folder \(change.subject)", comment: "History entry; the argument is a folder")
         case .rules:
             String(localized: "Changed sorting rules")
+        case .edit where change.movedMods == 0 && change.editedFiles > 0:
+            change.subject.isEmpty
+                ? String(localized: "Changed \(change.editedFiles) INI files", comment: "History entry; the argument is a count")
+                : String(localized: "Changed \(change.editedFiles) INI files: \(change.subject)",
+                    comment: "History entry; the arguments are a count and what the change was")
         case .edit:
             change.subject.isEmpty
                 ? String(localized: "Moved \(change.movedMods) mods", comment: "History entry; the argument is a count")

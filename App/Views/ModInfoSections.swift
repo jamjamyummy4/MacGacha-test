@@ -21,6 +21,8 @@ struct ModInfoSections: View {
     @State private var tags: [String]
     @State private var keyNotes: [String: String]
     @State private var controls: ModControls?
+    /// Saved values of the mod's persistent variables, by "file|$var".
+    @State private var saved: [String: String] = [:]
     @State private var newTag = ""
     @State private var addingTag = false
     @State private var saveTask: Task<Void, Never>?
@@ -109,6 +111,7 @@ struct ModInfoSections: View {
         }
         .task(id: filesKey) {
             controls = await model.modControls(mod.id, gameID: gameID)
+            saved = await model.modSavedSettings(mod.id, gameID: gameID)
         }
         .onDisappear {
             recorder.stop()
@@ -172,8 +175,15 @@ struct ModInfoSections: View {
             }), prompt: Text("What pressing it does"))
             Text(stateDescription(key)).font(.caption).foregroundStyle(.secondary)
             ForEach(key.variables, id: \.name) { variable in
-                Text(verbatim: Self.assignment(variable))
-                    .font(.caption.monospaced()).foregroundStyle(.secondary)
+                HStack {
+                    Text(verbatim: Self.assignment(variable))
+                        .font(.caption.monospaced()).foregroundStyle(.secondary)
+                    if let value = saved["\(key.file)|\(variable.name)".lowercased()] {
+                        Spacer()
+                        Text("Saved value: \(value)", comment: "Mod key detail; the argument is a value")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
             }
             if let condition = key.condition {
                 Text("Works only while: \(condition)", comment: "Mod key detail; the argument is a 3DMigoto condition")

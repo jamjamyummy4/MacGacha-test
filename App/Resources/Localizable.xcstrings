@@ -6354,6 +6354,89 @@
         }
       }
     },
+    "Agent: %lld mods described" : {
+      "comment" : "History entry; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent: Mods beschrieben: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente: mods descritos: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent : mods décrits : %lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agen: mod dijelaskan: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェント：%lld 個の MOD を説明"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트: 모드 %lld개 설명"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente: mods descritos: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент: описано модов: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เอเจนต์: อธิบายม็อดแล้ว %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент: описано модів: %lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tác tử: đã mô tả %lld mod"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体：描述了 %lld 个模组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧代理：描述了 %lld 個模組"
+          }
+        }
+      }
+    },
     "Agent: %lld mods moved or renamed, %lld files fixed" : {
       "comment" : "History entry; the arguments are counts",
       "localizations" : {
@@ -7342,6 +7425,89 @@
         }
       }
     },
+    "Applied preset %@" : {
+      "comment" : "History entry; the argument is a preset name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset %@ angewendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preajuste %@ aplicado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préréglage %@ appliqué"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset %@ diterapkan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセット %@ を適用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋 %@ 적용"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinição %@ aplicada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Применён набор %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้พรีเซ็ต %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосовано набір %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã áp dụng cấu hình %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用了预设 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套用了預設組合 %@"
+          }
+        }
+      }
+    },
     "Apply" : {
       "localizations" : {
         "de" : {
@@ -8163,84 +8329,84 @@
         }
       }
     },
-    "Ask Claude to sort, name or fix mods: the selected ones, the unsorted ones or all of them" : {
+    "Ask Claude to sort, name, fix or describe mods: the selected ones, the unsorted ones or all of them" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude bitten, Mods zu sortieren, zu benennen oder zu reparieren: die ausgewählten, die unsortierten oder alle"
+            "value" : "Claude bitten, Mods zu sortieren, zu benennen, zu reparieren oder zu beschreiben: die ausgewählten, die unsortierten oder alle"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pedir a Claude que ordene, nombre o arregle mods: los seleccionados, los sin ordenar o todos"
+            "value" : "Pedir a Claude que ordene, nombre, arregle o describa mods: los seleccionados, los sin ordenar o todos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demander à Claude de trier, nommer ou réparer des mods : ceux sélectionnés, ceux non triés ou tous"
+            "value" : "Demander à Claude de trier, nommer, réparer ou décrire des mods : ceux sélectionnés, ceux non triés ou tous"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minta Claude mengurutkan, menamai, atau memperbaiki mod: yang dipilih, yang belum diurutkan, atau semuanya"
+            "value" : "Minta Claude mengurutkan, menamai, memperbaiki, atau menjelaskan mod: yang dipilih, yang belum diurutkan, atau semuanya"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude に Mod の整理・命名・修正を依頼します：選択中、未整理、またはすべて"
+            "value" : "Claude に Mod の整理・命名・修正・説明を依頼します：選択中、未整理、またはすべて"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude에게 모드 정리, 이름 짓기, 고치기를 맡깁니다: 선택한 모드, 미분류 모드 또는 전체"
+            "value" : "Claude에게 모드 정리, 이름 짓기, 고치기, 설명을 맡깁니다: 선택한 모드, 미분류 모드 또는 전체"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pedir ao Claude para organizar, nomear ou corrigir mods: os selecionados, os não organizados ou todos"
+            "value" : "Pedir ao Claude para organizar, nomear, corrigir ou descrever mods: os selecionados, os não organizados ou todos"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попросить Claude разобрать, назвать или исправить моды: выбранные, неразобранные или все"
+            "value" : "Попросить Claude разобрать, назвать, исправить или описать моды: выбранные, неразобранные или все"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ให้ Claude จัด ตั้งชื่อ หรือแก้ม็อด: ที่เลือก ที่ยังไม่จัด หรือทั้งหมด"
+            "value" : "ให้ Claude จัด ตั้งชื่อ แก้ หรืออธิบายม็อด: ที่เลือก ที่ยังไม่จัด หรือทั้งหมด"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попросити Claude впорядкувати, назвати чи виправити моди: вибрані, невпорядковані або всі"
+            "value" : "Попросити Claude впорядкувати, назвати, виправити чи описати моди: вибрані, невпорядковані або всі"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhờ Claude sắp xếp, đặt tên hoặc sửa mod: các mod đã chọn, chưa sắp xếp hoặc tất cả"
+            "value" : "Nhờ Claude sắp xếp, đặt tên, sửa hoặc mô tả mod: các mod đã chọn, chưa sắp xếp hoặc tất cả"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 Claude 整理、命名或修复 Mod：所选的、未整理的或全部"
+            "value" : "让 Claude 整理、命名、修复或描述 Mod：所选的、未整理的或全部"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讓 Claude 整理、命名或修復 Mod：所選的、未整理的或全部"
+            "value" : "讓 Claude 整理、命名、修復或描述 Mod：所選的、未整理的或全部"
           }
         }
       }
@@ -11043,6 +11209,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在遊戲內的圖形設定中任意修改一項，再按「開始遊戲」即可使用 120 FPS"
+          }
+        }
+      }
+    },
+    "Changed %lld INI files" : {
+      "comment" : "History entry; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INI-Dateien geändert: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos INI cambiados: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers INI modifiés : %lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File INI diubah: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個の INI ファイルを変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INI 파일 %lld개 변경"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos INI alterados: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменено INI-файлов: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนไฟล์ INI แล้ว %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінено INI-файлів: %lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đổi %lld tệp INI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改了 %lld 个 INI 文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更了 %lld 個 INI 檔案"
+          }
+        }
+      }
+    },
+    "Changed %lld INI files: %@" : {
+      "comment" : "History entry; the arguments are a count and what the change was",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INI-Dateien geändert: %1$lld (%2$@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos INI cambiados: %1$lld (%2$@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers INI modifiés : %1$lld (%2$@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File INI diubah: %1$lld (%2$@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 個の INI ファイルを変更：%2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INI 파일 %1$lld개 변경: %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos INI alterados: %1$lld (%2$@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменено INI-файлов: %1$lld (%2$@)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนไฟล์ INI แล้ว %1$lld: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінено INI-файлів: %1$lld (%2$@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đổi %1$lld tệp INI: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改了 %1$lld 个 INI 文件：%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更了 %1$lld 個 INI 檔案：%2$@"
           }
         }
       }
@@ -17625,6 +17957,88 @@
         }
       }
     },
+    "Delete Preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar preajuste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le préréglage"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus Preset"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセットを削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋 삭제"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar predefinição"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить набор"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบพรีเซ็ต"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити набір"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa cấu hình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除预设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除預設組合"
+          }
+        }
+      }
+    },
     "Delete Rule (History can undo it)" : {
       "localizations" : {
         "de" : {
@@ -17786,6 +18200,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除了檔案夾 %@"
+          }
+        }
+      }
+    },
+    "Deleted preset “%@”." : {
+      "comment" : "Notice; the argument is a preset name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset „%@“ gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preajuste «%@» eliminado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préréglage « %@ » supprimé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset “%@” dihapus."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセット「%@」を削除しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋 “%@”을(를) 삭제했습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinição “%@” apagada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набор «%@» удалён."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบพรีเซ็ต “%@” แล้ว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набір «%@» видалено."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xóa cấu hình “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除预设“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除預設組合「%@」。"
           }
         }
       }
@@ -33011,6 +33508,88 @@
         }
       }
     },
+    "Keeps which mods are on and their saved settings (outfits, toggles). A preset with the same name is replaced." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merkt sich, welche Mods an sind, und ihre gespeicherten Einstellungen (Outfits, Schalter). Ein Preset mit demselben Namen wird ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda qué mods están activados y sus ajustes guardados (atuendos, alternancias). Un preajuste con el mismo nombre se reemplaza."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retient les mods activés et leurs réglages enregistrés (tenues, commutateurs). Un préréglage du même nom est remplacé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyimpan mod mana yang aktif dan pengaturan tersimpannya (pakaian, sakelar). Preset dengan nama yang sama akan diganti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンの MOD と、その保存された設定（衣装や切り替え）を記録します。同じ名前のプリセットは置き換えられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜진 모드와 저장된 설정(의상, 전환)을 기억합니다. 이름이 같은 프리셋은 바뀝니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda quais mods estão ligados e as configurações salvas deles (roupas, alternâncias). Uma predefinição com o mesmo nome é substituída."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запоминает, какие моды включены, и их сохранённые настройки (наряды, переключатели). Набор с тем же именем заменяется."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำว่าม็อดไหนเปิดอยู่และการตั้งค่าที่บันทึกไว้ (ชุด, การสลับ) พรีเซ็ตที่ชื่อเดียวกันจะถูกแทนที่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запам’ятовує, які моди ввімкнені, і їхні збережені налаштування (вбрання, перемикачі). Набір із такою самою назвою замінюється."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi nhớ mod nào đang bật và cài đặt đã lưu của chúng (trang phục, bật/tắt). Cấu hình trùng tên sẽ bị thay thế."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记住哪些模组开启及其已保存的设置（服装、切换）。同名预设会被替换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記住哪些模組開啟及其已儲存的設定（服裝、切換）。同名的預設組合會被取代。"
+          }
+        }
+      }
+    },
     "Kept for now" : {
       "comment" : "A replaced dependency version that is removed after the next game session",
       "localizations" : {
@@ -47072,6 +47651,89 @@
         }
       }
     },
+    "Original defaults" : {
+      "comment" : "History entry subject",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ursprüngliche Standardwerte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores originales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeurs d’origine"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bawaan asli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元の初期値"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원래 기본값"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Padrões originais"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исходные значения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าเริ่มต้นเดิม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Початкові значення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mặc định gốc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始默认值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始預設值"
+          }
+        }
+      }
+    },
     "Original Name" : {
       "localizations" : {
         "de" : {
@@ -49789,6 +50451,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "呈現延遲"
+          }
+        }
+      }
+    },
+    "Presets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préréglages"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinições"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наборы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พรีเซ็ต"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набори"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cấu hình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設組合"
           }
         }
       }
@@ -54813,6 +55557,88 @@
         }
       }
     },
+    "Restore Original Defaults" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ursprüngliche Standardwerte wiederherstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar valores predeterminados originales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir les valeurs d’origine"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulihkan Bawaan Asli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元の初期値に戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원래 기본값 복원"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar padrões originais"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть исходные значения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คืนค่าเริ่มต้นเดิม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повернути початкові значення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khôi phục mặc định gốc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复原始默认值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原原始預設值"
+          }
+        }
+      }
+    },
     "Restore Saved Mod Settings" : {
       "localizations" : {
         "de" : {
@@ -56455,6 +57281,170 @@
         }
       }
     },
+    "Save Current Setup as Preset…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Einrichtung als Preset sichern…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar configuración actual como preajuste…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer la configuration actuelle comme préréglage…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan Penyiapan Saat Ini sebagai Preset…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の構成をプリセットとして保存…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 구성을 프리셋으로 저장…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar configuração atual como predefinição…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить текущую настройку как набор…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการตั้งค่าปัจจุบันเป็นพรีเซ็ต…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберегти поточне налаштування як набір…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu thiết lập hiện tại thành cấu hình…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将当前配置存为预设…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將目前配置存為預設組合…"
+          }
+        }
+      }
+    },
+    "Save Preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset sichern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar preajuste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le préréglage"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan Preset"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセットを保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋 저장"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar predefinição"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить набор"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกพรีเซ็ต"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберегти набір"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu cấu hình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存预设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存預設組合"
+          }
+        }
+      }
+    },
     "Save session logs" : {
       "localizations" : {
         "de" : {
@@ -56533,6 +57523,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存工作階段日誌"
+          }
+        }
+      }
+    },
+    "Save which mods are on and their settings, and switch between setups" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern, welche Mods an sind, samt Einstellungen, und zwischen Einrichtungen wechseln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda qué mods están activados y sus ajustes, y cambia entre configuraciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer les mods activés et leurs réglages, et passer d’une configuration à l’autre"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan mod mana yang aktif beserta pengaturannya, dan beralih antar penyiapan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンの MOD と設定を保存し、構成を切り替えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜진 모드와 설정을 저장하고 구성 사이를 전환합니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve quais mods estão ligados e suas configurações, e troque entre configurações"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраняйте, какие моды включены и их настройки, и переключайтесь между наборами"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกว่าม็อดไหนเปิดอยู่และการตั้งค่า แล้วสลับระหว่างชุดการตั้งค่า"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігайте, які моди ввімкнені та їхні налаштування, і перемикайтеся між наборами"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu mod nào đang bật cùng cài đặt, và chuyển giữa các thiết lập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存开启的模组及其设置，并在配置之间切换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存開啟的模組及其設定，並在配置之間切換"
           }
         }
       }
@@ -56697,6 +57769,255 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存的模組設定"
+          }
+        }
+      }
+    },
+    "Saved preset “%@” with %lld mods on." : {
+      "comment" : "Notice after saving a preset; the arguments are a name and a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset „%1$@“ gesichert. Eingeschaltete Mods: %2$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preajuste «%1$@» guardado. Mods activados: %2$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préréglage « %1$@ » enregistré. Mods activés : %2$lld."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset “%1$@” disimpan. Mod aktif: %2$lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセット「%1$@」を保存しました（オンの MOD：%2$lld 個）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋 “%1$@”을(를) 저장했습니다. 켜진 모드: %2$lld개."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinição “%1$@” salva. Mods ligados: %2$lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набор «%1$@» сохранён. Включено модов: %2$lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกพรีเซ็ต “%1$@” แล้ว ม็อดที่เปิด: %2$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набір «%1$@» збережено. Увімкнено модів: %2$lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã lưu cấu hình “%1$@” với %2$lld mod đang bật."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存预设“%1$@”，开启了 %2$lld 个模组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存預設組合「%1$@」，開啟了 %2$lld 個模組。"
+          }
+        }
+      }
+    },
+    "Saved settings as defaults" : {
+      "comment" : "History entry subject",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Einstellungen als Standard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes guardados como predeterminados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages enregistrés par défaut"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan tersimpan sebagai bawaan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存設定を初期値に"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 설정을 기본값으로"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurações salvas como padrão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранённые настройки по умолчанию"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้การตั้งค่าที่บันทึกเป็นค่าเริ่มต้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збережені налаштування як типові"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt đã lưu làm mặc định"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存设置设为默认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存設定設為預設"
+          }
+        }
+      }
+    },
+    "Saved value: %@" : {
+      "comment" : "Mod key detail; the argument is a value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherter Wert: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valor guardado: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeur enregistrée : %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nilai tersimpan: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された値：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 값: %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valor salvo: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранённое значение: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าที่บันทึกไว้: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збережене значення: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giá trị đã lưu: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的值：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存的值：%@"
           }
         }
       }
@@ -60650,6 +61971,172 @@
         }
       }
     },
+    "Starting values changed: %lld. Restore Original Defaults or History can undo it." : {
+      "comment" : "Notice after Use Saved Mod Settings as Defaults; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startwerte geändert: %lld. „Ursprüngliche Standardwerte wiederherstellen“ oder der Verlauf kann es rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores iniciales cambiados: %lld. «Restaurar valores predeterminados originales» o el Historial pueden deshacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeurs de départ modifiées : %lld. « Rétablir les valeurs d’origine » ou l’historique peut l’annuler."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nilai awal diubah: %lld. Pulihkan Bawaan Asli atau Riwayat dapat membatalkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初期値を %lld 個変更しました。「元の初期値に戻す」または履歴から取り消せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작값 %lld개를 바꿨습니다. ‘원래 기본값 복원’이나 기록에서 되돌릴 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores iniciais alterados: %lld. Restaurar padrões originais ou o Histórico podem desfazer isso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменено начальных значений: %lld. Отменить можно через «Вернуть исходные значения» или историю."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนค่าเริ่มต้นแล้ว %lld ย้อนกลับได้ด้วย “คืนค่าเริ่มต้นเดิม” หรือจากประวัติ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінено початкових значень: %lld. Скасувати можна через «Повернути початкові значення» або історію."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đổi %lld giá trị khởi đầu. Có thể hoàn tác bằng Khôi phục mặc định gốc hoặc Lịch sử."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更改 %lld 个初始值。可用“恢复原始默认值”或历史记录撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已變更 %lld 個初始值。可用「還原原始預設值」或記錄還原。"
+          }
+        }
+      }
+    },
+    "Starting values restored: %lld." : {
+      "comment" : "Notice after Restore Original Defaults; the argument is a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startwerte wiederhergestellt: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores iniciales restaurados: %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeurs de départ rétablies : %lld."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nilai awal dipulihkan: %lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初期値を %lld 個戻しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작값 %lld개를 복원했습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores iniciais restaurados: %lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановлено начальных значений: %lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คืนค่าเริ่มต้นแล้ว %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновлено початкових значень: %lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã khôi phục %lld giá trị khởi đầu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复 %lld 个初始值。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已還原 %lld 個初始值。"
+          }
+        }
+      }
+    },
     "Starting…" : {
       "localizations" : {
         "de" : {
@@ -62130,6 +63617,88 @@
         }
       }
     },
+    "Switch To" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechseln zu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer à"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beralih ke"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切り替え先"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전환"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar para"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переключиться на"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปที่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнути на"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換到"
+          }
+        }
+      }
+    },
     "Switch to %@" : {
       "localizations" : {
         "de" : {
@@ -62372,6 +63941,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換到中國大陸"
+          }
+        }
+      }
+    },
+    "Switched to “%@”: %lld mods turned on or off. History can undo it, and Restore Saved Mod Settings brings back the earlier settings." : {
+      "comment" : "Notice after applying a preset; the arguments are a name and a count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „%1$@“ gewechselt. Ein- oder ausgeschaltete Mods: %2$lld. Der Verlauf kann es rückgängig machen, und „Gespeicherte Mod-Einstellungen wiederherstellen“ holt die vorherigen Einstellungen zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiado a «%1$@». Mods activados o desactivados: %2$lld. El Historial puede deshacerlo y «Restaurar ajustes guardados de mods» recupera los ajustes anteriores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passé à « %1$@ ». Mods activés ou désactivés : %2$lld. L’historique peut l’annuler, et « Restaurer les réglages enregistrés des mods » rétablit les réglages précédents."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beralih ke “%1$@”. Mod yang dinyalakan atau dimatikan: %2$lld. Riwayat dapat membatalkannya, dan Pulihkan Pengaturan Mod Tersimpan mengembalikan pengaturan sebelumnya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」に切り替えました（オン／オフを変えた MOD：%2$lld 個）。履歴から取り消せ、「保存済みのMOD設定を復元」で以前の設定に戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”(으)로 전환했습니다. 켜거나 끈 모드: %2$lld개. 기록에서 되돌릴 수 있고, ‘저장된 모드 설정 복원’으로 이전 설정을 되찾을 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocado para “%1$@”. Mods ligados ou desligados: %2$lld. O Histórico pode desfazer, e Restaurar Ajustes Salvos de Mods traz de volta as configurações anteriores."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переключено на «%1$@». Включено или выключено модов: %2$lld. Это можно отменить в истории, а «Восстановить сохранённые настройки модов» вернёт прежние настройки."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปที่ “%1$@” แล้ว ม็อดที่เปิดหรือปิด: %2$lld ย้อนกลับได้จากประวัติ และ “กู้คืนการตั้งค่าม็อดที่บันทึกไว้” จะนำการตั้งค่าก่อนหน้ากลับมา"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнуто на «%1$@». Увімкнено чи вимкнено модів: %2$lld. Це можна скасувати в історії, а «Відновити збережені налаштування модів» поверне попередні налаштування."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chuyển sang “%1$@”: %2$lld mod được bật hoặc tắt. Có thể hoàn tác trong Lịch sử, và Khôi Phục Cài Đặt Mod Đã Lưu sẽ đưa cài đặt trước đó trở lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切换到“%1$@”：%2$lld 个模组被开启或关闭。可在历史记录中撤销，“恢复已保存的模组设置”可找回之前的设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切換到「%1$@」：%2$lld 個模組被開啟或關閉。可在記錄中還原，「還原已儲存的模組設定」可找回之前的設定。"
+          }
+        }
+      }
+    },
+    "Switched to “%@”: %lld mods turned on or off. Mods in the preset that are no longer in the library: %lld." : {
+      "comment" : "Notice after applying a preset; the arguments are a name and two counts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „%1$@“ gewechselt. Ein- oder ausgeschaltete Mods: %2$lld. Mods des Presets, die nicht mehr in der Bibliothek sind: %3$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiado a «%1$@». Mods activados o desactivados: %2$lld. Mods del preajuste que ya no están en la biblioteca: %3$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passé à « %1$@ ». Mods activés ou désactivés : %2$lld. Mods du préréglage qui ne sont plus dans la bibliothèque : %3$lld."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beralih ke “%1$@”. Mod yang dinyalakan atau dimatikan: %2$lld. Mod dalam preset yang sudah tidak ada di pustaka: %3$lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」に切り替えました（オン／オフを変えた MOD：%2$lld 個）。ライブラリにもうないプリセットの MOD：%3$lld 個。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”(으)로 전환했습니다. 켜거나 끈 모드: %2$lld개. 라이브러리에 더 이상 없는 프리셋 모드: %3$lld개."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocado para “%1$@”. Mods ligados ou desligados: %2$lld. Mods da predefinição que não estão mais na biblioteca: %3$lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переключено на «%1$@». Включено или выключено модов: %2$lld. Модов из набора, которых больше нет в библиотеке: %3$lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปที่ “%1$@” แล้ว ม็อดที่เปิดหรือปิด: %2$lld ม็อดในพรีเซ็ตที่ไม่อยู่ในคลังแล้ว: %3$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнуто на «%1$@». Увімкнено чи вимкнено модів: %2$lld. Модів із набору, яких більше немає в бібліотеці: %3$lld."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chuyển sang “%1$@”: %2$lld mod được bật hoặc tắt. Số mod trong cấu hình không còn trong thư viện: %3$lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切换到“%1$@”：%2$lld 个模组被开启或关闭。预设中已不在库里的模组：%3$lld 个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切換到「%1$@」：%2$lld 個模組被開啟或關閉。預設組合中已不在庫裡的模組：%3$lld 個。"
           }
         }
       }
@@ -64262,6 +65997,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模組名稱表明"
+          }
+        }
+      }
+    },
+    "The mods already start with the values they came with." : {
+      "comment" : "Notice after Restore Original Defaults",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mods starten bereits mit ihren ursprünglichen Werten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mods ya empiezan con sus valores originales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mods démarrent déjà avec leurs valeurs d’origine."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod sudah mulai dengan nilai bawaannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD はすでに元の値で始まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드가 이미 원래 값으로 시작합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os mods já começam com os valores originais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моды уже запускаются с исходными значениями."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดเริ่มด้วยค่าเดิมอยู่แล้ว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моди вже запускаються з початковими значеннями."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mod đã bắt đầu với giá trị gốc."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些模组已以原始值开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些模組已以原始值開始。"
+          }
+        }
+      }
+    },
+    "The mods already start with their saved settings, or have none yet. Settings are saved when the game closes." : {
+      "comment" : "Notice after Use Saved Mod Settings as Defaults",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mods starten bereits mit ihren gespeicherten Einstellungen oder haben noch keine. Einstellungen werden beim Schließen des Spiels gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mods ya empiezan con sus ajustes guardados o aún no tienen. Los ajustes se guardan al cerrar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mods démarrent déjà avec leurs réglages enregistrés, ou n’en ont pas encore. Les réglages sont enregistrés à la fermeture du jeu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mod sudah mulai dengan pengaturan tersimpannya, atau belum punya. Pengaturan disimpan saat game ditutup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOD はすでに保存された設定で始まるか、まだ設定がありません。設定はゲームを閉じたときに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드가 이미 저장된 설정으로 시작하거나 아직 설정이 없습니다. 설정은 게임을 닫을 때 저장됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os mods já começam com as configurações salvas ou ainda não têm nenhuma. As configurações são salvas ao fechar o jogo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моды уже запускаются с сохранёнными настройками или их ещё нет. Настройки сохраняются при закрытии игры."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม็อดเริ่มด้วยการตั้งค่าที่บันทึกไว้อยู่แล้ว หรือยังไม่มีการตั้งค่า การตั้งค่าจะถูกบันทึกเมื่อปิดเกม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моди вже запускаються зі збереженими налаштуваннями або їх ще немає. Налаштування зберігаються, коли гра закривається."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mod đã bắt đầu với cài đặt đã lưu, hoặc chưa có. Cài đặt được lưu khi đóng game."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些模组已以已保存的设置开始，或还没有设置。设置会在关闭游戏时保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些模組已以已儲存的設定開始，或還沒有設定。設定會在關閉遊戲時儲存。"
           }
         }
       }
@@ -73313,6 +75214,88 @@
         }
       }
     },
+    "Use Saved Mod Settings as Defaults" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Mod-Einstellungen als Standard verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar los ajustes guardados de mods como predeterminados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser les réglages de mods enregistrés par défaut"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan Pengaturan Mod Tersimpan sebagai Bawaan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された MOD 設定を初期値にする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 모드 설정을 기본값으로 사용"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar configurações salvas dos mods como padrão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сделать сохранённые настройки модов значениями по умолчанию"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้การตั้งค่าม็อดที่บันทึกไว้เป็นค่าเริ่มต้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зробити збережені налаштування модів типовими"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng cài đặt mod đã lưu làm mặc định"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将已保存的模组设置设为默认值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將已儲存的模組設定設為預設值"
+          }
+        }
+      }
+    },
     "Use this fork’s releases for app updates. Automatic updates become available after the fork’s update signing is configured." : {
       "localizations" : {
         "de" : {
@@ -77184,6 +79167,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅在以下條件成立時有效：%@"
+          }
+        }
+      }
+    },
+    "Writes each mod's saved toggles and outfits into its INI as the starting values, so it starts that way even without saved settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibt die gespeicherten Schalter und Outfits jeder Mod als Startwerte in ihre INI, damit sie auch ohne gespeicherte Einstellungen so startet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe las alternancias y atuendos guardados de cada mod en su INI como valores iniciales, para que empiece así incluso sin ajustes guardados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrit les commutateurs et tenues enregistrés de chaque mod dans son INI comme valeurs de départ, pour qu’il démarre ainsi même sans réglages enregistrés"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menulis sakelar dan pakaian tersimpan tiap mod ke INI-nya sebagai nilai awal, agar mulai seperti itu meski tanpa pengaturan tersimpan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各 MOD の保存された切り替えや衣装を INI の初期値として書き込み、保存設定がなくてもその状態で始まるようにします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 모드의 저장된 전환과 의상을 INI의 시작값으로 써서, 저장된 설정이 없어도 그 상태로 시작하게 합니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grava as alternâncias e roupas salvas de cada mod no INI como valores iniciais, para que comece assim mesmo sem configurações salvas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записывает сохранённые переключатели и наряды каждого мода в его INI как начальные значения, чтобы он так запускался даже без сохранённых настроек"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนการสลับและชุดที่บันทึกไว้ของแต่ละม็อดลงใน INI เป็นค่าเริ่มต้น เพื่อให้เริ่มแบบนั้นแม้ไม่มีการตั้งค่าที่บันทึกไว้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записує збережені перемикачі та вбрання кожного мода в його INI як початкові значення, щоб він так запускався навіть без збережених налаштувань"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi các lựa chọn bật/tắt và trang phục đã lưu của từng mod vào INI làm giá trị khởi đầu, để mod bắt đầu như vậy kể cả khi không có cài đặt đã lưu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把每个模组已保存的切换和服装写入其 INI 作为初始值，即使没有已保存的设置也会以此开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把每個模組已儲存的切換和服裝寫入其 INI 作為初始值，即使沒有已儲存的設定也會以此開始"
           }
         }
       }

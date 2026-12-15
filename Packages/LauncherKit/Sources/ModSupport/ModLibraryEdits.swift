@@ -33,6 +33,8 @@ public struct ModLibraryChange: Codable, Sendable, Equatable, Identifiable {
         case edit, sort, agent, renameFolder, deleteFolder
         /// The user changed `_Sorting Rules.md` in Mod Manager.
         case rules
+        /// A preset's mods were turned on and the others off.
+        case preset
     }
 
     public enum Step: Codable, Sendable, Equatable {
@@ -60,6 +62,22 @@ public struct ModLibraryChange: Codable, Sendable, Equatable, Identifiable {
     public var movedMods: Int {
         steps.reduce(0) { count, step in
             if case .movedMod = step { return count + 1 }
+            return count
+        }
+    }
+
+    /// Mods whose description, tags or key notes this change wrote.
+    public var describedMods: Int {
+        steps.reduce(0) { count, step in
+            if case .changedInfo = step { return count + 1 }
+            return count
+        }
+    }
+
+    /// Mods this change turned on or off.
+    public var switchedMods: Int {
+        steps.reduce(0) { count, step in
+            if case .setEnabled = step { return count + 1 }
             return count
         }
     }

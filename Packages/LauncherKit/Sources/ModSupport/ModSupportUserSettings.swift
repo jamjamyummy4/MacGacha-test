@@ -203,6 +203,23 @@ extension ModSupportStore {
             unmatchedFolders: translated.unmatched)
     }
 
+    /// The saved d3dx_user.ini, or nil before the first session.
+    static func savedUserConfig(layout: ModSupportLayout, fs: ContainedFileSystem) throws -> Data? {
+        try loadStoredUserConfig(layout: layout, fs: fs).data
+    }
+
+    /// Replaces the saved settings as a new revision; the version it
+    /// replaces is backed up, so Saved Settings history can bring it back.
+    static func replaceUserConfig(_ data: Data, layout: ModSupportLayout, fs: ContainedFileSystem) throws {
+        let stored = try loadStoredUserConfig(layout: layout, fs: fs)
+        guard data != stored.data else { return }
+        guard data.count <= ModSupportConstants.maximumSRMIUserConfigBytes else {
+            throw LauncherError.fileTooLarge(path: "d3dx_user.ini",
+                limit: ModSupportConstants.maximumSRMIUserConfigBytes)
+        }
+        try saveStoredUserConfig(StoredUserConfig(revision: stored.revision + 1, data: data), layout: layout, fs: fs)
+    }
+
     static let maximumKnownNamespaces = 20_000
 
     static func namespaceOwnersPath(_ layout: ModSupportLayout) -> SafeRelativePath {
