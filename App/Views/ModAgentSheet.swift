@@ -13,10 +13,13 @@ struct ModAgentSheet: View {
     /// The mods selected in the window when the sheet opened; may be empty.
     let selectedIDs: [String]
 
-    init(gameID: String, selectedIDs: [String]) {
+    /// With `describing`, the sheet opens with only the Describe job on.
+    init(gameID: String, selectedIDs: [String], describing: Bool = false) {
         self.gameID = gameID
         self.selectedIDs = selectedIDs
         _scope = State(initialValue: selectedIDs.isEmpty ? .unsorted : .selected)
+        _sort = State(initialValue: !describing)
+        _describe = State(initialValue: describing)
     }
 
     /// Which mods the agent works on.
@@ -29,9 +32,10 @@ struct ModAgentSheet: View {
     @AppStorage(ModManagerPreferences.agentProviderKey) private var provider: ModAgentProvider = .claudeCode
     @AppStorage(ModManagerPreferences.agentModelKey) private var apiModel: ModAgentModel = .opus
     @AppStorage(ModManagerPreferences.claudePathKey) private var claudePath = ""
-    @State private var sort = true
+    @State private var sort: Bool
     @State private var rename = false
     @State private var fix = false
+    @State private var describe: Bool
     @State private var instructions = ""
     @State private var keyDraft = ""
     @State private var hasKey = false
@@ -59,7 +63,7 @@ struct ModAgentSheet: View {
     }
 
     private var ready: Bool {
-        (sort || rename || fix) && !modIDs.isEmpty && (provider == .claudeCode ? claudeFound : hasKey)
+        (sort || rename || fix || describe) && !modIDs.isEmpty && (provider == .claudeCode ? claudeFound : hasKey)
     }
 
     var body: some View {
@@ -113,6 +117,7 @@ struct ModAgentSheet: View {
                     Toggle("Sort into character folders", isOn: $sort)
                     Toggle("Give clear names", isOn: $rename)
                     Toggle("Fix problems that Check finds", isOn: $fix)
+                    Toggle("Describe mods and what their keys do", isOn: $describe)
                     TextField("Anything else? (optional)", text: $instructions, axis: .vertical)
                         .lineLimit(2...4)
                 }
@@ -130,7 +135,7 @@ struct ModAgentSheet: View {
             .formStyle(.grouped)
             .frame(minHeight: 340)
 
-            Text("The agent sees the mods' names, file names and INI text (with Fix on), plus your sorting rules — never textures, models or your account. It only suggests changes; you choose which to keep, and History can undo them.")
+            Text("The agent sees the mods' names, file names and INI text (with Fix or Describe on), plus your sorting rules — never textures, models or your account. It only suggests changes; you choose which to keep, and History can undo them.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -209,7 +214,7 @@ struct ModAgentSheet: View {
 
     private func start() {
         let request = ModAgentRequest(modIDs: modIDs, sort: sort, rename: rename, fix: fix,
-            instructions: instructions.trimmingCharacters(in: .whitespacesAndNewlines))
+            instructions: instructions.trimmingCharacters(in: .whitespacesAndNewlines), describe: describe)
         let provider = provider
         let modelID = apiModel.rawValue
         let task = Task {
@@ -329,6 +334,8 @@ struct ModAgentSheet: View {
             String(localized: "Turn on “\(name(id))”", comment: "Agent proposal; the argument is a mod")
         case .setEnabled(let id, false):
             String(localized: "Turn off “\(name(id))”", comment: "Agent proposal; the argument is a mod")
+        case .addInfo(let id, _):
+            String(localized: "Describe “\(name(id))”", comment: "Agent proposal; the argument is a mod")
         case .addSortingRules(let rules):
             String(localized: "Sorting rules to remember: \(rules.count)", comment: "Agent proposal; the argument is a count")
         }

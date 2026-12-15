@@ -22,6 +22,14 @@ struct ModManagerView: View {
     @State private var removing: ManagedMod?
     @State private var showsHistory = false
     @State private var check: ModCheckReport?
+    /// What the user and the agent wrote about each mod, by ID.
+    @State private var infos: [String: ModInfo] = [:]
+    /// How many in-game keys each mod has, by ID (none: left out).
+    @State private var keyCounts: [String: Int] = [:]
+    /// Goes up after every library operation, so keys and info are read again.
+    @State private var filesRevision = 0
+    /// Goes up when the inspector saves a mod's info.
+    @State private var infoRevision = 0
     @State private var isDropTargeted = false
     @AppStorage(ModManagerPreferences.autoApplyKey) private var autoApply = false
 
@@ -36,6 +44,11 @@ struct ModManagerView: View {
     /// What the automatic check depends on.
     private var checkKey: [String] {
         allMods.filter(\.enabled).map { "\($0.id)\u{1F}\($0.name)\u{1F}\($0.folderPath)\u{1F}\($0.fileCount)" }
+    }
+
+    /// What the key counts depend on.
+    private var filesKey: [String] {
+        allMods.map { "\($0.id)\u{1F}\($0.folderPath)\u{1F}\($0.fileCount)" } + ["\(filesRevision)"]
     }
 
     var body: some View {
@@ -78,6 +91,18 @@ struct ModManagerView: View {
                 case .success(let report) = await model.checkModSupportMods(gameID: gameID) else { return }
             check = report
         }
+        .task(id: filesKey) {
+            guard AppModel.supportsModSupport(gameID: gameID), snapshot != nil else { return }
+            infos = await model.modInfo(gameID: gameID)
+            keyCounts = await model.modKeyCounts(gameID: gameID)
+        }
+        .task(id: infoRevision) {
+            guard infoRevision > 0 else { return }
+            infos = await model.modInfo(gameID: gameID)
+        }
+        .onChange(of: busy) { _, busy in
+            if !busy { filesRevision += 1 }
+        }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .newFolder(let ids):
@@ -104,6 +129,8 @@ struct ModManagerView: View {
                 SortSuggestionsSheet(gameID: gameID, modIDs: ids)
             case .agent(let ids):
                 ModAgentSheet(gameID: gameID, selectedIDs: ids)
+            case .describe(let ids):
+                ModAgentSheet(gameID: gameID, selectedIDs: ids, describing: true)
             }
         }
         .sheet(item: $removing) { mod in
@@ -207,6 +234,11 @@ struct ModManagerView: View {
             mods = mods.filter {
                 $0.name.localizedCaseInsensitiveContains(query) || ($0.group ?? "").localizedCaseInsensitiveContains(query)
                     || ($0.origin ?? "").localizedCaseInsensitiveContains(query)
+                    || infos[$0.id].map { info in
+                        info.summary.localizedCaseInsensitiveContains(query)
+                            || info.tags.contains { $0.localizedCaseInsensitiveContains(query) }
+                            || (info.originalName ?? "").localizedCaseInsensitiveContains(query)
+                    } == true
             }
         }
         return mods.sorted(using: sortOrder)
@@ -239,9 +271,11 @@ struct ModManagerView: View {
         .searchable(text: $searchText, placement: .toolbar, prompt: Text("Search Mods"))
         .toolbar { toolbar }
         .inspector(isPresented: $showsInspector) {
-            ModInspector(gameID: gameID, mods: selectedMods, folders: folders, check: check,
+            ModInspector(gameID: gameID, mods: selectedMods, folders: folders, check: check, infos: infos,
+                revision: filesRevision,
                 onRename: { sheet = .renameMod($0) }, onRemove: { removing = $0 },
-                onNewFolder: { sheet = .newFolder($0) })
+                onNewFolder: { sheet = .newFolder($0) }, onInfoSaved: { infoRevision += 1 },
+                onDescribe: { sheet = .describe($0) })
                 .inspectorColumnWidth(min: 240, ideal: 280, max: 380)
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -295,6 +329,13 @@ struct ModManagerView: View {
             TableColumn("Name", value: \.name, comparator: String.StandardComparator.localizedStandard) { mod in
                 HStack(spacing: 6) {
                     Text(mod.name)
+                        .help(infos[mod.id]?.summary ?? "")
+                    if keyCounts[mod.id] != nil {
+                        ModTagLabel(text: String(localized: "Toggles"), automatic: true)
+                    }
+                    ForEach((infos[mod.id]?.tags ?? []).prefix(3), id: \.self) { tag in
+                        ModTagLabel(text: tag, automatic: false)
+                    }
                     if let problems = problemCount(mod), problems > 0 {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
@@ -528,6 +569,8 @@ enum ModManagerSheet: Identifiable {
     case renameMod(ManagedMod)
     case sort([String]?)
     case agent([String])
+    /// The agent sheet with only its Describe job on.
+    case describe([String])
 
     var id: String {
         switch self {
@@ -536,6 +579,7 @@ enum ModManagerSheet: Identifiable {
         case .renameMod(let mod): "mod:" + mod.id
         case .sort(let ids): "sort:" + (ids ?? []).joined(separator: ",")
         case .agent(let ids): "agent:" + ids.joined(separator: ",")
+        case .describe(let ids): "describe:" + ids.joined(separator: ",")
         }
     }
 }
@@ -561,9 +605,13 @@ private struct ModInspector: View {
     let mods: [ManagedMod]
     let folders: [String]
     let check: ModCheckReport?
+    let infos: [String: ModInfo]
+    let revision: Int
     let onRename: (ManagedMod) -> Void
     let onRemove: (ManagedMod) -> Void
     let onNewFolder: ([String]) -> Void
+    let onInfoSaved: () -> Void
+    let onDescribe: ([String]) -> Void
 
     var body: some View {
         Group {
@@ -592,6 +640,10 @@ private struct ModInspector: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+            ModInfoSections(gameID: gameID, mod: mod, info: infos[mod.id] ?? ModInfo(),
+                filesKey: "\(mod.folderPath)|\(mod.fileCount)|\(revision)", onSaved: onInfoSaved,
+                onDescribe: { onDescribe([mod.id]) })
+                .id(mod.id)
             Section {
                 LabeledContent("Folder") {
                     Picker("Folder", selection: Binding(get: { mod.group ?? "" }, set: { value in
@@ -611,6 +663,9 @@ private struct ModInspector: View {
                 }
                 LabeledContent("On Disk") {
                     Text(mod.folderPath).font(.caption.monospaced()).textSelection(.enabled)
+                }
+                if let original = infos[mod.id]?.originalName, original != mod.name {
+                    LabeledContent("Original Name") { Text(original).textSelection(.enabled) }
                 }
             }
             if let report = check?.mods.first(where: { $0.id == mod.id }) {
@@ -649,6 +704,7 @@ private struct ModInspector: View {
                     Divider()
                     Button("New Folder…") { onNewFolder(mods.map(\.id)) }
                 }
+                Button("Ask the Agent to Describe…") { onDescribe(mods.map(\.id)) }
             }
         }
         .formStyle(.grouped)

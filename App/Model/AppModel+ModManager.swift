@@ -211,6 +211,50 @@ enum ModManagerPreferences {
         Task { try? await store.recordAgentReview(plan, declined: declined) }
     }
 
+    // MARK: - Mod info and keys
+
+    func modInfo(gameID: String) async -> [String: ModInfo] {
+        await store(for: gameID).modInfo()
+    }
+
+    /// Saves what the user wrote about a mod; nil, or why it couldn't be saved.
+    func saveModInfo(_ info: ModInfo, modID: String, gameID: String) async -> String? {
+        do {
+            try await store(for: gameID).saveModInfo(info, for: modID)
+            return nil
+        } catch {
+            return launcherError(error).userMessage
+        }
+    }
+
+    func modControls(_ modID: String, gameID: String) async -> ModControls? {
+        try? await store(for: gameID).modControls(modID: modID)
+    }
+
+    func modKeyCounts(gameID: String) async -> [String: Int] {
+        (try? await store(for: gameID).modKeyCounts()) ?? [:]
+    }
+
+    /// Binds one of a mod's keys (or its back key) to `value` in the mod's
+    /// INI, as a change History can undo.
+    func rebindModKey(_ binding: ModKeyBinding, back: Bool = false, to value: String, modID: String,
+        gameID: String) {
+        let subject = modSupportSnapshot(for: gameID)?.mods.first { $0.id == modID }?.name ?? ""
+        runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
+            let edit: ModLibraryEdit
+            do {
+                edit = try await store.keyRebindEdit(modID: modID, file: binding.file, section: binding.section,
+                    back: back, to: value)
+            } catch let error as ModININotText {
+                return String(localized: "\(error.file) isn't plain text MacGacha can safely change, so the key wasn't changed.",
+                    comment: "Notice after rebinding a mod key; the argument is a file")
+            }
+            try await store.applyLibraryEdits([edit], kind: .edit, subject: subject)
+            return String(localized: "Key changed to \(ModKeyNames.display(value)). Press F10 in the game to reload mods.",
+                comment: "Notice after rebinding a mod key; the argument is a key")
+        }
+    }
+
     func undoModLibraryChange(_ id: String, gameID: String) {
         runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
             let result = try await store.undoLibraryChange(id: id)

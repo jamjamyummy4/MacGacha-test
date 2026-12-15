@@ -22,6 +22,9 @@ public enum ModLibraryEdit: Sendable, Equatable, Codable {
     /// Adds rules the agent suggested (and the user kept) to
     /// `_Sorting Rules.md`, tagged as the agent's.
     case addSortingRules([String])
+    /// Adds to what MacGacha keeps about a mod: a description replaces the
+    /// old one, tags and key notes are added. The mod's files don't change.
+    case addInfo(modID: String, info: ModInfo)
 }
 
 /// A recorded change to the library, which can be undone as a whole.
@@ -41,6 +44,8 @@ public struct ModLibraryChange: Codable, Sendable, Equatable, Identifiable {
         /// `sha256` the new file's digest, so undo never overwrites a later edit.
         case editedFile(path: String, backup: String, sha256: String)
         case setEnabled(id: String, from: Bool)
+        /// The mod's info before and after (nil: none).
+        case changedInfo(id: String, from: ModInfo?, to: ModInfo?)
     }
 
     public let id: String
@@ -342,6 +347,7 @@ extension ModSupportStore {
             }
             state.mods[index].name = name
             state.mods[index].folder = destination
+            rememberOriginalName(mod.name, of: id, layout: layout, fs: fs)
             return [.movedMod(id: id, from: mod.folderPath, to: destination, fromName: mod.name, toName: name)]
 
         case .editINI(let id, let file, let contents):
@@ -371,6 +377,16 @@ extension ModSupportStore {
             guard let changeID else { throw LauncherError.io("Rules need a recorded change") }
             return try addAgentRules(rules, library: library, fs: fs, layout: layout, changeID: changeID,
                 backupName: "\(backups + 1).md")
+
+        case .addInfo(let id, let info):
+            let mod = state.mods[try modIndex(id, in: state)]
+            // Notes only for keys the mod has.
+            let keys = Set(controls(for: mod, library: library).keys.map(\.id))
+            var merged = loadModInfo(layout: layout, fs: fs)[id] ?? ModInfo()
+            if !info.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { merged.summary = info.summary }
+            merged.tags += info.tags
+            merged.keyNotes.merge(info.keyNotes.filter { keys.contains($0.key) }) { _, new in new }
+            return try setInfo(merged, of: id, layout: layout, fs: fs).map { [$0] } ?? []
 
         case .setEnabled(let id, let enabled):
             let index = try modIndex(id, in: state)
@@ -492,6 +508,9 @@ extension ModSupportStore {
             if from, isDisabledByName(state.mods[index].folderPath) { return false }
             state.mods[index].enabled = from
             return true
+
+        case .changedInfo(let id, let from, let to):
+            return try undoInfo(id: id, from: from, to: to, layout: layout, fs: fs)
         }
     }
 
@@ -532,7 +551,7 @@ extension ModSupportStore {
 
     // MARK: - Helpers
 
-    private static func modIndex(_ id: String, in state: ModSupportState) throws -> Int {
+    static func modIndex(_ id: String, in state: ModSupportState) throws -> Int {
         guard let index = state.mods.firstIndex(where: { $0.id == id }) else {
             throw LauncherError.io("Mod is not imported")
         }
@@ -710,6 +729,7 @@ extension ModSupportStore {
         case .editINI(let id, let file, _): return "edit \(file) in \(name(id))"
         case .setEnabled(let id, let enabled): return "turn \(name(id)) \(enabled ? "on" : "off")"
         case .addSortingRules(let rules): return "add rules: " + rules.joined(separator: "; ")
+        case .addInfo(let id, _): return "describe \(name(id))"
         }
     }
 
@@ -721,6 +741,7 @@ extension ModSupportStore {
         case .movedMod(_, _, let to, _, let toName): return "\(toName) (\(to))"
         case .editedFile(let path, _, _): return path
         case .setEnabled(let id, _): return id
+        case .changedInfo(let id, _, _): return id
         }
     }
 
