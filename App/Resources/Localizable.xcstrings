@@ -20278,6 +20278,9 @@
         }
       }
     },
+    "Details for %@" : {
+      "comment" : "Accessibility label of a mod setting's details button; the argument is the setting's name"
+    },
     "Drag mods onto a folder in the sidebar to sort them, or drop new ones here." : {
       "localizations" : {
         "de" : {
@@ -29419,6 +29422,9 @@
         }
       }
     },
+    "Hidden" : {
+      "comment" : "Accessibility value: details are hidden"
+    },
     "Hidden Parts" : {
       "localizations" : {
         "de" : {
@@ -29500,6 +29506,9 @@
           }
         }
       }
+    },
+    "Hide details" : {
+      "comment" : "Button help"
     },
     "Hide this offer. You can still update from this card later." : {
       "localizations" : {
@@ -64714,6 +64723,9 @@
         }
       }
     },
+    "Show details: your note, starting value and where it is" : {
+      "comment" : "Button help"
+    },
     "Show Logs Folder" : {
       "localizations" : {
         "de" : {
@@ -65453,6 +65465,9 @@
           }
         }
       }
+    },
+    "Shown" : {
+      "comment" : "Accessibility value: details are shown"
     },
     "Shown %lld times" : {
       "comment" : "Tooltip; the argument is a count",

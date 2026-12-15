@@ -33,6 +33,7 @@ struct ModInfoSections: View {
     @State private var saveTask: Task<Void, Never>?
     @State private var recorder = ModKeyRecorder()
     @State private var saveError: String?
+    @State private var expandedSettings: Set<String> = []
 
     init(gameID: String, mod: ManagedMod, info: ModInfo, filesKey: String, onSaved: @escaping () -> Void,
         onDescribe: @escaping () -> Void) {
@@ -408,46 +409,77 @@ struct ModInfoSections: View {
         }
     }
 
+    /// A setting's row. Not a DisclosureGroup: a control inside its label
+    /// disappears from VoiceOver once the name is hidden, and with the name
+    /// shown VoiceOver reads it twice. Here the chevron, the name and the
+    /// control are separate, and the control alone carries the name.
     private func settingRow(_ setting: ModSetting) -> some View {
-        DisclosureGroup {
-            TextField("What it does", text: Binding(get: { keyNotes[setting.id] ?? "" }, set: {
-                keyNotes[setting.id] = $0
-                scheduleSave()
-            }), prompt: Text("What it changes, and what each value means"))
-            .accessibilityLabel(Text("What it does"))
-            .help("Your note on what this setting does; it shows under the setting's name")
-            if setting.value != setting.variable.value {
-                HStack {
-                    Text("Starts at \(setting.variable.value) when nothing is saved", comment: "Mod setting; the argument is a value")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Use Starting Value") { change(setting, to: setting.variable.value) }
-                        .controlSize(.small)
-                        .help("Sets it back to the value the mod's INI starts with")
-                }
+        let expanded = expandedSettings.contains(setting.id)
+        let toggle = {
+            withAnimation(.snappy(duration: 0.2)) {
+                if expanded { expandedSettings.remove(setting.id) } else { expandedSettings.insert(setting.id) }
             }
-            if !setting.keys.isEmpty {
-                Text("Keys that change it: \(setting.keys.map { ModKeyNames.display($0.key) }.joined(separator: ", "))",
-                    comment: "Mod setting; the argument is a list of keys")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Text(verbatim: Self.location(setting))
-                .font(.caption2.monospaced()).foregroundStyle(.tertiary)
-                .textSelection(.enabled)
-        } label: {
+        }
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
+                Button(action: toggle) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .frame(width: 12, height: 12)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(expanded ? String(localized: "Hide details") : String(localized: "Show details: your note, starting value and where it is"))
+                .accessibilityLabel(Text("Details for \(title(setting))", comment: "Mod setting; the argument is the setting's name"))
+                .accessibilityValue(expanded ? Text("Shown") : Text("Hidden"))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: title(setting)).lineLimit(2)
                     if let note = note(setting.id) {
                         Text(verbatim: note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture(perform: toggle)
                 .help(Text(verbatim: note(setting.id) ?? ""))
                 // The control carries the setting's name for VoiceOver.
                 .accessibilityHidden(true)
                 Spacer(minLength: 6)
-                settingControl(setting)
-                    .accessibilityHint(Text(verbatim: note(setting.id) ?? ""))
+                if let note = note(setting.id) {
+                    settingControl(setting).help(note)
+                } else {
+                    settingControl(setting)
+                }
+            }
+            if expanded {
+                VStack(alignment: .leading, spacing: 6) {
+                    TextField("What it does", text: Binding(get: { keyNotes[setting.id] ?? "" }, set: {
+                        keyNotes[setting.id] = $0
+                        scheduleSave()
+                    }), prompt: Text("What it changes, and what each value means"))
+                    .accessibilityLabel(Text("What it does"))
+                    .help("Your note on what this setting does; it shows under the setting's name")
+                    if setting.value != setting.variable.value {
+                        HStack {
+                            Text("Starts at \(setting.variable.value) when nothing is saved", comment: "Mod setting; the argument is a value")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Use Starting Value") { change(setting, to: setting.variable.value) }
+                                .controlSize(.small)
+                                .help("Sets it back to the value the mod's INI starts with")
+                        }
+                    }
+                    if !setting.keys.isEmpty {
+                        Text("Keys that change it: \(setting.keys.map { ModKeyNames.display($0.key) }.joined(separator: ", "))",
+                            comment: "Mod setting; the argument is a list of keys")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(verbatim: Self.location(setting))
+                        .font(.caption2.monospaced()).foregroundStyle(.tertiary)
+                        .textSelection(.enabled)
+                }
+                .padding(.leading, 20)
             }
         }
     }

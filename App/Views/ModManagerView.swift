@@ -424,6 +424,9 @@ struct ModManagerView: View {
         .disabled(busy && model.modSupportActivity(for: gameID) == .organizing)
     }
 
+    /// The table's context menu. macOS 15 drops `.help` from a Table's
+    /// context-menu items (a List's keeps it); it is kept here for when that
+    /// changes, and the same actions have help in the inspector.
     @ViewBuilder
     private func rowMenu(_ ids: [String]) -> some View {
         let mods = allMods.filter { ids.contains($0.id) }
