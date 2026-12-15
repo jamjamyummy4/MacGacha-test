@@ -66,12 +66,22 @@ enum ModLibraryNotes {
     static let rules = """
     # Sorting rules
 
-    Your own rules for this library. MacGacha's sorter and agent read this file and follow it before their own rules. Write one rule per line, for example:
+    Your own rules for this library. MacGacha's sorter and agent follow them before their own rules, first rule first. Edit them in Mod Manager > Sorting Rules, or here: one rule per line, starting with "- [x]" for a rule that is on or "- [ ]" for one that is off (kept, but ignored). The Sort button understands rules like the first example below; the agent reads every rule that is on. Rules the agent suggested and you kept end with "<!-- from agent, date -->".
 
-    - Put mods named "Lady" in Skirk.
-    - Keep everything by MyFavouriteAuthor in Unsorted.
+    ```
+    - [x] Put mods named "Lady" in Skirk.
+    - [x] Keep author names out of mod names.
+    ```
+
+    ## Rules
 
     """
+
+    /// The first template's introduction and examples. Under it, the
+    /// examples are text, not rules.
+    static let legacyIntro = "Your own rules for this library. MacGacha's sorter and agent read this file and follow it before their own rules. Write one rule per line, for example:"
+    static let legacyExamples: Set<String> = ["- Put mods named \"Lady\" in Skirk.",
+        "- Keep everything by MyFavouriteAuthor in Unsorted."]
 
     /// Writes MacGacha's README when missing or older, and the rules file
     /// when missing. Best effort; never replaces a file the user wrote.
@@ -97,17 +107,16 @@ enum ModLibraryNotes {
         }
     }
 
-    /// The user's rules text without the template's own lines, or "".
+    /// The rules that are on, one "- rule" line each, or "".
     static func userRules(_ library: ContainedFileSystem) -> String {
+        enabledRules(library).map { "- " + $0.text }.joined(separator: "\n")
+    }
+
+    static func enabledRules(_ library: ContainedFileSystem) -> [ModSortingRule] {
         guard let path = try? SafeRelativePath(rulesName),
             (try? library.itemType(at: path)) == .regularFile,
-            let data = try? library.readFile(at: path, maxBytes: 64 << 10) else { return "" }
-        let text = String(decoding: data, as: UTF8.self)
-        let template = Set(rules.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) })
-        return text.split(separator: "\n", omittingEmptySubsequences: false)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !template.contains($0) }
-            .joined(separator: "\n")
+            let data = try? library.readFile(at: path, maxBytes: ModSupportStore.maximumRulesBytes) else { return [] }
+        return ModSortingRules.parse(String(decoding: data, as: UTF8.self)).rules.filter(\.enabled)
     }
 }
 

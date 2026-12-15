@@ -53,6 +53,12 @@ public struct ModAgentPlan: Sendable, Equatable {
     public let notes: [String]
     /// Plan entries that were malformed and left out.
     public let rejected: [String]
+    /// Lasting preferences the agent noticed, as rule lines for
+    /// `_Sorting Rules.md`. Written only when the user keeps them.
+    public let rules: [String]
+
+    /// The most rules one plan may suggest.
+    public static let maximumRules = 5
 
     /// The JSON schema the answer must follow (structured outputs).
     public static let schemaJSON = #"""
@@ -60,6 +66,7 @@ public struct ModAgentPlan: Sendable, Equatable {
      "properties": {
       "summary": {"type": "string"},
       "notes": {"type": "array", "items": {"type": "string"}},
+      "rules": {"type": "array", "items": {"type": "string"}},
       "edits": {"type": "array", "items": {
         "type": "object", "additionalProperties": false, "required": ["op", "reason"],
         "properties": {
@@ -117,7 +124,21 @@ public struct ModAgentPlan: Sendable, Equatable {
             }
             proposals.append(ModAgentProposal(id: proposals.count, edit: edit, reason: reason))
         }
-        return ModAgentPlan(summary: summary, proposals: proposals, notes: notes, rejected: rejected)
+        var rules: [String] = []
+        for (index, raw) in (object["rules"] as? [Any] ?? []).enumerated() {
+            guard let string = raw as? String, !string.contains(where: \.isNewline),
+                let text = ModSortingRules.clean(string),
+                !rules.contains(where: { foldedName($0) == foldedName(text) }) else {
+                rejected.append("rule #\(index + 1): not one short line")
+                continue
+            }
+            guard rules.count < maximumRules else {
+                rejected.append("rule #\(index + 1): more than \(maximumRules) rules")
+                continue
+            }
+            rules.append(text)
+        }
+        return ModAgentPlan(summary: summary, proposals: proposals, notes: notes, rejected: rejected, rules: rules)
     }
 }
 
@@ -134,7 +155,8 @@ extension ModSupportStore {
                 let state = try Self.loadState(layout: layout, fs: fs)
                 let library = try Self.libraryFileSystem(state: state, layout: layout, fileOps: fileOps)
                 return Self.agentBriefing(request, state: state, library: library, profile: layout.profile,
-                    check: check, hashes: Self.hashLookup(state: state, library: library, layout: layout, fs: fs))
+                    check: check, hashes: Self.hashLookup(state: state, library: library, layout: layout, fs: fs),
+                    declined: Self.declinedSuggestions(layout: layout, fs: fs))
             }
         }
     }
@@ -143,7 +165,8 @@ extension ModSupportStore {
     static let maximumAgentBriefingBytes = 600_000
 
     static func agentBriefing(_ request: ModAgentRequest, state: ModSupportState, library: ContainedFileSystem,
-        profile: ModSupportProfile, check: ModCheckReport?, hashes: ModHashLookup? = nil) -> ModAgentBriefing {
+        profile: ModSupportProfile, check: ModCheckReport?, hashes: ModHashLookup? = nil,
+        declined: [String] = []) -> ModAgentBriefing {
         let wanted = Set(request.modIDs)
         let mods = state.mods.filter { wanted.contains($0.id) }
         let characters = ModCharacterCatalog.characters(forCoreName: profile.coreName).map(\.name)
@@ -166,6 +189,7 @@ extension ModSupportStore {
             jobs.append("Fix: for each problem listed, change the mod's INI text (op \"editINI\" with the whole new file text) only when the fix is certain: for example a file name the INI points to that exists under a slightly different name in the file list. To turn off a duplicate part, comment its lines out with \";\". When two mods change the same parts and both are on, you may turn one off (op \"setEnabled\" false) and say why. If a fix isn't certain, describe it in notes instead.")
         }
         if jobs.isEmpty { jobs.append("Describe these mods in notes; propose no edits.") }
+        jobs.append("Remember: when you notice a lasting preference in how the user organizes this library (their folders, their rules, the suggestions they turned down), suggest it in \"rules\": one short line each, at most \(ModAgentPlan.maximumRules), only ones the user doesn't have yet. Write `Put mods named \"<text>\" in <folder>.` when part of a mod's name decides its folder, since MacGacha's Sort button understands that form; the user and you read any other rule. The user decides which rules to keep.")
 
         let rules = ModLibraryNotes.userRules(library)
         var instructions = """
@@ -185,11 +209,15 @@ extension ModSupportStore {
         - Never propose changes to textures, models or buffers (.dds, .buf, .ib), never add programs, and never edit a file that isn't one of the mod's INI files.
 
         Answer with only this JSON object, no other text:
-        {"summary": "one or two sentences for the user", "edits": [{"op": "createFolder"|"move"|"rename"|"editINI"|"setEnabled", "mod": "<id>", "folder": "<mod folder, or Unsorted for the top level>", "name": "<new name>", "file": "<INI path inside the mod>", "contents": "<whole new INI text>", "enabled": true|false, "reason": "short reason the user sees"}], "notes": ["anything the user should know"]}
+        {"summary": "one or two sentences for the user", "edits": [{"op": "createFolder"|"move"|"rename"|"editINI"|"setEnabled", "mod": "<id>", "folder": "<mod folder, or Unsorted for the top level>", "name": "<new name>", "file": "<INI path inside the mod>", "contents": "<whole new INI text>", "enabled": true|false, "reason": "short reason the user sees"}], "notes": ["anything the user should know"], "rules": ["a lasting preference, as one rule line"]}
         Only include the fields an op needs. Propose nothing you aren't confident about.
         """
         if !rules.isEmpty {
-            instructions += "\n\nThe user's own sorting rules come first:\n" + rules
+            instructions += "\n\nThe user's own sorting rules come first, in order (the first that fits a mod wins):\n" + rules
+        }
+        if !declined.isEmpty {
+            instructions += "\n\nThe user reviews every suggestion. They turned these down in earlier reviews, so don't suggest them again unless asked:\n"
+                + declined.map { "- " + $0 }.joined(separator: "\n")
         }
         if !request.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             instructions += "\n\nThe user asked for this run: " + request.instructions

@@ -124,6 +124,8 @@ struct ModManagerView: View {
                     count: allMods.filter(\.enabled).count)
                 sidebarRow(.unsorted, title: String(localized: "Unsorted"), systemImage: "tray",
                     count: allMods.filter { $0.group == nil }.count)
+                sidebarRow(.rules, title: String(localized: "Sorting Rules"), systemImage: "list.bullet.rectangle",
+                    count: nil)
             }
             Section("Folders") {
                 ForEach(folders, id: \.self) { folder in
@@ -159,7 +161,7 @@ struct ModManagerView: View {
         }
     }
 
-    private func sidebarRow(_ item: ModLibrarySection, title: String, systemImage: String, count: Int,
+    private func sidebarRow(_ item: ModLibrarySection, title: String, systemImage: String, count: Int?,
         warning: Text? = nil) -> some View {
         HStack {
             Label(title, systemImage: systemImage)
@@ -169,9 +171,11 @@ struct ModManagerView: View {
                     .foregroundStyle(.orange)
                     .help(warning)
             }
-            Text(count, format: .number)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            if let count {
+                Text(count, format: .number)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
         .tag(item)
         // Drop mods here to move them.
@@ -181,7 +185,7 @@ struct ModManagerView: View {
             switch item {
             case .unsorted: model.moveModSupportMods(known, toFolder: nil, gameID: gameID)
             case .folder(let folder): model.moveModSupportMods(known, toFolder: folder, gameID: gameID)
-            case .all, .enabled: return false
+            case .all, .enabled, .rules: return false
             }
             return true
         }
@@ -196,6 +200,7 @@ struct ModManagerView: View {
         case .enabled: mods = mods.filter(\.enabled)
         case .unsorted: mods = mods.filter { $0.group == nil }
         case .folder(let folder): mods = mods.filter { $0.group == folder }
+        case .rules: mods = []
         }
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty {
@@ -213,7 +218,16 @@ struct ModManagerView: View {
         return nil
     }
 
+    @ViewBuilder
     private var detail: some View {
+        if section == .rules {
+            SortingRulesView(gameID: gameID, folders: folders)
+        } else {
+            libraryDetail
+        }
+    }
+
+    private var libraryDetail: some View {
         VStack(spacing: 0) {
             if visibleMods.isEmpty {
                 emptyState
@@ -504,6 +518,8 @@ struct ModManagerView: View {
 enum ModLibrarySection: Hashable {
     case all, enabled, unsorted
     case folder(String)
+    /// The `_Sorting Rules.md` editor.
+    case rules
 }
 
 enum ModManagerSheet: Identifiable {
@@ -828,6 +844,8 @@ private struct ModHistoryPopover: View {
             String(localized: "Renamed folder to \(change.subject)", comment: "History entry; the argument is a folder")
         case .deleteFolder:
             String(localized: "Deleted folder \(change.subject)", comment: "History entry; the argument is a folder")
+        case .rules:
+            String(localized: "Changed sorting rules")
         case .edit:
             change.subject.isEmpty
                 ? String(localized: "Moved \(change.movedMods) mods", comment: "History entry; the argument is a count")

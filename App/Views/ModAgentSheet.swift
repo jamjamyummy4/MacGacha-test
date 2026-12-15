@@ -38,6 +38,8 @@ struct ModAgentSheet: View {
     @State private var claudeFound = false
     @State private var phase = Phase.setup
     @State private var chosen: Set<Int> = []
+    /// Indexes of the plan's suggested rules the user keeps.
+    @State private var chosenRules: Set<Int> = []
 
     enum Phase {
         case setup
@@ -215,6 +217,7 @@ struct ModAgentSheet: View {
                 let plan = try await model.runModAgent(request, provider: provider, model: modelID, gameID: gameID)
                 guard !Task.isCancelled else { return }
                 chosen = Set(plan.proposals.map(\.id))
+                chosenRules = Set(plan.rules.indices)
                 phase = .review(plan)
             } catch {
                 guard !Task.isCancelled else { return }
@@ -249,6 +252,27 @@ struct ModAgentSheet: View {
                 }
                 .frame(minHeight: 240)
             }
+            if !plan.rules.isEmpty {
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(plan.rules.indices, id: \.self) { index in
+                            Toggle(isOn: Binding(get: { chosenRules.contains(index) }, set: { on in
+                                if on { chosenRules.insert(index) } else { chosenRules.remove(index) }
+                            })) {
+                                Text(verbatim: plan.rules[index])
+                            }
+                            .toggleStyle(.checkbox)
+                        }
+                        Text("Ticked rules are added to your sorting rules, which the Sort button and the agent follow next time. Edit them in Sorting Rules.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    Label("Remember for Next Time", systemImage: "brain")
+                }
+            }
             let notes = plan.notes + plan.rejected.map {
                 String(localized: "Left out: \($0)", comment: "Agent review; the argument is a malformed suggestion")
             }
@@ -263,14 +287,24 @@ struct ModAgentSheet: View {
             HStack {
                 Button("Back") { phase = .setup }
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(String(localized: "Apply \(chosen.count) Changes", comment: "Agent review; the argument is a count")) {
-                    let edits = plan.proposals.filter { chosen.contains($0.id) }.map(\.edit)
+                Button("Cancel", role: .cancel) {
+                    // The notes are kept; nothing counts as turned down.
+                    model.recordModAgentReview(plan, declined: [], gameID: gameID)
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+                Button(String(localized: "Apply \(chosen.count + chosenRules.count) Changes",
+                    comment: "Agent review; the argument is a count")) {
+                    var edits = plan.proposals.filter { chosen.contains($0.id) }.map(\.edit)
+                    let rules = plan.rules.indices.filter(chosenRules.contains).map { plan.rules[$0] }
+                    if !rules.isEmpty { edits.append(.addSortingRules(rules)) }
+                    let declined = plan.proposals.filter { !chosen.contains($0.id) }.map(\.edit)
                     model.applyModLibraryEdits(edits, kind: .agent, strict: false, gameID: gameID)
+                    model.recordModAgentReview(plan, declined: declined, gameID: gameID)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(chosen.isEmpty || model.isModSupportBusy(for: gameID))
+                .disabled((chosen.isEmpty && chosenRules.isEmpty) || model.isModSupportBusy(for: gameID))
             }
         }
     }
@@ -295,6 +329,8 @@ struct ModAgentSheet: View {
             String(localized: "Turn on “\(name(id))”", comment: "Agent proposal; the argument is a mod")
         case .setEnabled(let id, false):
             String(localized: "Turn off “\(name(id))”", comment: "Agent proposal; the argument is a mod")
+        case .addSortingRules(let rules):
+            String(localized: "Sorting rules to remember: \(rules.count)", comment: "Agent proposal; the argument is a count")
         }
     }
 }

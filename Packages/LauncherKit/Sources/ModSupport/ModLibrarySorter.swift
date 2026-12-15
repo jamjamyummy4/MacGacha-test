@@ -26,7 +26,7 @@ extension ModSupportStore {
     static func sortSuggestions(state: ModSupportState, library: ContainedFileSystem, coreName: String,
         modIDs: [String]?, hashes: ModHashLookup? = nil) -> [ModSortSuggestion] {
         let matcher = ModCharacterMatcher(characters: ModCharacterCatalog.characters(forCoreName: coreName))
-        let rules = userSortRules(ModLibraryNotes.userRules(library))
+        let rules = ModLibraryNotes.enabledRules(library).compactMap(\.sorterForm)
         let wanted = modIDs.map(Set.init)
         var result: [ModSortSuggestion] = []
         for mod in state.mods {
@@ -36,6 +36,8 @@ extension ModSupportStore {
             var reason = ModSortSuggestion.Reason.userRule
             let evidence = evidence(for: mod, library: library)
             if let rule = rules.first(where: { mod.name.localizedCaseInsensitiveContains($0.match) }) {
+                // A rule into "Unsorted" keeps the mod where it is.
+                guard foldedName(rule.folder) != foldedName("Unsorted") else { continue }
                 target = rule.folder
             } else if let name = hashes?.best(evidence.hashes, excluding: mod.id) {
                 // Hashes say whose mod it is more reliably than any name.
@@ -59,25 +61,10 @@ extension ModSupportStore {
         return result
     }
 
-    /// "Put mods named "Lady" in Skirk." style lines from `_Sorting Rules.md`.
+    /// The rules that are on in a `_Sorting Rules.md` text, as the sorter
+    /// reads them, first rule first.
     static func userSortRules(_ text: String) -> [(match: String, folder: String)] {
-        guard let pattern = try? NSRegularExpression(
-            pattern: #"^[-*\s]*put (?:mods|everything|anything) (?:named|called|with|containing|by) ["“'](.+?)["”'] (?:in|into|under) ["“']?(.+?)["”']?\s*\.?$"#,
-            options: [.caseInsensitive]) else { return [] }
-        var rules: [(match: String, folder: String)] = []
-        for line in text.split(separator: "\n") {
-            let line = String(line)
-            let range = NSRange(line.startIndex..., in: line)
-            guard let match = pattern.firstMatch(in: line, range: range),
-                let name = Range(match.range(at: 1), in: line), let folder = Range(match.range(at: 2), in: line) else {
-                continue
-            }
-            let target = String(line[folder]).trimmingCharacters(in: .whitespaces)
-            // "Unsorted" keeps a mod where it is.
-            guard foldedName(target) != foldedName("Unsorted") else { continue }
-            rules.append((String(line[name]), target))
-        }
-        return rules
+        ModSortingRules.parse(text).rules.filter(\.enabled).compactMap(\.sorterForm)
     }
 
     /// What a mod says about itself. Reads at most 20 INI files of 2 MB.

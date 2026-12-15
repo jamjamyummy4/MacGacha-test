@@ -19,12 +19,17 @@ public enum ModLibraryEdit: Sendable, Equatable, Codable {
     case editINI(modID: String, file: String, contents: String)
     /// Turns a mod on or off.
     case setEnabled(modID: String, enabled: Bool)
+    /// Adds rules the agent suggested (and the user kept) to
+    /// `_Sorting Rules.md`, tagged as the agent's.
+    case addSortingRules([String])
 }
 
 /// A recorded change to the library, which can be undone as a whole.
 public struct ModLibraryChange: Codable, Sendable, Equatable, Identifiable {
     public enum Kind: String, Codable, Sendable {
         case edit, sort, agent, renameFolder, deleteFolder
+        /// The user changed `_Sorting Rules.md` in Mod Manager.
+        case rules
     }
 
     public enum Step: Codable, Sendable, Equatable {
@@ -57,7 +62,7 @@ public struct ModLibraryChange: Codable, Sendable, Equatable, Identifiable {
     /// INI files this change edited.
     public var editedFiles: Int {
         steps.reduce(0) { count, step in
-            if case .editedFile = step { return count + 1 }
+            if case .editedFile(let path, _, _) = step, path != ModLibraryNotes.rulesName { return count + 1 }
             return count
         }
     }
@@ -361,6 +366,11 @@ extension ModSupportStore {
             try library.writeAtomically(data, to: path)
             let digest = try ModSupportFileSystem.digest(library, at: path)
             return [.editedFile(path: path.description, backup: backupName, sha256: digest.hex)]
+
+        case .addSortingRules(let rules):
+            guard let changeID else { throw LauncherError.io("Rules need a recorded change") }
+            return try addAgentRules(rules, library: library, fs: fs, layout: layout, changeID: changeID,
+                backupName: "\(backups + 1).md")
 
         case .setEnabled(let id, let enabled):
             let index = try modIndex(id, in: state)
@@ -691,7 +701,7 @@ extension ModSupportStore {
         try library.moveItem(at: from, to: to)
     }
 
-    private static func describe(_ edit: ModLibraryEdit, state: ModSupportState) -> String {
+    static func describe(_ edit: ModLibraryEdit, state: ModSupportState) -> String {
         func name(_ id: String) -> String { state.mods.first { $0.id == id }?.name ?? id }
         switch edit {
         case .createFolder(let folder): return "create folder \(folder)"
@@ -699,6 +709,7 @@ extension ModSupportStore {
         case .rename(let id, let new): return "rename \(name(id)) to \(new)"
         case .editINI(let id, let file, _): return "edit \(file) in \(name(id))"
         case .setEnabled(let id, let enabled): return "turn \(name(id)) \(enabled ? "on" : "off")"
+        case .addSortingRules(let rules): return "add rules: " + rules.joined(separator: "; ")
         }
     }
 

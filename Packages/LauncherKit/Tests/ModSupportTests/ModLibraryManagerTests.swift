@@ -182,8 +182,9 @@ private func mod(named name: String, in store: ModSupportStore) async throws -> 
         Put mods named "Keep" in Unsorted
         Some other line
         """)
-    #expect(rules.map(\.match) == ["Lady", "swim"])
-    #expect(rules.map(\.folder) == ["Skirk", "Beach"])
+    // A bare "Put mods named …" line counts, as it did before checkboxes.
+    #expect(rules.map(\.match) == ["Lady", "swim", "Keep"])
+    #expect(rules.map(\.folder) == ["Skirk", "Beach", "Unsorted"])
 }
 
 @Test func sorterSuggestsCharacterFoldersForUnsortedMods() async throws {
@@ -393,4 +394,99 @@ private func mod(named name: String, in store: ModSupportStore) async throws -> 
     #expect(suggestions.first?.reason == .hashes)
     // A mod's own hashes are no evidence for itself.
     #expect(try await store.suggestSorting(modIDs: [known.id]).isEmpty)
+}
+
+@Test func sortingRulesFilesKeepEverythingButTheRulesTheyChange() {
+    let text = "# Mine\r\n\r\nIntro text\r\n- [x] Put mods named \"Lady\" in Skirk.\r\n"
+        + "- [ ] put anything containing 'swim' into \"Beach\"\r\n* Keep author names out of mod names.\r\n"
+        + "```\r\n- [x] An example in a fence\r\n```\r\n<!--\r\n- [x] A rule in a comment\r\n-->\r\n"
+        + "- [x] Put Ability Timer mods in Shared. <!-- from agent, 2026-12-15 -->\r\nTrailing text\r\n"
+    let document = ModSortingRules.parse(text)
+    #expect(document.rules.map(\.text) == ["Put mods named \"Lady\" in Skirk.",
+        "put anything containing 'swim' into \"Beach\"", "Keep author names out of mod names.",
+        "Put Ability Timer mods in Shared."])
+    #expect(document.rules.map(\.enabled) == [true, false, true, true])
+    #expect(document.rules.map(\.agentDate) == [nil, nil, nil, "2026-12-15"])
+    #expect(document.rules.map { $0.sorterForm?.folder } == ["Skirk", "Beach", nil, nil])
+    // Unchanged rules give the file back byte for byte.
+    #expect(document.rewritten(with: document.rules) == text)
+
+    // Turning one off rewrites that line only; a new rule goes after the last one.
+    var changed = document.rules
+    changed[0].enabled = false
+    changed.append(ModSortingRule(text: "Put mods named \"Beach\" in Shared."))
+    #expect(document.rewritten(with: changed) == text
+        .replacingOccurrences(of: "- [x] Put mods named \"Lady\"", with: "- [ ] Put mods named \"Lady\"")
+        .replacingOccurrences(of: "2026-12-15 -->\r\n", with: "2026-12-15 -->\r\n- [x] Put mods named \"Beach\" in Shared.\r\n"))
+
+    // Reordering and deleting keep the other text and the moved lines as written.
+    let reordered = document.rewritten(with: [document.rules[2], document.rules[0]])
+    #expect(ModSortingRules.parse(reordered).rules.map(\.text) == [document.rules[2].text, document.rules[0].text])
+    #expect(reordered.contains("* Keep author names out of mod names.\r\n"))
+    #expect(reordered.contains("Intro text\r\n") && reordered.contains("- [x] An example in a fence\r\n"))
+    #expect(!reordered.contains("Ability Timer"))
+
+    // The sorter reads only rules that are on.
+    #expect(ModSupportStore.userSortRules(text).map(\.match) == ["Lady"])
+    // Neither template has rules of its own.
+    #expect(ModSortingRules.parse(ModLibraryNotes.rules).rules.isEmpty)
+    #expect(ModSortingRules.parse("# Sorting rules\n\n" + ModLibraryNotes.legacyIntro
+        + "\n\n- Put mods named \"Lady\" in Skirk.\n- Keep everything by MyFavouriteAuthor in Unsorted.\n").rules.isEmpty)
+    // A file with no rules gets new ones at its end.
+    #expect(ModSortingRules.parse("# Rules\n").rewritten(with: [ModSortingRule(text: "One")]) == "# Rules\n- [x] One\n")
+}
+
+@Test func agentPlansSuggestRulesAsSingleLines() throws {
+    let answer = #"{"summary": "s", "edits": [], "notes": [], "rules": ["Put mods named \"Lady\" in Skirk.", "", 5, "two\nlines", "x <!-- y -->", "put mods named \"lady\" in skirk."]}"#
+    let plan = try ModAgentPlan.parse(answer, allowedModIDs: [])
+    #expect(plan.rules == ["Put mods named \"Lady\" in Skirk."])
+    #expect(plan.rejected.count == 5)
+}
+
+@Test func savedRulesAreUndoableAndNeverOverwriteOutsideChanges() async throws {
+    let root = try makeTestRoot(); defer { removeTestRoot(root) }
+    let store = try await installedStore(root)
+    let url = try await store.sortingRulesURL()
+    let template = try String(contentsOf: url, encoding: .utf8)
+    let base = try await store.sortingRules()
+    #expect(base.rules.isEmpty)
+
+    let saved = try await store.saveSortingRules([ModSortingRule(text: "Put mods named \"Lady\" in Skirk."),
+        ModSortingRule(text: "Keep author names", enabled: false), ModSortingRule(text: "  ")], over: base)
+    #expect(saved.rules.map(\.text) == ["Put mods named \"Lady\" in Skirk.", "Keep author names"])
+    #expect(try String(contentsOf: url, encoding: .utf8) == template
+        + "- [x] Put mods named \"Lady\" in Skirk.\n- [ ] Keep author names\n")
+    let history = try await store.libraryHistory()
+    #expect(history.first?.kind == .rules)
+
+    // The agent's briefing has the rules that are on, and nothing else.
+    try await store.importMod(from: makeModFolder(root: root, name: "Some Mod"))
+    let some = try await mod(named: "Some Mod", in: store)
+    let briefing = try await store.agentBriefing(ModAgentRequest(modIDs: [some.id]))
+    #expect(briefing.instructions.contains("- Put mods named \"Lady\" in Skirk."))
+    #expect(!briefing.instructions.contains("Keep author names"))
+
+    // A change made in a text editor since wins: the save is refused.
+    try (template + "- [x] Mine\n").write(to: url, atomically: true, encoding: .utf8)
+    await #expect(throws: ModSortingRulesChanged.self) {
+        _ = try await store.saveSortingRules([], over: saved)
+    }
+
+    // Agent rules the user kept are added after theirs, tagged, and undone with the change.
+    let result = try await store.applyLibraryEdits([.addSortingRules(["Put Ability Timer mods in Shared.", "Mine"])],
+        kind: .agent)
+    let after = try await store.sortingRules()
+    #expect(after.rules.map(\.text) == ["Mine", "Put Ability Timer mods in Shared."])
+    #expect(after.rules.last?.agentDate?.isEmpty == false)
+    let change = try #require(result.change)
+    #expect(change.editedFiles == 0)
+    _ = try await store.undoLibraryChange(id: change.id)
+    #expect(try String(contentsOf: url, encoding: .utf8) == template + "- [x] Mine\n")
+
+    // Declined suggestions are logged and read back for the next run.
+    let plan = try ModAgentPlan.parse(#"{"summary": "Done", "edits": [], "notes": ["A note"]}"#, allowedModIDs: [])
+    try await store.recordAgentReview(plan, declined: [.move(modID: some.id, toFolder: "Kafka")])
+    #expect(await store.agentNotes().contains("A note"))
+    let next = try await store.agentBriefing(ModAgentRequest(modIDs: [some.id]))
+    #expect(next.instructions.contains("move Some Mod to Kafka"))
 }

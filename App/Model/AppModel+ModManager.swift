@@ -163,6 +163,54 @@ enum ModManagerPreferences {
         }
     }
 
+    // MARK: - Sorting rules
+
+    /// What saving the rules editor did.
+    enum SortingRulesSave {
+        case saved(ModSortingRules)
+        /// The file changed outside MacGacha (Finder, a text editor), so
+        /// nothing was written; this is what it holds now.
+        case reloaded(ModSortingRules)
+        case failed(String)
+    }
+
+    func modSortingRules(gameID: String) async -> ModSortingRules? {
+        try? await store(for: gameID).sortingRules()
+    }
+
+    /// Saves the editor's rules over the file it read, as a change History can undo.
+    func saveModSortingRules(_ rules: [ModSortingRule], over base: ModSortingRules,
+        gameID: String) async -> SortingRulesSave {
+        let store = store(for: gameID)
+        do {
+            return .saved(try await store.saveSortingRules(rules, over: base))
+        } catch is ModSortingRulesChanged {
+            if let current = try? await store.sortingRules() { return .reloaded(current) }
+            return .failed(String(localized: "The sorting rules file couldn't be read."))
+        } catch {
+            return .failed(launcherError(error).userMessage)
+        }
+    }
+
+    func modAgentNotes(gameID: String) async -> String {
+        await store(for: gameID).agentNotes()
+    }
+
+    func modAgentNotesURL(gameID: String) async -> URL? {
+        await store(for: gameID).agentNotesURL()
+    }
+
+    func modSortingRulesURL(gameID: String) async -> URL? {
+        try? await store(for: gameID).sortingRulesURL()
+    }
+
+    /// Keeps a reviewed plan's notes, and the suggestions the user turned
+    /// down, so the next run doesn't repeat them. Best effort.
+    func recordModAgentReview(_ plan: ModAgentPlan, declined: [ModLibraryEdit], gameID: String) {
+        let store = store(for: gameID)
+        Task { try? await store.recordAgentReview(plan, declined: declined) }
+    }
+
     func undoModLibraryChange(_ id: String, gameID: String) {
         runModSupportWithNotice(.organizing, gameID: gameID, changesMods: true) { store in
             let result = try await store.undoLibraryChange(id: id)
