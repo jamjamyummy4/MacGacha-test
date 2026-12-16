@@ -25,7 +25,8 @@ import LauncherCore
 ///   Wine offers its own list of common sizes plus the display's mode sizes
 ///   (`get_screen_sizes` in win32u), so the steps differ by display. Only
 ///   sizes with the display's shape are offered: another shape would leave
-///   bars beside the picture.
+///   bars beside the picture. Sizes whose ratio to the display's size Wine
+///   can't hold (`wineCanEmulate`) are left out too: Wine aborts at them.
 ///
 /// Genshin only for now: it has no DLSS (Star Rail's DLSS already goes to
 /// MetalFX through DXMT's NVEXT), and its Unity accepts these options.
@@ -74,7 +75,7 @@ public enum MetalFXUpscaling {
     }
 
     /// The sizes above half resolution that Wine offers for `display` with its
-    /// shape, one per percent, smallest first.
+    /// shape and can switch to, one per percent, smallest first.
     public static func steps(for display: DisplayPointSize) -> [Step] {
         guard display.scale >= 1.25 else { return [] }
         let pixelWidth = Int((Double(display.width) * display.scale).rounded())
@@ -90,6 +91,7 @@ public enum MetalFXUpscaling {
             let percent = Int((Double(size.width) * 100 / Double(long)).rounded())
             guard percent > halfPercent + 2, percent <= percentRange.upperBound else { continue }
             let step = Step(percent: percent, width: portrait ? size.height : size.width, height: portrait ? size.width : size.height)
+            guard wineCanEmulate(step, displayWidth: pixelWidth, displayHeight: pixelHeight) else { continue }
             if let index = steps.firstIndex(where: { $0.percent == percent }) {
                 if steps[index].width * steps[index].height < step.width * step.height { steps[index] = step }
             } else {
@@ -97,6 +99,28 @@ public enum MetalFXUpscaling {
             }
         }
         return steps.sorted { $0.percent < $1.percent }
+    }
+
+    /// The prefix's DPI as win32u sees it: `LogPixels` from wine.inf (96).
+    /// MacGacha never changes it, and Wine's Mac driver passes the system DPI
+    /// to each display source without changing it for Retina mode.
+    static let wineDPI = 96
+
+    /// Whether Wine survives an emulated switch to `step`. With an emulated
+    /// mode, `monitor_get_dpi` (dlls/win32u/sysparams.c) scales the DPI by the
+    /// real size over the mode's size on each axis, and `make_ratio` asserts
+    /// that the reduced fraction `dpi × real / mode` has both parts below
+    /// 65536. A failed assertion aborts the game as soon as DXMT sets the
+    /// mode (seen on a 3024x1964 display at 2294x1490). The arithmetic is
+    /// Wine's: unsigned 32-bit products, which these sizes can't overflow.
+    static func wineCanEmulate(_ step: Step, displayWidth: Int, displayHeight: Int, dpi: Int = wineDPI) -> Bool {
+        func fits(real: Int, mode: Int) -> Bool {
+            let numerator = dpi * real
+            var a = numerator, b = mode
+            while b != 0 { (a, b) = (b, a % b) }
+            return a > 0 && numerator / a < 65536 && mode / a < 65536
+        }
+        return fits(real: displayWidth, mode: step.width) && fits(real: displayHeight, mode: step.height)
     }
 
     /// Wine 11's `default_sizes` in `get_screen_sizes` (dlls/win32u/sysparams.c).

@@ -196,14 +196,18 @@ private func resolveUpscaled(_ game: String, backend: RuntimeBackend = .dxmt, re
 }
 
 // A MacBook Pro 14" at its default "looks like 1512 × 982" and a 4K screen at "looks like 1920 × 1080".
+// The laptop's larger mode sizes are the ones a tester's 3024x1964 display offered (60, 68, 76 and 89%).
 private let laptop = DisplayPointSize(width: 1512, height: 982, scale: 2, modes: [
     DisplayModeSize(width: 1147, height: 745), DisplayModeSize(width: 1352, height: 878),
-    DisplayModeSize(width: 1512, height: 982), DisplayModeSize(width: 1800, height: 1169)])
+    DisplayModeSize(width: 1512, height: 982), DisplayModeSize(width: 1800, height: 1169),
+    DisplayModeSize(width: 2048, height: 1330), DisplayModeSize(width: 2294, height: 1490),
+    DisplayModeSize(width: 2704, height: 1756)])
 private let fourK = DisplayPointSize(width: 1920, height: 1080, scale: 2, modes: [
     DisplayModeSize(width: 1920, height: 1080), DisplayModeSize(width: 2560, height: 1440)])
 
 @Test func metalFXStepsAreWineSizesWithTheScreensShape() {
-    #expect(MetalFXUpscaling.steps(for: laptop) == [MetalFXUpscaling.Step(percent: 60, width: 1800, height: 1169)])
+    // 1800x1169, 2048x1330 and 2294x1490 have the shape but abort Wine (see the next test).
+    #expect(MetalFXUpscaling.steps(for: laptop) == [MetalFXUpscaling.Step(percent: 89, width: 2704, height: 1756)])
     #expect(MetalFXUpscaling.steps(for: fourK).map(\.percent) == [67, 75, 83])
     #expect(MetalFXUpscaling.steps(for: fourK).map(\.width) == [2560, 2880, 3200])
     // A portrait screen gets the same sizes turned on their side.
@@ -215,6 +219,32 @@ private let fourK = DisplayPointSize(width: 1920, height: 1080, scale: 2, modes:
     #expect(MetalFXUpscaling.step(nearest: 70, in: steps)?.percent == 67)
     #expect(MetalFXUpscaling.step(nearest: 71, in: steps)?.percent == 75)
     #expect(MetalFXUpscaling.step(nearest: 95, in: steps)?.percent == 83)
+}
+
+// win32u's make_ratio asserts that dpi × real / mode, reduced, has both parts below 65536.
+@Test func metalFXStepsLeaveOutSizesWhoseRatioAbortsWine() {
+    func step(_ width: Int, _ height: Int) -> MetalFXUpscaling.Step { .init(percent: 0, width: width, height: height) }
+    func fits(_ width: Int, _ height: Int, dpi: Int = 96) -> Bool {
+        MetalFXUpscaling.wineCanEmulate(step(width, height), displayWidth: 3024, displayHeight: 1964, dpi: dpi)
+    }
+    // The tester's crash: 2294x1490 reduces to 145152/1147 and 94272/745.
+    #expect(!fits(2294, 1490))
+    #expect(!fits(1800, 1169))  // 188544/1169 on the height
+    #expect(!fits(2048, 1330))  // 94272/665
+    #expect(fits(2704, 1756))   // 18144/169 and 47136/439
+    #expect(!fits(2704, 1756, dpi: 192))
+    #expect(fits(1512, 982) && fits(1512, 982, dpi: 192))
+    // Every step on a 4K screen divides evenly enough.
+    for size in MetalFXUpscaling.steps(for: fourK) {
+        #expect(MetalFXUpscaling.wineCanEmulate(size, displayWidth: 3840, displayHeight: 2160))
+    }
+}
+
+@Test func theTestersCrashingScaleNowUsesAStepWineAccepts() throws {
+    let value = try resolveUpscaled("genshin", display: laptop, scale: 76)
+    #expect(value.metalFXUpscale?.step == MetalFXUpscaling.Step(percent: 89, width: 2704, height: 1756))
+    #expect(Array(value.arguments.suffix(4)) == ["-screen-width", "2704", "-screen-height", "1756"])
+    #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.metalSpatialUpscaleFactor=1.1184") == true)
 }
 
 @Test func metalFXAboveHalfGoesFullScreenAtAnEmulatedMode() throws {
