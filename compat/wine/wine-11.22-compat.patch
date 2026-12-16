@@ -8465,7 +8465,70 @@
      return ret ? ret : &ansi_cp;
 --- a/dlls/win32u/sysparams.c
 +++ b/dlls/win32u/sysparams.c
-@@ -7624,6 +7624,9 @@
+@@ -318,12 +318,60 @@
+     }
+ }
+ 
++/* |num / den - p / q| scaled by den * q * scale, exact for 32-bit num and den
++ * and 16-bit p, q and scale. */
++static UINT64 ratio_error( UINT64 num, UINT64 den, UINT64 p, UINT64 q, UINT64 scale )
++{
++    UINT64 a = num * q, b = den * p;
++    return (a > b ? a - b : b - a) * scale;
++}
++
++/* The fraction closest to num / den whose parts both fit the server's 16-bit
++ * ratio, from its continued fraction: the last convergent that fits, or the
++ * largest semiconvergent after it when that is closer. */
++static struct ratio fit_ratio( UINT num, UINT den )
++{
++    const UINT64 limit = 65535;
++    UINT64 p0 = 0, q0 = 1, p1 = 1, q1 = 0, n = num, d = den, t;
++    struct ratio r;
++
++    while (d)
++    {
++        UINT64 a = n / d, p2 = a * p1 + p0, q2 = a * q1 + q0, k = a;
++
++        if (p2 > limit || q2 > limit)
++        {
++            if (p1) k = min( k, (limit - p0) / p1 );
++            if (q1) k = min( k, (limit - q0) / q1 );
++            if (k && (!q1 || ratio_error( num, den, p0 + k * p1, q0 + k * q1, q1 )
++                             < ratio_error( num, den, p1, q1, q0 + k * q1 )))
++            {
++                p1 = p0 + k * p1;
++                q1 = q0 + k * q1;
++            }
++            break;
++        }
++        p0 = p1; q0 = q1;
++        p1 = p2; q1 = q2;
++        t = n % d; n = d; d = t;
++    }
++    if (!q1) q1 = 1;
++    if (!p1) { p1 = 1; q1 = limit; }
++    r.num = p1;
++    r.den = q1;
++    return r;
++}
++
+ static struct ratio make_ratio( UINT num, UINT den )
+ {
+     UINT d = gcd( num, den );
+     struct ratio r = { num / d, den / d };
+-    assert( num / d < 65536 );
+-    assert( den / d < 65536 );
++
++    /* An emulated display mode (EmulateModeset) whose size shares few factors
++     * with the physical size reduces to a larger fraction, for example
++     * 96 * 3024 / 2294 = 145152 / 1147. Wine 11.23 widens the server's ratio
++     * (87698b346bab) instead of asserting; approximate it here. */
++    if (num / d > 0xffff || den / d > 0xffff) r = fit_ratio( num / d, den / d );
+     return r;
+ }
+ 
+@@ -7624,6 +7672,9 @@
      case NtUserCallNoParam_GetTaskmanWindow:
          return HandleToUlong( get_taskman_window() );
  

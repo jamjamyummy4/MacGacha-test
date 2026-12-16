@@ -48,6 +48,25 @@ A local binary-equivalent A/B restored ordinary English key messages in
 Petit Planet CN without changing the game or its prefix. Chinese composition
 and the full rebuilt runtime still require live qualification.
 
+## Wine 11.22 emulated-mode DPI ratios
+
+Wine 11.22's `make_ratio` (`dlls/win32u/sysparams.c`) asserts that a reduced
+DPI ratio fits the server's 16-bit `struct ratio`. With `EmulateModeset`,
+`monitor_get_dpi` passes `dpi × physical size / mode size` per axis, which
+often reduces to more than 16 bits: MetalFX's 2294x1490 step on a 3024x1964
+display gives `145152/1147`, and the game aborted when DXMT set that mode.
+The delta keeps the 16-bit protocol and replaces the asserts with the closest
+fraction that fits (continued-fraction convergents and semiconvergents, exact
+64-bit error comparison). Fractions that already fit are unchanged. Upstream
+Wine 11.23 widens the protocol instead (`87698b346bab`, "server: Use int for
+monitor fractional scale ratios"); that commit does not apply to 11.22's
+protocol, and MacGacha's MSync delta also edits the generated protocol files.
+`scripts/test-wine-source-preparation.py` compiles the delta's exact
+`make_ratio` bytes against those display sizes. The change needs a rebuilt
+runtime (the next version after 1.1) and live qualification before any
+catalog uses it; until then `MetalFXUpscaling` leaves out the sizes that
+abort.
+
 ## Retained preview3 donor path
 
 The standalone candidate builds Wine 11.20 from the pinned fork with the

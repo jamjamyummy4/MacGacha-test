@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -130,6 +131,67 @@ class SourcePreparationTests(unittest.TestCase):
                     self.assertNotIn('MAKELONG(', added)
         # A cached language would go stale when WM_INPUTLANGCHANGE replaces the layout.
         self.assertNotIn('kbd_layout_lang', text)
+
+    def test_1122_make_ratio_fits_emulated_modes_instead_of_asserting(self):
+        inputs = ROOT / 'compat/wine'
+        lock = json.loads((inputs / 'source-runtime-11.22.lock.json').read_text())
+        compatibility = lock['compatibility']
+        patch = inputs / compatibility['patch']
+        self.assertEqual(build.sha(patch), compatibility['sha256'])
+        self.assertIn('dlls/win32u/sysparams.c', json.loads((inputs / compatibility['resultManifest']).read_text()))
+        section = patch.read_text().split('--- a/dlls/win32u/sysparams.c\n', 1)[1].split('\n--- a/', 1)[0]
+        # Wine 11.22 aborts when an emulated mode's DPI ratio does not reduce below 65536.
+        self.assertIn('-    assert( num / d < 65536 );', section)
+        self.assertIn('-    assert( den / d < 65536 );', section)
+        hunk = section.split('\n@@ -318,12 +318,60 @@\n', 1)[1].split('\n@@ ', 1)[0]
+        code = '\n'.join(line[1:] for line in hunk.splitlines() if not line.startswith('-'))
+        # The hunk opens with the tail of gcd(), which the harness defines itself.
+        code = code.split('\n}\n', 1)[1]
+        self.assertIn('static struct ratio make_ratio( UINT num, UINT den )', code)
+        compiler = shutil.which('cc')
+        if not compiler: self.skipTest('no C compiler')
+        harness = r"""
+#include <stdio.h>
+#include <stdint.h>
+typedef unsigned int UINT; typedef uint64_t UINT64;
+struct ratio { unsigned short num; unsigned short den; }; /* Wine 11.22's server ratio */
+#define min(a, b) (((a) < (b)) ? (a) : (b))
+static UINT gcd( UINT a, UINT b ) { UINT r; for (;;) { if (!a) return b; if (!b) return a; r = a % b; a = b; b = r; } }
+CODE
+static int close_to( UINT num, UINT den, struct ratio r, double tolerance )
+{
+    double exact = (double)num / den, value = (double)r.num / r.den;
+    return r.den && (value - exact) / exact < tolerance && (exact - value) / exact < tolerance;
+}
+int main(void)
+{
+    /* A 3024x1964 display at the 1800x1169 to 2704x1756 sizes it offers, at 96 and 192 DPI. */
+    static const UINT axes[][2] = {{3024, 1800}, {1964, 1169}, {3024, 2048}, {1964, 1330}, {3024, 2294},
+                                   {1964, 1490}, {3024, 2704}, {1964, 1756}};
+    for (unsigned i = 0; i < sizeof(axes) / sizeof(*axes); i++)
+        for (UINT dpi = 96; dpi <= 192; dpi += 96)
+            if (!close_to( dpi * axes[i][0], axes[i][1], make_ratio( dpi * axes[i][0], axes[i][1] ), 1e-6 )) return 1;
+    /* Fractions that already fit are unchanged. */
+    for (UINT num = 1; num < 3000; num += 7)
+        for (UINT den = 1; den < 3000; den += 13)
+        {
+            struct ratio r = make_ratio( num * 64, den * 64 );
+            UINT d = gcd( num, den );
+            if (r.num != num / d || r.den != den / d) return 2;
+        }
+    /* Out-of-range values clamp to the nearest representable ratio. */
+    struct ratio big = make_ratio( 0xfffffffb, 3 ), tiny = make_ratio( 1, 0x7fffffff );
+    if (big.num != 65535 || big.den != 1 || tiny.num != 1 || tiny.den != 65535) return 3;
+    puts( "ok" );
+    return 0;
+}
+""".replace('CODE', code)
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'ratio.c'
+            source.write_text(harness)
+            subprocess.run([compiler, '-std=c99', '-Wall', '-Werror', '-o', Path(tmp) / 'ratio', source], check=True)
+            result = subprocess.run([Path(tmp) / 'ratio'], capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout), (0, 'ok\n'))
 
 
 if __name__ == '__main__': unittest.main()
