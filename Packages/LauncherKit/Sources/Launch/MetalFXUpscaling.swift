@@ -104,7 +104,7 @@ public enum MetalFXUpscaling {
     /// The prefix's DPI as win32u sees it: `LogPixels` from wine.inf (96).
     /// MacGacha never changes it, and Wine's Mac driver passes the system DPI
     /// to each display source without changing it for Retina mode.
-    static let wineDPI = 96
+    public static let wineDPI = 96
 
     /// Whether Wine survives an emulated switch to `step`. With an emulated
     /// mode, `monitor_get_dpi` (dlls/win32u/sysparams.c) scales the DPI by the
@@ -113,7 +113,7 @@ public enum MetalFXUpscaling {
     /// 65536. A failed assertion aborts the game as soon as DXMT sets the
     /// mode (seen on a 3024x1964 display at 2294x1490). The arithmetic is
     /// Wine's: unsigned 32-bit products, which these sizes can't overflow.
-    static func wineCanEmulate(_ step: Step, displayWidth: Int, displayHeight: Int, dpi: Int = wineDPI) -> Bool {
+    public static func wineCanEmulate(_ step: Step, displayWidth: Int, displayHeight: Int, dpi: Int = wineDPI) -> Bool {
         func fits(real: Int, mode: Int) -> Bool {
             let numerator = dpi * real
             var a = numerator, b = mode
