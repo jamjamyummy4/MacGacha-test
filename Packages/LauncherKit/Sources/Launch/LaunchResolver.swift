@@ -79,7 +79,7 @@ public enum LaunchResolver {
         wineBinary: URL, proxyPort: UInt16, componentRoots: [ComponentKind: URL], baseEnvironment: [String: String],
         runtimeBundleID: String? = nil, displays: [String] = [], displaySizes: [String: DisplayPointSize] = [:],
         gameModeRuntime: GameModeRuntime? = nil, gameModeEnabled: Bool = true,
-        genshinFpsRiskAcknowledged: Bool = false,
+        genshinFpsRiskAcknowledged: Bool = false, wineFitsAnyRatio: Bool = false,
         operatingSystemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) throws -> ResolvedLaunch {
         guard Recipes.recipe(for: recipe.game) != nil else { throw LauncherError.io("Unknown launch game: \(recipe.game)") }
         try settings.validate(for: recipe.game)
@@ -125,7 +125,7 @@ public enum LaunchResolver {
             arguments.append(contentsOf: ["-monitor", String((selected ?? 0) + 1)])
         }
         let upscale = MetalFXUpscaling.target(settings: settings, game: recipe.game,
-            display: gameDisplay.flatMap { displaySizes[$0] })
+            display: gameDisplay.flatMap { displaySizes[$0] }, wineFitsAnyRatio: wineFitsAnyRatio)
         if let upscale { arguments.append(contentsOf: MetalFXUpscaling.arguments(upscale)) }
         if recipe.supportsDirectX12 && settings.directX12 && settings.backend == .d3dmetal {
             arguments.append("-use-d3d12")

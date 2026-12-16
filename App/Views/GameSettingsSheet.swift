@@ -42,9 +42,13 @@ struct GameSettingsSheet: View {
         return (chosen ?? model.connectedDisplays.first(where: \.isMain))?.pointSize
     }
 
+    private func metalFXSteps(_ display: DisplayPointSize) -> [MetalFXUpscaling.Step] {
+        MetalFXUpscaling.steps(for: display, wineFitsAnyRatio: model.metalFXWineFitsAnyRatio(for: .dxmt))
+    }
+
     private var metalFXStep: MetalFXUpscaling.Step? {
         metalFXDisplay.flatMap {
-            MetalFXUpscaling.step(nearest: settings.wrappedValue.metalFXRenderScale, in: MetalFXUpscaling.steps(for: $0))
+            MetalFXUpscaling.step(nearest: settings.wrappedValue.metalFXRenderScale, in: metalFXSteps($0))
         }
     }
 
@@ -290,7 +294,7 @@ struct GameSettingsSheet: View {
                         if resolution.wrappedValue == .metalFX, let display = metalFXDisplay {
                             Picker("Render scale", selection: metalFXScale) {
                                 Text("Half resolution").tag(MetalFXUpscaling.halfPercent)
-                                ForEach(MetalFXUpscaling.steps(for: display), id: \.self) { step in
+                                ForEach(metalFXSteps(display), id: \.self) { step in
                                     Text(verbatim: Self.stepLabel(step)).tag(step.percent)
                                 }
                             }
@@ -314,7 +318,7 @@ struct GameSettingsSheet: View {
                                     comment: "Game Settings, MetalFX footer; the argument is the game's size, such as 1800×1169")
                             } else {
                                 Text("The game draws at half resolution in a borderless window that fills the screen, and MetalFX sharpens it to the screen's full resolution. Leave the game's own display mode on Windowed.")
-                                if let display = metalFXDisplay, MetalFXUpscaling.steps(for: display).isEmpty {
+                                if let display = metalFXDisplay, metalFXSteps(display).isEmpty {
                                     Text("This screen has no sizes between half and full resolution with its shape, so half resolution is the only step.")
                                 }
                             }

@@ -146,7 +146,8 @@ func onlyGenshinEditionsRequireWPFSoftwareRendering(backend: RuntimeBackend, com
 private let retinaScreen = DisplayPointSize(width: 1512, height: 982, scale: 2)
 
 private func resolveUpscaled(_ game: String, backend: RuntimeBackend = .dxmt, retina: Bool = true,
-    display: DisplayPointSize? = retinaScreen, upscaling: Bool = true, scale: Int = 50) throws -> ResolvedLaunch {
+    display: DisplayPointSize? = retinaScreen, upscaling: Bool = true, scale: Int = 50,
+    wineFitsAnyRatio: Bool = false) throws -> ResolvedLaunch {
     var settings = LaunchSettings.defaults(for: game)
     settings.backend = backend; settings.retina = retina; settings.metalFXUpscaling = upscaling
     settings.metalFXRenderScale = scale
@@ -154,7 +155,7 @@ private func resolveUpscaled(_ game: String, backend: RuntimeBackend = .dxmt, re
     return try LaunchResolver.resolve(recipe: #require(Recipes.recipe(for: game)), settings: settings,
         installRoot: installRoot, prefix: prefix, wineBinary: wine, proxyPort: 12345,
         componentRoots: roots, baseEnvironment: [:], displays: [main, "00000000-0000-0000-0000-000000000002"],
-        displaySizes: display.map { [main: $0] } ?? [:])
+        displaySizes: display.map { [main: $0] } ?? [:], wineFitsAnyRatio: wineFitsAnyRatio)
 }
 
 @Test(arguments: ["genshin", "genshin-cn"]) func metalFXUpscalingFillsTheScreenAtHalfResolution(game: String) throws {
@@ -245,6 +246,16 @@ private let fourK = DisplayPointSize(width: 1920, height: 1080, scale: 2, modes:
     #expect(value.metalFXUpscale?.step == MetalFXUpscaling.Step(percent: 89, width: 2704, height: 1756))
     #expect(Array(value.arguments.suffix(4)) == ["-screen-width", "2704", "-screen-height", "1756"])
     #expect(value.environment["DXMT_CONFIG"]?.contains("d3d11.metalSpatialUpscaleFactor=1.1184") == true)
+}
+
+@Test func aWineWithTheRatioFixOffersEveryStep() throws {
+    #expect(MetalFXUpscaling.steps(for: laptop, wineFitsAnyRatio: true).map(\.percent) == [60, 68, 76, 89])
+    #expect(MetalFXUpscaling.wineFitsAnyRatio(componentIDs: ["wine-11.22-macgacha-1.2", "dxmt-0.80"]))
+    #expect(!MetalFXUpscaling.wineFitsAnyRatio(componentIDs: ["wine-11.22-macgacha-1.1", "dxmt-0.80"]))
+    #expect(!MetalFXUpscaling.wineFitsAnyRatio(componentIDs: ["wine-11.22-macgacha-1.0", "d3dmetal-4.0b3"]))
+    let value = try resolveUpscaled("genshin", display: laptop, scale: 76, wineFitsAnyRatio: true)
+    #expect(value.metalFXUpscale?.step == MetalFXUpscaling.Step(percent: 76, width: 2294, height: 1490))
+    #expect(Array(value.arguments.suffix(4)) == ["-screen-width", "2294", "-screen-height", "1490"])
 }
 
 @Test func metalFXAboveHalfGoesFullScreenAtAnEmulatedMode() throws {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // MacGacha — https://github.com/deruta74/MacGacha — see LICENSE and NOTICE (additional term under GPL section 7(b)).
 import Foundation
+import Launch
 import LauncherCore
 import ModSupport
 import RuntimeManager
@@ -74,6 +75,12 @@ struct RuntimeInstallContext: Sendable {
             throw error
         }
     }
+    /// Whether the selected bundle's Wine can switch to every MetalFX step (see `MetalFXUpscaling.wineCanEmulate`).
+    func metalFXWineFitsAnyRatio(for backend: RuntimeBackend) -> Bool {
+        guard let bundle = effectiveRuntimeManifest?.defaultBundle(for: backend) else { return false }
+        return MetalFXUpscaling.wineFitsAnyRatio(componentIDs: bundle.components.map(\.rawValue))
+    }
+
     func runtimeProfile(for backend: RuntimeBackend) -> String? {
         guard let bundle = effectiveRuntimeManifest?.defaultBundle(for: backend) else { return nil }
         return runtimeCatalog?.profile(for: bundle.id)?.rawValue ?? bundle.id.rawValue

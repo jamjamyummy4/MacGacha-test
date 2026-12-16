@@ -59,10 +59,12 @@ public enum MetalFXUpscaling {
     /// DXMT, another game, an unknown display size, or a screen without more
     /// pixels than points. A saved scale with no matching step on this
     /// display uses the nearest one, or half resolution.
-    public static func target(settings: LaunchSettings, game: String, display: DisplayPointSize?) -> Plan? {
+    public static func target(settings: LaunchSettings, game: String, display: DisplayPointSize?,
+        wineFitsAnyRatio: Bool = false) -> Plan? {
         guard settings.metalFXUpscaling, settings.backend == .dxmt, applies(to: game),
               let display, display.scale >= 1.25, display.width >= 320, display.height >= 200 else { return nil }
-        return Plan(display: display, step: step(nearest: settings.metalFXRenderScale, in: steps(for: display)))
+        return Plan(display: display, step: step(nearest: settings.metalFXRenderScale,
+            in: steps(for: display, wineFitsAnyRatio: wineFitsAnyRatio)))
     }
 
     /// The step closest to `percent` (the larger one on a tie), or nil for half resolution.
@@ -75,8 +77,9 @@ public enum MetalFXUpscaling {
     }
 
     /// The sizes above half resolution that Wine offers for `display` with its
-    /// shape and can switch to, one per percent, smallest first.
-    public static func steps(for display: DisplayPointSize) -> [Step] {
+    /// shape and can switch to, one per percent, smallest first. A Wine with
+    /// the `make_ratio` fix (`wineFitsAnyRatio`) can switch to every size.
+    public static func steps(for display: DisplayPointSize, wineFitsAnyRatio: Bool = false) -> [Step] {
         guard display.scale >= 1.25 else { return [] }
         let pixelWidth = Int((Double(display.width) * display.scale).rounded())
         let pixelHeight = Int((Double(display.height) * display.scale).rounded())
@@ -91,7 +94,7 @@ public enum MetalFXUpscaling {
             let percent = Int((Double(size.width) * 100 / Double(long)).rounded())
             guard percent > halfPercent + 2, percent <= percentRange.upperBound else { continue }
             let step = Step(percent: percent, width: portrait ? size.height : size.width, height: portrait ? size.width : size.height)
-            guard wineCanEmulate(step, displayWidth: pixelWidth, displayHeight: pixelHeight) else { continue }
+            guard wineFitsAnyRatio || wineCanEmulate(step, displayWidth: pixelWidth, displayHeight: pixelHeight) else { continue }
             if let index = steps.firstIndex(where: { $0.percent == percent }) {
                 if steps[index].width * steps[index].height < step.width * step.height { steps[index] = step }
             } else {
@@ -99,6 +102,18 @@ public enum MetalFXUpscaling {
             }
         }
         return steps.sorted { $0.percent < $1.percent }
+    }
+
+    /// Wine components built from the 11.22 compatibility delta whose
+    /// `make_ratio` returns the closest 16-bit fraction instead of asserting
+    /// (compat/wine/README.md). Earlier MacGacha Wines abort on the sizes
+    /// `wineCanEmulate` leaves out. `wine-11.22-macgacha-1.2` is the first
+    /// build with the fix; add later IDs here when they are published.
+    public static let ratioSafeWineComponentIDs: Set<String> = ["wine-11.22-macgacha-1.2"]
+
+    /// Whether a bundle with these components runs a Wine that can switch to any size.
+    public static func wineFitsAnyRatio(componentIDs: some Sequence<String>) -> Bool {
+        componentIDs.contains { ratioSafeWineComponentIDs.contains($0) }
     }
 
     /// The prefix's DPI as win32u sees it: `LogPixels` from wine.inf (96).

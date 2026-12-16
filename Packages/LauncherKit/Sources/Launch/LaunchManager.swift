@@ -406,7 +406,8 @@ public actor LaunchManager {
                 wineBinary: bundle.wineBinary, proxyPort: 0, componentRoots: selection.componentRoots, baseEnvironment: baseEnvironment,
                 runtimeBundleID: selection.runtimeProfileID, displays: previewDisplays.map(\.id),
                 displaySizes: LaunchResolver.pointSizes(previewDisplays), gameModeRuntime: helper, gameModeEnabled: globalSettings.gameModeEnabled,
-                genshinFpsRiskAcknowledged: globalSettings.genshinFpsRiskAcknowledged, operatingSystemVersion: operatingSystemVersion)
+                genshinFpsRiskAcknowledged: globalSettings.genshinFpsRiskAcknowledged,
+                wineFitsAnyRatio: MetalFXUpscaling.wineFitsAnyRatio(componentIDs: selection.componentIDs), operatingSystemVersion: operatingSystemVersion)
             stage = .lock; events.yield(.stage(stage))
             let (lock, pin) = try await BlockingIO.run {
                 let lock = try SessionLock.acquire(paths: paths, game: game.id)
@@ -440,6 +441,7 @@ public actor LaunchManager {
                     previewChoice = try LaunchResolver.resolve(recipe: recipe, settings: settings, installRoot: installRoot, prefix: prefix,
                         wineBinary: bundle.wineBinary, proxyPort: 0, componentRoots: selection.componentRoots, baseEnvironment: baseEnvironment,
                         runtimeBundleID: selection.runtimeProfileID, genshinFpsRiskAcknowledged: globalSettings.genshinFpsRiskAcknowledged,
+                        wineFitsAnyRatio: MetalFXUpscaling.wineFitsAnyRatio(componentIDs: selection.componentIDs),
                         operatingSystemVersion: operatingSystemVersion)
                     event("Game Mode unavailable; using normal Wine", game: game.id, metadata: ["reason": "helperValidationFailed"])
                 }
@@ -541,7 +543,8 @@ public actor LaunchManager {
             let resolved = try LaunchResolver.resolve(recipe: recipe, settings: settings, installRoot: installRoot, prefix: prefix,
                 wineBinary: bundle.wineBinary, proxyPort: context.proxy!.port, componentRoots: selection.componentRoots, baseEnvironment: baseEnvironment, runtimeBundleID: selection.runtimeProfileID, displays: displays,
                 displaySizes: LaunchResolver.pointSizes(connected), gameModeRuntime: helper, gameModeEnabled: globalSettings.gameModeEnabled,
-                genshinFpsRiskAcknowledged: globalSettings.genshinFpsRiskAcknowledged, operatingSystemVersion: operatingSystemVersion)
+                genshinFpsRiskAcknowledged: globalSettings.genshinFpsRiskAcknowledged,
+                wineFitsAnyRatio: MetalFXUpscaling.wineFitsAnyRatio(componentIDs: selection.componentIDs), operatingSystemVersion: operatingSystemVersion)
             context.fpsInjector = resolved.fpsInjector // Fresh launches only; reattachment never resolves a command.
             if !displays.isEmpty {
                 let selection = resolved.displayFallback ? "fallback" : (settings.display == nil ? "main" : "chosen")
